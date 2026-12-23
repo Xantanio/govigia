@@ -21,7 +21,7 @@ def renderizar(plano, inicio, fim):
     }
     linhas = []
     for sku, item in compras.iterrows():
-        sinais = ", ".join(nomes.get(c, c) for c in conflitos if item[c]) or "Sem conflito"
+        sinais = ", ".join(nomes.get(c, c) for c in conflitos if item[c]) or "Nenhum sinal nos dados de estoque"
         linhas.append(
             f"<tr><td>{escape(str(sku))}</td><td>{escape(str(item['fornecedor']))}</td>"
             f"<td>{int(item['unidades'])}</td><td>{reais(item['valor'])}</td>"
@@ -48,6 +48,7 @@ input{{padding:10px;border:1px solid #9caac2;border-radius:7px;font:inherit;max-
 <section><h2>Uso do orçamento</h2><progress max="100" value="{min(percentual, 100):.2f}"></progress><small>{percentual:.1f}% comprometido</small></section>
 <section style="margin-top:16px"><h2>Compras propostas</h2><label for="busca">Buscar produto ou fornecedor</label><br>
 <input id="busca" type="search" placeholder="Digite para filtrar"><p id="contagem" aria-live="polite"></p>
+<p><strong>As reclamações de clientes não foram consideradas nesta página.</strong> Os sinais vêm só dos dados de estoque.</p>
 <table><thead><tr><th>Produto</th><th>Fornecedor</th><th>Unidades</th><th>Valor</th><th>Ganho estimado</th><th>Sinais</th></tr></thead><tbody id="linhas">{tabela}</tbody></table></section>
 <footer>Simulação local. Os valores são estimativas e nenhuma compra é executada por esta página.</footer></main>
 <script>const busca=document.getElementById('busca');const linhas=[...document.querySelectorAll('#linhas tr')];
