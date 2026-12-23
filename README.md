@@ -2,7 +2,7 @@
 
 Um agente de IA que ajuda o time de estoque a decidir **o que comprar, o que segurar e o que liquidar**, com foco na Black Friday e no Natal. Antes de decidir, ele também considera o que os clientes estão reclamando.
 
-> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda está pronta; o restante do sistema ainda não foi construído. Os itens marcados com 🟡 aguardam aprovação.
+> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda e o plano de compras estão prontos; o restante do sistema ainda não foi construído.
 
 ## O problema
 
@@ -10,7 +10,7 @@ Alguns produtos faltam enquanto outros ficam parados. Pela análise dos dados:
 
 - A falta de produto custou cerca de **R$ 650 mil de margem em 12 meses** (estimativa), e quase três quartos disso na Black Friday e no Natal.
 - Há cerca de **R$ 1,2 milhão** em estoque acima de 180 dias de venda, sem contar lançamentos.
-- O plano de compras até 29/12 pediria **R$ 3,46 milhões**, contra um orçamento de **R$ 1,97 milhão**. É preciso escolher.
+- Sem limite de dinheiro, valeria a pena comprar **R$ 4,2 milhões** até 29/12, contra um orçamento de **R$ 1,97 milhão**. É preciso escolher.
 
 São tamanhos do problema, não ganhos garantidos.
 
@@ -45,6 +45,26 @@ Comparamos com machine learning (LightGBM), sempre prevendo um período que o mo
 Os dois quase empatam, então ficamos com o mais simples, que qualquer pessoa consegue conferir. No histórico, a Black Friday de 2025 vendeu **3,1 vezes** um dia normal, e o Natal, 1,6 vez.
 
 O limite: só há uma Black Friday nos dados. O teste em maio mostra que um pico anterior ajuda a prever o seguinte, mas não garante que a Black Friday de 2026 se repita. Por isso o motor calcula três cenários: fraco, normal e forte, com 20% a menos ou a mais de venda acima do normal. Esses 20% são uma suposição, não uma medida.
+
+## Plano de compras
+
+O plano responde onde cada real do orçamento evita mais perda:
+
+1. Simula o estoque dia a dia, sem comprar nada, nos três cenários de pico.
+2. Mede quanta venda cada lote mínimo ainda salva. Só conta o que falta **depois** da entrega, usando o prazo que cada fornecedor cumpre em 9 de cada 10 pedidos.
+3. Compra os lotes na ordem do ganho por real gasto, já descontando o custo de guardar o que sobrar.
+
+Comparação com formas mais simples de gastar o mesmo orçamento:
+
+| Forma de comprar | Gasto | Margem salva (estimativa) |
+|---|---|---|
+| Média de vendas, sem considerar o pico | R$ 1,70 milhão | R$ 3,8 milhões |
+| Com o pico, mais vendidos primeiro | R$ 1,97 milhão | R$ 4,4 milhões |
+| **Plano do GoVigIA** | **R$ 1,97 milhão** | **R$ 5,6 milhões** |
+
+A margem salva é medida contra não comprar nada, e as três linhas usam a nossa previsão. A tabela mostra que a escolha é melhor, não prova o retorno real. Essa prova virá do replay do histórico.
+
+O plano também aponta o estoque parado e quatro dos cinco conflitos que o agente vai investigar: falta de orçamento, fornecedor irregular, produto sem histórico de pico e lote mínimo grande demais. O quinto, produto com reclamações, depende do leitor.
 
 ## As duas bases de dados
 
@@ -84,7 +104,7 @@ Testamos as duas opções com queixas de embalagem e de reação ao produto:
 
 O teste teve uma rodada, com frases novas escritas com ajuda de IA e ainda sem revisão humana.
 
-## O que o agente pode fazer 🟡
+## O que o agente pode fazer
 
 | Nível | Ações |
 |---|---|
@@ -92,7 +112,7 @@ O teste teve uma rodada, com frases novas escritas com ajuda de IA e ainda sem r
 | **Pede aprovação** | Comprar acima de R$ 10 mil, liquidar, pausar venda, enviar mensagem ao fornecedor |
 | **Nunca faz** | Passar do orçamento, ignorar o lote mínimo, dar mais de 40% de desconto, comprar produto em alerta sem uma pessoa |
 
-Com esse limite, ele resolveria sozinho 60% das compras, que somam 20% do valor. As pessoas cuidam das que concentram o dinheiro. O limite pode subir conforme ele acerta [1, p. 93 a 96].
+Com esse limite, ele resolveria sozinho 100 das 169 compras do plano atual, que somam 19% do valor. As pessoas cuidam das que concentram o dinheiro. O limite pode subir conforme ele acerta [1, p. 93 a 96].
 
 ## Como vamos provar que funciona
 
@@ -155,6 +175,7 @@ Requer Python 3.12 ou mais novo. Os dados não estão no repositório.
 pip install -r requirements.txt
 pytest
 python -m avaliacao.previsao caminho/para/case_estoque
+python -m avaliacao.plano caminho/para/case_estoque
 ```
 
 Sem os dados, os testes usam exemplos inventados e pulam os que dependem da base real. Para rodar todos, defina a variável `GOVIGIA_DADOS` com a pasta dos CSVs.
@@ -171,9 +192,9 @@ Sem os dados, os testes usam exemplos inventados e pulam os que dependem da base
 - [x] Escolher o problema e a arquitetura
 - [x] Testar a leitura de reclamações
 - [x] Escolher o método de previsão
-- [ ] Aprovar os níveis de autonomia 🟡
+- [x] Aprovar o limite de R$ 10 mil por pedido
 - [x] Construir a previsão de demanda
-- [ ] Construir o plano de compras e a lista de estoque parado
+- [x] Construir o plano de compras e a lista de estoque parado
 - [ ] Construir o agente e o validador
 - [ ] Criar os testes e o replay
 - [ ] Fazer a interface e publicar
