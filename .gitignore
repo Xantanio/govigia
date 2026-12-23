@@ -17,6 +17,7 @@ teste-leitura/teste.csv
 
 # Python
 __pycache__/
+*.egg-info/
 *.py[cod]
 .venv/
 venv/
