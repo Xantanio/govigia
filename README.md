@@ -2,7 +2,7 @@
 
 Um agente de IA que ajuda o time de estoque a decidir **o que comprar, o que segurar e o que liquidar**, com foco na Black Friday e no Natal. Antes de decidir, ele também considera o que os clientes estão reclamando.
 
-> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. O sistema ainda não foi construído. Os itens marcados com 🟡 aguardam aprovação.
+> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda está pronta; o restante do sistema ainda não foi construído. Os itens marcados com 🟡 aguardam aprovação.
 
 ## O problema
 
@@ -44,7 +44,7 @@ Comparamos com machine learning (LightGBM), sempre prevendo um período que o mo
 
 Os dois quase empatam, então ficamos com o mais simples, que qualquer pessoa consegue conferir. No histórico, a Black Friday de 2025 vendeu **3,1 vezes** um dia normal, e o Natal, 1,6 vez.
 
-O limite: só há uma Black Friday nos dados. O teste em maio mostra que um pico anterior ajuda a prever o seguinte, mas não garante que a Black Friday de 2026 se repita. Por isso o sistema trabalhará com cenários de pico fraco, normal e forte.
+O limite: só há uma Black Friday nos dados. O teste em maio mostra que um pico anterior ajuda a prever o seguinte, mas não garante que a Black Friday de 2026 se repita. Por isso o motor calcula três cenários: fraco, normal e forte, com 20% a menos ou a mais de venda acima do normal. Esses 20% são uma suposição, não uma medida.
 
 ## As duas bases de dados
 
@@ -147,6 +147,18 @@ testes/         testes automáticos
 
 Vários agentes, banco vetorial, treino de modelo próprio e painéis de monitoramento de grande porte. Eles resolvem problemas que este projeto ainda não tem.
 
+## Como rodar
+
+Requer Python 3.11 ou mais novo. Os dados não estão no repositório.
+
+```
+pip install -e ".[dev]"
+pytest
+python -m avaliacao.previsao caminho/para/case_estoque
+```
+
+Sem os dados, os testes usam exemplos inventados e pulam os que dependem da base real. Para rodar todos, defina a variável `GOVIGIA_DADOS` com a pasta dos CSVs.
+
 ## Limites conhecidos
 
 - As ações são simuladas, porque o projeto não acessa os sistemas da empresa.
@@ -160,7 +172,8 @@ Vários agentes, banco vetorial, treino de modelo próprio e painéis de monitor
 - [x] Testar a leitura de reclamações
 - [x] Escolher o método de previsão
 - [ ] Aprovar os níveis de autonomia 🟡
-- [ ] Construir o motor de estoque
+- [x] Construir a previsão de demanda
+- [ ] Construir o plano de compras e a lista de estoque parado
 - [ ] Construir o agente e o validador
 - [ ] Criar os testes e o replay
 - [ ] Fazer a interface e publicar
