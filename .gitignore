@@ -1,0 +1,36 @@
+# Chaves e segredos
+api groq.txt
+*groq*.txt
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Material do desafio e livro: não publicar
+Desafio_AI-First_dados/
+Desafio_*.pdf
+Building-Applications-with-AI-Agents*.pdf
+dados_limpos/
+dados_limpos.zip
+teste-leitura/teste.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Node e publicação
+node_modules/
+.next/
+.vercel/
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.claude/settings.local.json
