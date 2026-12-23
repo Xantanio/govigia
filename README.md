@@ -2,7 +2,7 @@
 
 Um agente de IA que ajuda o time de estoque a decidir **o que comprar, o que segurar e o que liquidar**, com foco na Black Friday e no Natal. Antes de decidir, ele também considera o que os clientes estão reclamando.
 
-> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda e o plano de compras estão prontos; o restante do sistema ainda não foi construído.
+> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras e o leitor de reclamações estão prontos; o restante do sistema ainda não foi construído.
 
 ## O problema
 
@@ -64,7 +64,18 @@ Comparação com formas mais simples de gastar o mesmo orçamento:
 
 A margem salva é medida contra não comprar nada, e as três linhas usam a nossa previsão. A tabela mostra que a escolha é melhor, não prova o retorno real. Essa prova virá do replay do histórico.
 
-O plano também aponta o estoque parado e quatro dos cinco conflitos que o agente vai investigar: falta de orçamento, fornecedor irregular, produto sem histórico de pico e lote mínimo grande demais. O quinto, produto com reclamações, depende do leitor.
+O plano também aponta o estoque parado e os cinco conflitos que o agente vai investigar: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
+
+## Leitor de reclamações e alerta
+
+1. Junta o que o cliente escreveu em cada conversa e troca CPF, telefone, cartão, e-mail, CEP e número do pedido por marcas como `[CPF]`. Só então o texto vai para a IA.
+2. A IA responde duas perguntas: a embalagem falhou? Alguém teve reação ao produto? Se ela não responder direito, a conversa fica como **não lida**, e nunca como "sem queixa".
+3. Cada leitura fica guardada, sem o texto do cliente, para não pagar duas vezes.
+4. Uma regra decide se há surto. Ela conta pedidos diferentes em 14 dias e compara com o que seria normal para o volume que o produto vende.
+
+A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedidos em vez de conversas e considerando o volume, foram 2 em três meses: `APC-1067`, com alerta quase contínuo desde o começo de julho, e `BBS-1193`, por 9 dias. Medido já com a leitura da IA.
+
+**Histórico completo:** a IA leu as 2.495 conversas sobre produtos da base de estoque, sem deixar nenhuma para trás. Marcou 247 com falha de embalagem e 40 com reação. Comparada às marcações por busca e pela resposta do atendente, ela achou todas e teve 1 alarme falso.
 
 ## As duas bases de dados
 
@@ -100,9 +111,10 @@ Testamos as duas opções com queixas de embalagem e de reação ao produto:
 |---|---|---|---|
 | Busca por palavra | 88 | 2 | 7 |
 | Busca com sinônimos | 90 | 12 | 26 |
-| **IA (gpt-oss-20b, via Groq)** | **90** | **38** | **3** |
+| **IA principal (gpt-oss-20b, via Groq)** | **90** | **38 e 39** | **3 e 2** |
+| IA reserva (gpt-oss-120b, via Groq) | 90 | 38 | 9 e 4 |
 
-O teste teve uma rodada, com frases novas escritas com ajuda de IA e ainda sem revisão humana.
+Cada IA foi testada duas vezes, a segunda já com o código do projeto. A reserva assume quando a principal atinge o limite do plano gratuito, de 100 chamadas por dia para cada modelo. As frases novas foram escritas com ajuda de IA e ainda não tiveram revisão humana.
 
 ## O que o agente pode fazer
 
@@ -153,7 +165,7 @@ Uma versão nova só é publicada se passar por essas verificações [1, p. 317]
 
 ```
 motor/          previsão, plano de compras, estoque parado
-leitor/         classificação das reclamações e alerta de surto
+leitor/         máscara de dados pessoais, classificação das reclamações e alerta de surto
 ferramentas/    funções do agente e servidor MCP
 agente/         decisão, memória e prompts
 modelos/        conexão com cada provedor de IA
@@ -176,16 +188,20 @@ pip install -r requirements.txt
 pytest
 python -m avaliacao.previsao caminho/para/case_estoque
 python -m avaliacao.plano caminho/para/case_estoque
+python -m leitor caminho/para/case_atendimento caminho/para/case_estoque
 ```
 
 Sem os dados, os testes usam exemplos inventados e pulam os que dependem da base real. Para rodar todos, defina a variável `GOVIGIA_DADOS` com a pasta dos CSVs.
+
+O leitor precisa das variáveis de IA mostradas em `.env.example`. Para trocar de modelo ou provedor, basta mudar essas variáveis.
 
 ## Limites conhecidos
 
 - As ações são simuladas, porque o projeto não acessa os sistemas da empresa.
 - Os dados são sintéticos e só têm uma Black Friday, então a previsão do pico depende de suposições.
 - Só houve um nível de desconto no histórico (25%). Não dá para prever bem quanto cada desconto venderia.
-- O alerta de 3 queixas em 7 dias dispara para produtos demais quando inclui todas as falhas de embalagem. Será ajustado.
+- O alerta foi ajustado olhando os mesmos três meses em que foi medido. Só um surto claro existe nos dados.
+- As conversas são uma amostra de 1 em cada 3 clientes, então o número real de queixas é maior.
 
 ## O que falta
 
@@ -195,6 +211,8 @@ Sem os dados, os testes usam exemplos inventados e pulam os que dependem da base
 - [x] Aprovar o limite de R$ 10 mil por pedido
 - [x] Construir a previsão de demanda
 - [x] Construir o plano de compras e a lista de estoque parado
+- [x] Construir o leitor de reclamações e o alerta
+- [x] Ler o histórico completo com a IA
 - [ ] Construir o agente e o validador
 - [ ] Criar os testes e o replay
 - [ ] Fazer a interface e publicar
