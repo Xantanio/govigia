@@ -181,6 +181,16 @@ Vários agentes, banco vetorial, treino de modelo próprio e painéis de monitor
 
 ## Como rodar
 
+### Visualização local do plano
+
+Gere uma página HTML com os valores do plano e abra o arquivo indicado no navegador. A página é uma simulação de leitura e não executa compras. Não utiliza o Groq.
+
+```powershell
+python -m web caminho/para/case_estoque --inicio 2026-09-30 --fim 2026-12-29
+```
+
+O arquivo é gravado em `dados_limpos/plano.html` por padrão. Use `--saida` para escolher outro caminho. Ajuste as datas ao período da base utilizada.
+
 Requer Python 3.12 ou mais novo. Os dados não estão no repositório.
 
 ```
