@@ -2,7 +2,7 @@
 
 Um agente de IA que ajuda o time de estoque a decidir **o que comprar, o que segurar e o que liquidar**, com foco na Black Friday e no Natal. Antes de decidir, ele também considera o que os clientes estão reclamando.
 
-> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras e o leitor de reclamações estão prontos; o restante do sistema ainda não foi construído.
+> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras, o leitor de reclamações, o validador e o agente comprador estão prontos. O agente só foi testado com respostas simuladas: falta medir as decisões com a IA real.
 
 ## O problema
 
@@ -64,7 +64,7 @@ Comparação com formas mais simples de gastar o mesmo orçamento:
 
 A margem salva é medida contra não comprar nada, e as três linhas usam a nossa previsão. A tabela mostra que a escolha é melhor, não prova o retorno real. Essa prova virá do replay do histórico.
 
-O plano também aponta o estoque parado e os cinco conflitos que o agente vai investigar: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
+O plano também aponta o estoque parado e cinco conflitos entre os sinais: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
 
 ## Leitor de reclamações e alerta
 
@@ -76,6 +76,46 @@ O plano também aponta o estoque parado e os cinco conflitos que o agente vai in
 A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedidos em vez de conversas e considerando o volume, foram 2 em três meses: `APC-1067`, com alerta quase contínuo desde o começo de julho, e `BBS-1193`, por 9 dias. Medido já com a leitura da IA.
 
 **Histórico completo:** a IA leu as 2.495 conversas sobre produtos da base de estoque, sem deixar nenhuma para trás. Marcou 247 com falha de embalagem e 40 com reação. Comparada às marcações por busca e pela resposta do atendente, ela achou todas e teve 1 alarme falso.
+
+## Agente comprador e validador
+
+**Quem decide o quê.** Compra sem conflito segue por regra, sem gastar IA. O agente entra quando os sinais brigam: alerta de reclamações, fornecedor irregular, produto sem histórico de pico ou lote mínimo grande demais. Falta de orçamento sozinha não vai para o agente, porque o plano já a resolve comparando todos os produtos.
+
+**Como o agente investiga.** A cada passo ele escolhe uma consulta ou decide, em até 8 respostas:
+
+| Ferramenta | O que mostra |
+|---|---|
+| `consultar_estoque` | Estoque, o que está a caminho e quando falta |
+| `consultar_vendas` | Vendas por mês, dias sem estoque e picos passados |
+| `consultar_fornecedor` | Prazo comum, prazo seguro e pedidos abertos |
+| `consultar_reclamacoes` | Taxa de queixas comparada à dos outros produtos, e se há alerta |
+| `simular_compra` | Valor, ganho e cobertura de comprar N lotes |
+
+**O que o código garante, mesmo se a IA errar:**
+
+- As ferramentas só leem e já vêm presas ao produto do caso. O agente não consegue agir sobre outro.
+- O texto dos clientes não chega ao agente, só a contagem. Uma mensagem que tente dar ordens não alcança quem decide compras.
+- Toda decisão cita as consultas que a sustentam. Em caso de alerta, ver as reclamações é obrigatório.
+- O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
+- Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.
+- Comprar mais do que o cálculo recomenda pede aprovação. Produto em alerta não pode ser liquidado.
+- Sem a leitura das reclamações, nenhuma compra sai sozinha.
+- Sem IA disponível, o caso fica na fila e nada é comprado.
+
+A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos por execução são escolhas nossas, fáceis de mudar.
+
+**Memória.** Cada decisão vai para `decisoes.jsonl` com motivo, evidências, passos e quem aprovou. O agente vê as decisões anteriores do produto. Rodar duas vezes no mesmo dia não repete compras.
+
+**Situações de resposta conhecida.** `avaliacao/agente.py` usa uma loja inventada e o código dá a nota:
+
+| Situação | Decisão certa |
+|---|---|
+| Vai faltar, e o fornecedor é irregular | Comprar |
+| O lote mínimo cobre mais de um ano de venda | Não comprar |
+| Dá muito lucro, mas há um surto de vazamento | Não comprar |
+| Vende muito e recebe algumas queixas, sem surto | Comprar |
+
+Com respostas simuladas por regra, as quatro passam. Isso prova o caminho, não a qualidade das decisões da IA.
 
 ## As duas bases de dados
 
@@ -136,13 +176,13 @@ O item 2 mede se ele é robusto. O item 3 dá evidência de retorno.
 
 ## Boas práticas de engenharia
 
-Ainda a construir, junto com o sistema.
+O MCP e parte dos testes abaixo ainda serão construídos.
 
 | Prática | Como será aplicada | Referência [1] |
 |---|---|---|
 | **Módulos separados** | Previsão, plano, leitor, agente, validador e tela se falam por interfaces claras e podem ser trocados sozinhos | p. 34 |
 | **Independência de modelo** | O agente chama uma interface única. Trocar de modelo ou provedor é mudar a configuração, e os testes rodam em pelo menos dois modelos | p. 35 e 36 |
-| **MCP** | As ferramentas do agente ficam em um servidor MCP, um padrão aberto que outro agente também pode usar | p. 127 e 128 |
+| **MCP** (depois de provar a decisão) | As ferramentas do agente ficam em um servidor MCP, um padrão aberto que outro agente também pode usar | p. 127 e 128 |
 | **Menor poder possível** | Cada ferramenta faz uma coisa só. Não há "execute qualquer consulta". O acesso público só lê e simula | p. 131 e 132 |
 | **Resiliência** | Tempo limite, nova tentativa e modelo reserva. Se a IA cair, o plano por regras continua disponível | p. 35 e 122 |
 | **Rastreabilidade** | Cada decisão registra evidências, ferramentas usadas, custo e resultado | p. 132 e 333 |
@@ -166,11 +206,11 @@ Uma versão nova só é publicada se passar por essas verificações [1, p. 317]
 ```
 motor/          previsão, plano de compras, estoque parado
 leitor/         máscara de dados pessoais, classificação das reclamações e alerta de surto
-ferramentas/    funções do agente e servidor MCP
-agente/         decisão, memória e prompts
+ferramentas/    consultas do agente
+agente/         investigação, decisão, memória e rotina do dia
 modelos/        conexão com cada provedor de IA
 validador/      limites e níveis de autonomia
-avaliacao/      cenários, notas e replay
+avaliacao/      medições, situações de resposta conhecida e notas
 web/            tela do usuário
 testes/         testes automáticos
 ```
@@ -203,7 +243,19 @@ python -m leitor caminho/para/case_atendimento caminho/para/case_estoque
 
 Sem os dados, os testes usam exemplos inventados e pulam os que dependem da base real. Para rodar todos, defina a variável `GOVIGIA_DADOS` com a pasta dos CSVs.
 
-O leitor precisa das variáveis de IA mostradas em `.env.example`. Para trocar de modelo ou provedor, basta mudar essas variáveis.
+O comprador, com ações simuladas:
+
+```
+python -m avaliacao.agente --simulado
+python -m agente rodar caminho/para/case_estoque --sem-ia
+python -m agente rodar caminho/para/case_estoque --atendimento caminho/para/case_atendimento --leituras leituras.jsonl
+python -m agente pendentes
+python -m agente aprovar 12 --por "Seu nome"
+```
+
+`leituras.jsonl` é gerado pelo leitor. Sem `--simulado` ou `--sem-ia`, o agente chama a IA configurada e usa de 3 a 8 chamadas por caso.
+
+O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. Para trocar de modelo ou provedor, basta mudar essas variáveis.
 
 ## Limites conhecidos
 
@@ -211,6 +263,7 @@ O leitor precisa das variáveis de IA mostradas em `.env.example`. Para trocar d
 - Os dados são sintéticos e só têm uma Black Friday, então a previsão do pico depende de suposições.
 - Só houve um nível de desconto no histórico (25%). Não dá para prever bem quanto cada desconto venderia.
 - O alerta foi ajustado olhando os mesmos três meses em que foi medido. Só um surto claro existe nos dados.
+- O dinheiro de uma compra segurada só é redistribuído entre os casos seguintes do mesmo dia.
 - As conversas são uma amostra de 1 em cada 3 clientes, então o número real de queixas é maior.
 
 ## O que falta
@@ -223,8 +276,9 @@ O leitor precisa das variáveis de IA mostradas em `.env.example`. Para trocar d
 - [x] Construir o plano de compras e a lista de estoque parado
 - [x] Construir o leitor de reclamações e o alerta
 - [x] Ler o histórico completo com a IA
-- [ ] Construir o agente e o validador
-- [ ] Criar os testes e o replay
+- [x] Construir o agente e o validador
+- [ ] Medir as decisões do agente com a IA real
+- [ ] Criar os cenários de ataque e o replay
 - [ ] Fazer a interface e publicar
 
 ## Cuidados com a publicação
