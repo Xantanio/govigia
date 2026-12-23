@@ -149,10 +149,10 @@ Vários agentes, banco vetorial, treino de modelo próprio e painéis de monitor
 
 ## Como rodar
 
-Requer Python 3.11 ou mais novo. Os dados não estão no repositório.
+Requer Python 3.12 ou mais novo. Os dados não estão no repositório.
 
 ```
-pip install -e ".[dev]"
+pip install -r requirements.txt
 pytest
 python -m avaliacao.previsao caminho/para/case_estoque
 ```
