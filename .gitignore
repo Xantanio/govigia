@@ -15,6 +15,7 @@ dados_limpos/
 dados_limpos.zip
 teste-leitura/teste.csv
 leituras*.jsonl
+decisoes*.jsonl
 
 # Python
 __pycache__/

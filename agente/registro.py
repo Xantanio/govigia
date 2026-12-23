@@ -1,0 +1,107 @@
+"""A memória do comprador: cada decisão, por que foi tomada e o que aconteceu.
+
+O arquivo só cresce. Uma mudança, como uma aprovação, é uma linha nova com o
+mesmo id, e a última vale. Assim o histórico nunca é reescrito.
+"""
+
+import json
+from collections.abc import Iterable
+from pathlib import Path
+
+import pandas as pd
+
+from validador import Acao, Nivel, Veredito
+
+EXECUTADA, AGUARDANDO, RECUSADA, SEM_DECISAO = "executada", "aguardando", "recusada", "sem_decisao"
+
+
+class RegistroCorrompido(RuntimeError):
+    """O arquivo tem uma linha ilegível no meio. Seguir em frente perderia a conta do dinheiro."""
+
+
+class Registro:
+    def __init__(self, caminho: str | Path | None = None):
+        self.caminho = Path(caminho) if caminho else None
+        self._itens: dict[int, dict] = {}
+        if self.caminho and self.caminho.exists():
+            self._ler()
+
+    def _ler(self) -> None:
+        conteudo = self.caminho.read_bytes()
+        completo, _, resto = conteudo.rpartition(b"\n")
+        for numero, linha in enumerate(completo.splitlines(), 1):
+            try:
+                item = json.loads(linha)
+                self._itens[item["id"]] = item
+            except (ValueError, KeyError, TypeError) as erro:
+                raise RegistroCorrompido(f"{self.caminho.name}: linha {numero} ilegível") from erro
+        if resto:  # a gravação foi interrompida no meio da última linha
+            self.caminho.write_bytes(completo + b"\n" if completo else b"")
+
+    def _gravar(self, item: dict) -> dict:
+        if self.caminho:
+            self.caminho.parent.mkdir(parents=True, exist_ok=True)
+            with self.caminho.open("ab") as arquivo:
+                arquivo.write(json.dumps(item, ensure_ascii=False).encode() + b"\n")
+        self._itens[item["id"]] = item
+        return item
+
+    def _novo(self, dia, sku: str, **campos) -> dict:
+        return self._gravar({"id": max(self._itens, default=0) + 1, "dia": f"{pd.Timestamp(dia):%Y-%m-%d}", "sku": sku, **campos})
+
+    def anotar(self, dia, acao: Acao, veredito: Veredito, **contexto) -> dict:
+        """Guarda uma ação liberada. A que pede aprovação fica aguardando uma pessoa."""
+        if veredito.nivel == Nivel.PROIBIDO:
+            raise ValueError("Ação proibida não entra no registro como decisão")
+        parametros = {c: v for c, v in vars(acao).items() if c not in ("tipo", "sku") and v}
+        status = EXECUTADA if veredito.nivel == Nivel.SOZINHO else AGUARDANDO
+        return self._novo(
+            dia, acao.sku, tipo=acao.tipo, parametros=parametros, valor=round(veredito.valor, 2), status=status,
+            motivos=list(veredito.motivos), **contexto,
+        )
+
+    def anotar_sem_decisao(self, dia, sku: str, **contexto) -> dict:
+        return self._novo(dia, sku, tipo="investigar", parametros={}, valor=0.0, status=SEM_DECISAO, motivos=[], **contexto)
+
+    def responder(self, id_: int, aprovar: bool, pessoa: str, orcamento: float) -> dict:
+        """A resposta de uma pessoa. O orçamento é conferido de novo na hora de aprovar."""
+        item = self._itens.get(id_)
+        if item is None or item["status"] != AGUARDANDO:
+            raise ValueError(f"A decisão {id_} não está aguardando aprovação")
+        if not pessoa.strip():
+            raise ValueError("Informe quem está respondendo")
+        if aprovar and self.comprometido() > orcamento + 0.005:
+            raise ValueError("O orçamento atual não cobre as compras já comprometidas")
+        return self._gravar(item | {"status": EXECUTADA if aprovar else RECUSADA, "respondido_por": pessoa.strip()})
+
+    def itens(self, sku: str | None = None, status: Iterable[str] | None = None) -> list[dict]:
+        return [i for i in self._itens.values() if sku in (None, i["sku"]) and (status is None or i["status"] in status)]
+
+    def _compras_vivas(self) -> list[dict]:
+        return [i for i in self.itens(status=(EXECUTADA, AGUARDANDO)) if i["tipo"] == "comprar"]
+
+    def comprometido(self) -> float:
+        """Compras feitas e as que esperam aprovação: o dinheiro delas já tem dono."""
+        return sum(i["valor"] for i in self._compras_vivas())
+
+    def comprado_desde(self, dia) -> dict[str, float]:
+        total: dict[str, float] = {}
+        for i in self._compras_vivas():
+            if pd.Timestamp(i["dia"]) >= pd.Timestamp(dia):
+                total[i["sku"]] = total.get(i["sku"], 0.0) + i["valor"]
+        return total
+
+    def como_compras(self, unidades_por_lote: pd.Series, fornecedor: pd.Series) -> pd.DataFrame:
+        """As compras no formato da base, para o plano contar com elas.
+
+        Inclui as que esperam aprovação: o dinheiro delas já está separado, e sem
+        isso o plano recomendaria o mesmo produto de novo.
+        """
+        linhas = [
+            {
+                "sku": i["sku"], "fornecedor": fornecedor[i["sku"]], "data_pedido": pd.Timestamp(i["dia"]),
+                "data_recebimento": pd.NaT, "unidades": i["parametros"]["lotes"] * int(unidades_por_lote[i["sku"]]),
+            }
+            for i in self._compras_vivas()
+        ]
+        return pd.DataFrame(linhas, columns=["sku", "fornecedor", "data_pedido", "data_recebimento", "unidades"])
