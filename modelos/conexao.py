@@ -1,0 +1,105 @@
+"""Uma interface única para qualquer modelo de IA.
+
+Groq, OpenAI, OpenRouter, Ollama e outros aceitam o mesmo formato de chamada.
+Trocar de provedor é mudar três variáveis de ambiente, sem mexer no código.
+"""
+
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Protocol
+
+TENTAR_DE_NOVO = {408, 429, 500, 502, 503, 504}
+
+
+class ErroDoModelo(RuntimeError):
+    """O modelo não respondeu ou respondeu fora do formato."""
+
+
+@dataclass
+class Uso:
+    chamadas: int = 0
+    tokens_entrada: int = 0
+    tokens_saida: int = 0
+
+
+class Modelo(Protocol):
+    nome: str
+
+    def responder_json(self, instrucoes: str, conteudo: str) -> dict: ...
+
+
+@dataclass
+class ModeloHTTP:
+    """Provedor que segue o formato de chat da OpenAI."""
+
+    url: str
+    nome: str
+    chave: str = field(repr=False)  # nunca aparece em log
+    tempo_limite: float = 60
+    tentativas: int = 6
+    esperar: Callable[[float], None] = time.sleep
+    uso: Uso = field(default_factory=Uso)
+
+    def responder_json(self, instrucoes: str, conteudo: str) -> dict:
+        corpo = {
+            "model": self.nome,
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": instrucoes}, {"role": "user", "content": conteudo}],
+        }
+        resposta = self._enviar(corpo)
+        gasto = resposta.get("usage") or {}
+        self.uso.chamadas += 1
+        self.uso.tokens_entrada += gasto.get("prompt_tokens", 0)
+        self.uso.tokens_saida += gasto.get("completion_tokens", 0)
+        try:
+            objeto = json.loads(resposta["choices"][0]["message"]["content"])
+        except (KeyError, IndexError, TypeError, ValueError) as erro:
+            raise ErroDoModelo("O modelo não respondeu em JSON") from erro
+        if not isinstance(objeto, dict):
+            raise ErroDoModelo("O modelo não respondeu com um objeto JSON")
+        return objeto
+
+    def _enviar(self, corpo: dict) -> dict:
+        pedido = urllib.request.Request(
+            self.url.rstrip("/") + "/chat/completions",
+            json.dumps(corpo).encode(),
+            {"Authorization": f"Bearer {self.chave}", "Content-Type": "application/json", "User-Agent": "govigia/0.1"},
+        )
+        motivo = ""
+        for tentativa in range(self.tentativas):
+            espera = 2.0**tentativa
+            try:
+                with urllib.request.urlopen(pedido, timeout=self.tempo_limite) as resposta:
+                    return json.load(resposta)
+            except urllib.error.HTTPError as erro:
+                motivo = f"erro {erro.code}"
+                # O Groq responde 400 quando o próprio modelo gera um JSON inválido.
+                json_invalido = erro.code == 400 and b"json_validate_failed" in erro.read()
+                if erro.code not in TENTAR_DE_NOVO and not json_invalido:
+                    raise ErroDoModelo(f"O provedor recusou a chamada ({motivo})") from None
+                espera = _segundos(erro.headers.get("retry-after"), espera)
+            except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as erro:
+                motivo = type(erro).__name__
+            if tentativa + 1 < self.tentativas:
+                self.esperar(min(espera, 60))
+        raise ErroDoModelo(f"O modelo não respondeu após {self.tentativas} tentativas ({motivo})")
+
+
+def _segundos(valor: str | None, padrao: float) -> float:
+    try:
+        return float(valor) + 0.5
+    except (TypeError, ValueError):
+        return padrao
+
+
+def modelo_do_ambiente(ambiente: Mapping[str, str] = os.environ) -> ModeloHTTP:
+    faltam = [v for v in ("GOVIGIA_IA_URL", "GOVIGIA_IA_MODELO", "GOVIGIA_IA_CHAVE") if not ambiente.get(v)]
+    if faltam:
+        raise ErroDoModelo(f"Defina as variáveis de ambiente: {', '.join(faltam)}")
+    return ModeloHTTP(ambiente["GOVIGIA_IA_URL"], ambiente["GOVIGIA_IA_MODELO"], ambiente["GOVIGIA_IA_CHAVE"])
