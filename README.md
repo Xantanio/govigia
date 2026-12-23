@@ -73,7 +73,9 @@ O plano também aponta o estoque parado e os cinco conflitos que o agente vai in
 3. Cada leitura fica guardada, sem o texto do cliente, para não pagar duas vezes.
 4. Uma regra decide se há surto. Ela conta pedidos diferentes em 14 dias e compara com o que seria normal para o volume que o produto vende.
 
-A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedidos em vez de conversas e considerando o volume, foram 2 em três meses: `APC-1067`, com alerta quase contínuo desde o começo de julho, e `BBS-1193`, por 9 dias. Essa medição usou marcações feitas por busca nas frases da base e será refeita com a leitura da IA.
+A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedidos em vez de conversas e considerando o volume, foram 2 em três meses: `APC-1067`, com alerta quase contínuo desde o começo de julho, e `BBS-1193`, por 9 dias. Medido já com a leitura da IA.
+
+**Histórico completo:** a IA leu as 2.495 conversas sobre produtos da base de estoque, sem deixar nenhuma para trás. Marcou 247 com falha de embalagem e 40 com reação. Comparada às marcações por busca e pela resposta do atendente, ela achou todas e teve 1 alarme falso.
 
 ## As duas bases de dados
 
@@ -109,9 +111,10 @@ Testamos as duas opções com queixas de embalagem e de reação ao produto:
 |---|---|---|---|
 | Busca por palavra | 88 | 2 | 7 |
 | Busca com sinônimos | 90 | 12 | 26 |
-| **IA (gpt-oss-20b, via Groq)** | **90** | **38 e 39** | **3 e 2** |
+| **IA principal (gpt-oss-20b, via Groq)** | **90** | **38 e 39** | **3 e 2** |
+| IA reserva (gpt-oss-120b, via Groq) | 90 | 38 | 9 e 4 |
 
-A IA foi testada duas vezes, a segunda já com o código do projeto. As frases novas foram escritas com ajuda de IA e ainda não tiveram revisão humana.
+Cada IA foi testada duas vezes, a segunda já com o código do projeto. A reserva assume quando a principal atinge o limite do plano gratuito, de 100 chamadas por dia para cada modelo. As frases novas foram escritas com ajuda de IA e ainda não tiveram revisão humana.
 
 ## O que o agente pode fazer
 
@@ -190,7 +193,7 @@ python -m leitor caminho/para/case_atendimento caminho/para/case_estoque
 
 Sem os dados, os testes usam exemplos inventados e pulam os que dependem da base real. Para rodar todos, defina a variável `GOVIGIA_DADOS` com a pasta dos CSVs.
 
-O leitor precisa das três variáveis de IA mostradas em `.env.example`. Para trocar de modelo ou provedor, basta mudar essas variáveis.
+O leitor precisa das variáveis de IA mostradas em `.env.example`. Para trocar de modelo ou provedor, basta mudar essas variáveis.
 
 ## Limites conhecidos
 
@@ -209,7 +212,7 @@ O leitor precisa das três variáveis de IA mostradas em `.env.example`. Para tr
 - [x] Construir a previsão de demanda
 - [x] Construir o plano de compras e a lista de estoque parado
 - [x] Construir o leitor de reclamações e o alerta
-- [ ] Ler o histórico completo com a IA
+- [x] Ler o histórico completo com a IA
 - [ ] Construir o agente e o validador
 - [ ] Criar os testes e o replay
 - [ ] Fazer a interface e publicar
