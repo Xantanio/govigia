@@ -13,7 +13,10 @@ COLUNAS = {
     "skus": {"sku", "categoria", "status", "custo_unitario", "preco_venda", "fornecedor", "unidade_compra", "moq"},
     "vendas_diarias": {"sku", "data", "unidades_vendidas"},
     "estoque_diario": {"sku", "data", "estoque_disponivel"},
+    "compras": {"sku", "fornecedor", "data_pedido", "data_recebimento", "quantidade", "unidade"},
 }
+DATAS = ("data", "data_pedido", "data_recebimento")
+UNIDADES_POR_EMBALAGEM = {"un": 1, "cx 12 un": 12}
 
 
 class DadosInvalidos(ValueError):
@@ -49,9 +52,17 @@ def _ler(pasta: Path, nome: str) -> pd.DataFrame:
     faltam = COLUNAS[nome] - set(tabela.columns)
     if faltam:
         raise DadosInvalidos(f"{caminho.name} sem as colunas: {', '.join(sorted(faltam))}")
-    if "data" in tabela:
-        tabela["data"] = pd.to_datetime(tabela["data"], format="%Y-%m-%d")
+    for coluna in tabela.columns.intersection(DATAS):
+        tabela[coluna] = pd.to_datetime(tabela[coluna], format="%Y-%m-%d")
     return tabela
+
+
+def em_unidades(embalagem: pd.Series) -> pd.Series:
+    """Quantas unidades há em cada embalagem de compra."""
+    fator = embalagem.map(UNIDADES_POR_EMBALAGEM)
+    if fator.isna().any():
+        raise DadosInvalidos(f"Embalagem desconhecida: {embalagem[fator.isna()].iloc[0]}")
+    return fator.astype(int)
 
 
 def montar_base(skus: pd.DataFrame, vendas: pd.DataFrame, estoque: pd.DataFrame) -> BaseEstoque:
@@ -91,3 +102,10 @@ def montar_base(skus: pd.DataFrame, vendas: pd.DataFrame, estoque: pd.DataFrame)
 def carregar(pasta: str | Path) -> BaseEstoque:
     pasta = Path(pasta)
     return montar_base(_ler(pasta, "skus"), _ler(pasta, "vendas_diarias"), _ler(pasta, "estoque_diario"))
+
+
+def carregar_compras(pasta: str | Path) -> pd.DataFrame:
+    """Pedidos de compra, com a quantidade convertida para unidades."""
+    compras = _ler(Path(pasta), "compras")
+    compras["unidades"] = compras["quantidade"] * em_unidades(compras["unidade"])
+    return compras

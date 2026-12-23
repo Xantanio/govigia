@@ -25,11 +25,16 @@ def criar_base():
 
 
 @pytest.fixture(scope="session")
-def base_real():
+def pasta_real():
     pasta = os.environ.get("GOVIGIA_DADOS")
     if not pasta:
         pytest.skip("defina GOVIGIA_DADOS para usar os dados reais")
-    return carregar(pasta)
+    return pasta
+
+
+@pytest.fixture(scope="session")
+def base_real(pasta_real):
+    return carregar(pasta_real)
 
 
 def serie(inicio, fim, valor):
