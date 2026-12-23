@@ -91,3 +91,18 @@ def prever(
         vendeu = base.demanda_observada.reindex(passado.dias).notna().any()
         previsao["sem_pico_no_historico"] &= ~vendeu
     return previsao
+
+
+def fator_por_dia(
+    base: BaseEstoque,
+    dias: pd.DatetimeIndex,
+    referencias: Mapping[Pico, Pico] = REFERENCIAS_2026,
+    cenario: str = "normal",
+) -> pd.Series:
+    """Quantas vezes a venda de um dia normal se espera em cada dia."""
+    fator = pd.Series(1.0, index=dias)
+    for futuro, passado in referencias.items():
+        no_pico = (dias >= futuro.inicio) & (dias <= futuro.fim)
+        if no_pico.any():
+            fator[no_pico] = 1 + (forca_do_pico(base, passado) - 1) * CENARIOS[cenario]
+    return fator
