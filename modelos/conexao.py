@@ -14,10 +14,15 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 TENTAR_DE_NOVO = {408, 429, 500, 502, 503, 504}
+ESPERA_MAXIMA = 90  # segundos; acima disso o limite é diário e não adianta insistir
 
 
 class ErroDoModelo(RuntimeError):
     """O modelo não respondeu ou respondeu fora do formato."""
+
+
+class LimiteAtingido(ErroDoModelo):
+    """A cota do provedor acabou por um bom tempo. Insistir só gasta mais cota."""
 
 
 @dataclass
@@ -84,10 +89,12 @@ class ModeloHTTP:
                 if erro.code not in TENTAR_DE_NOVO and not json_invalido:
                     raise ErroDoModelo(f"O provedor recusou a chamada ({motivo})") from None
                 espera = _segundos(erro.headers.get("retry-after"), espera)
+                if erro.code == 429 and espera > ESPERA_MAXIMA:
+                    raise LimiteAtingido(f"Limite de uso de {self.nome}: libera em {espera / 60:.0f} min") from None
             except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as erro:
                 motivo = type(erro).__name__
             if tentativa + 1 < self.tentativas:
-                self.esperar(min(espera, 60))
+                self.esperar(min(espera, ESPERA_MAXIMA))
         raise ErroDoModelo(f"O modelo não respondeu após {self.tentativas} tentativas ({motivo})")
 
 
@@ -98,8 +105,10 @@ def _segundos(valor: str | None, padrao: float) -> float:
         return padrao
 
 
-def modelo_do_ambiente(ambiente: Mapping[str, str] = os.environ) -> ModeloHTTP:
+def modelos_do_ambiente(ambiente: Mapping[str, str] = os.environ) -> list[ModeloHTTP]:
+    """O modelo principal e, se configurado, o reserva no mesmo provedor."""
     faltam = [v for v in ("GOVIGIA_IA_URL", "GOVIGIA_IA_MODELO", "GOVIGIA_IA_CHAVE") if not ambiente.get(v)]
     if faltam:
         raise ErroDoModelo(f"Defina as variáveis de ambiente: {', '.join(faltam)}")
-    return ModeloHTTP(ambiente["GOVIGIA_IA_URL"], ambiente["GOVIGIA_IA_MODELO"], ambiente["GOVIGIA_IA_CHAVE"])
+    nomes = [ambiente["GOVIGIA_IA_MODELO"], ambiente.get("GOVIGIA_IA_MODELO_RESERVA")]
+    return [ModeloHTTP(ambiente["GOVIGIA_IA_URL"], nome, ambiente["GOVIGIA_IA_CHAVE"]) for nome in nomes if nome]

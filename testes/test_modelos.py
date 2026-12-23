@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from modelos import ErroDoModelo, ModeloHTTP, modelo_do_ambiente
+from modelos import ErroDoModelo, LimiteAtingido, ModeloHTTP, modelos_do_ambiente
 
 
 @pytest.fixture
@@ -61,6 +61,13 @@ def test_espera_o_tempo_pedido_quando_passa_do_limite(provedor):
     assert esperas == [4.5]
 
 
+def test_limite_diario_para_na_hora(provedor):
+    modelo, recebidos, esperas = provedor((429, "{}", {"retry-after": "864"}))
+    with pytest.raises(LimiteAtingido):
+        modelo.responder_json("r", "t")
+    assert (len(recebidos), esperas) == (1, [])
+
+
 def test_chave_recusada_para_na_hora_e_nao_aparece_no_erro(provedor):
     modelo, recebidos, _ = provedor((401, "chave segredo inválida", {}))
     with pytest.raises(ErroDoModelo) as erro:
@@ -84,7 +91,9 @@ def test_resposta_fora_do_formato_vira_erro(provedor, conteudo):
 
 def test_trocar_de_provedor_e_so_configuracao():
     ambiente = {"GOVIGIA_IA_URL": "http://localhost:11434/v1", "GOVIGIA_IA_MODELO": "outro", "GOVIGIA_IA_CHAVE": "x"}
-    modelo = modelo_do_ambiente(ambiente)
+    (modelo,) = modelos_do_ambiente(ambiente)
     assert (modelo.url, modelo.nome) == ("http://localhost:11434/v1", "outro")
     with pytest.raises(ErroDoModelo, match="GOVIGIA_IA_CHAVE"):
-        modelo_do_ambiente(ambiente | {"GOVIGIA_IA_CHAVE": ""})
+        modelos_do_ambiente(ambiente | {"GOVIGIA_IA_CHAVE": ""})
+    principal, reserva = modelos_do_ambiente(ambiente | {"GOVIGIA_IA_MODELO_RESERVA": "b"})
+    assert (principal.nome, reserva.nome) == ("outro", "b")

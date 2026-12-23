@@ -8,7 +8,7 @@ from leitor.alerta import RegraDeAlerta, alertas, chance_de_acaso
 from leitor.conversas import montar_conversas
 from leitor.leitura import POR_CHAMADA, Memoria, ler
 from leitor.mascara import mascarar
-from modelos import ErroDoModelo
+from modelos import ErroDoModelo, LimiteAtingido
 
 
 class ModeloFalso:
@@ -58,7 +58,7 @@ def test_conversa_junta_o_que_o_cliente_escreveu():
 def test_le_cada_texto_uma_vez_e_na_ordem():
     modelo = ModeloFalso()
     textos = [f"msg {i}" for i in range(POR_CHAMADA + 1)] + ["vazou", "msg 0"]
-    leitura = ler(textos, modelo)
+    leitura = ler(textos, [modelo])
     assert len(modelo.chamadas) == 2
     assert leitura["embalagem"].tolist() == [False] * (POR_CHAMADA + 1) + [True, False]
     assert leitura["lida"].all()
@@ -66,15 +66,15 @@ def test_le_cada_texto_uma_vez_e_na_ordem():
 
 def test_memoria_evita_nova_chamada_e_nao_grava_o_texto(tmp_path):
     arquivo = tmp_path / "leituras.jsonl"
-    ler(["vazou tudo"], ModeloFalso(), Memoria(arquivo))
+    ler(["vazou tudo"], [ModeloFalso()], Memoria(arquivo))
     assert "vazou" not in arquivo.read_text()
     with arquivo.open("a") as f:
         f.write('{"chave": "cort')  # processo interrompido no meio da gravação
     segundo = ModeloFalso()
-    assert ler(["vazou tudo"], segundo, Memoria(arquivo))["embalagem"].tolist() == [True]
+    assert ler(["vazou tudo"], [segundo], Memoria(arquivo))["embalagem"].tolist() == [True]
     assert segundo.chamadas == []
     outro = ModeloFalso(nome="outro")
-    ler(["vazou tudo"], outro, Memoria(arquivo))
+    ler(["vazou tudo"], [outro], Memoria(arquivo))
     assert len(outro.chamadas) == 1
 
 
@@ -87,7 +87,7 @@ def test_memoria_evita_nova_chamada_e_nao_grava_o_texto(tmp_path):
     ],
 )
 def test_resposta_ruim_nunca_vira_sem_queixa(estragar):
-    leitura = ler(["vazou", "tudo certo"], ModeloFalso(estragar=estragar))
+    leitura = ler(["vazou", "tudo certo"], [ModeloFalso(estragar=estragar)])
     assert leitura["lida"].tolist() == [False, True]
 
 
@@ -98,12 +98,26 @@ def test_falha_do_modelo_nao_derruba_a_leitura():
         def responder_json(self, *_):
             raise ErroDoModelo("fora do ar")
 
-    assert not ler(["vazou"], ForaDoAr())["lida"].any()
+    assert not ler(["vazou"], [ForaDoAr()])["lida"].any()
 
 
 def test_segunda_chance_recupera_o_que_faltou():
     modelo = ModeloFalso(estragar=lambda r: r[1:] if len(r) > 1 else r)
-    assert ler(["vazou", "tudo certo"], modelo)["lida"].all()
+    assert ler(["vazou", "tudo certo"], [modelo])["lida"].all()
+
+
+def test_reserva_assume_quando_a_cota_acaba():
+    class SemCota:
+        nome, chamadas = "principal", 0
+
+        def responder_json(self, *_):
+            self.chamadas += 1
+            raise LimiteAtingido("libera em 14 min")
+
+    principal, reserva = SemCota(), ModeloFalso(nome="reserva")
+    leitura = ler([f"vazou {i}" for i in range(POR_CHAMADA * 2)], [principal, reserva])
+    assert principal.chamadas == 1  # não insiste
+    assert leitura["embalagem"].all() and set(leitura["modelo"]) == {"reserva"}
 
 
 def test_nota_conta_texto_nao_lido():

@@ -11,7 +11,7 @@ import pandas as pd
 
 from leitor.leitura import QUEIXAS, ler
 from leitor.mascara import mascarar
-from modelos import modelo_do_ambiente
+from modelos import modelos_do_ambiente
 
 
 def notas(gabarito: pd.DataFrame, leitura: pd.DataFrame) -> pd.DataFrame:
@@ -38,6 +38,7 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     teste = pd.read_csv(sys.argv[1])
-    modelo = modelo_do_ambiente()
-    print(notas(teste, ler(teste["texto"].map(mascarar), modelo)).to_string(index=False))
-    print(modelo.nome, modelo.uso)
+    for modelo in modelos_do_ambiente():  # cada modelo é medido sozinho
+        print(modelo.nome)
+        print(notas(teste, ler(teste["texto"].map(mascarar), [modelo])).to_string(index=False))
+        print(modelo.uso)
