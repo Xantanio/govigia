@@ -1,0 +1,176 @@
+"""Consultas do agente, uma pergunta por ferramenta.
+
+As ferramentas já nascem presas ao produto do caso: o agente não escolhe o
+produto, então não consegue consultar nem agir sobre outro. O texto dos
+clientes nunca aparece aqui, só a contagem das queixas. Assim, uma mensagem
+que tente dar ordens à IA não chega a quem decide compras.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import pandas as pd
+
+from motor.calendario import PICOS_PASSADOS
+from motor.dados import BaseEstoque
+from motor.fornecedores import a_caminho, prazos
+from motor.plano import Plano
+
+JANELA_QUEIXAS = 14  # a mesma da regra de alerta
+JANELA_LONGA = 90
+
+
+class ErroDeFerramenta(ValueError):
+    """O pedido não pôde ser atendido. O agente recebe o motivo e pode corrigir."""
+
+
+@dataclass(frozen=True)
+class Ferramenta:
+    descricao: str
+    executar: Callable[..., dict]
+    argumentos: tuple[str, ...] = ()
+
+
+def _dia(valor) -> str | None:
+    return None if pd.isna(valor) else f"{valor:%Y-%m-%d}"
+
+
+def _por_mil(casos: int, vendidas: float) -> float | None:
+    return round(1000 * casos / vendidas, 2) if vendidas > 0 else None
+
+
+class Consultas:
+    def __init__(
+        self,
+        base: BaseEstoque,
+        compras: pd.DataFrame,
+        plano: Plano,
+        hoje: pd.Timestamp,
+        queixas: pd.DataFrame | None = None,
+        alertas: pd.DataFrame | None = None,
+    ):
+        """``queixas``: colunas order_id, sku, dia, embalagem, reacao e lida. Vazio (None) se não houver leitura."""
+        self._base, self._plano, self._hoje = base, plano, pd.Timestamp(hoje)
+        self._compras = compras[compras["data_pedido"] < self._hoje]
+        self._prazos = prazos(compras, self._hoje)
+        self._abertos = a_caminho(compras, self._prazos, self._hoje, plano.parametros)
+        self._queixas = queixas if queixas is None else queixas[queixas["dia"] < self._hoje]
+        self._alertas = alertas
+
+    def para(self, sku: str, saldo: float) -> dict[str, Ferramenta]:
+        if sku not in self._plano.itens.index:
+            raise ErroDeFerramenta(f"{sku} não está no plano")
+        return {
+            "consultar_estoque": Ferramenta(
+                "Estoque atual, o que está a caminho, quando falta e quanto falta até o fim do período.",
+                lambda: self.estoque(sku),
+            ),
+            "consultar_vendas": Ferramenta(
+                "Vendas por mês, dias sem estoque e como o produto se saiu em picos passados.", lambda: self.vendas(sku)
+            ),
+            "consultar_fornecedor": Ferramenta(
+                "Prazo comum e prazo seguro do fornecedor, e os pedidos ainda abertos deste produto.",
+                lambda: self.fornecedor(sku),
+            ),
+            "consultar_reclamacoes": Ferramenta(
+                "Quantos pedidos tiveram queixa de embalagem ou reação, comparado aos outros produtos, e se há alerta.",
+                lambda: self.reclamacoes(sku),
+            ),
+            "simular_compra": Ferramenta(
+                "Efeito de comprar N lotes: valor, ganho esperado, falta que resta e tempo de cobertura.",
+                lambda lotes: self.simular(sku, lotes, saldo),
+                ("lotes",),
+            ),
+        }
+
+    def estoque(self, sku: str) -> dict:
+        i = self._plano.itens.loc[sku]
+        parado = self._plano.parados
+        return {
+            "estoque": int(i["estoque"]),
+            "a_caminho": int(i["a_caminho"]),
+            "venda_por_dia_normal": round(float(i["por_dia"]), 1),
+            "demanda_ate_o_fim": round(float(i["demanda_esperada"])),
+            "falta_sem_comprar": round(float(i["falta_sem_comprar"])),
+            "falta_que_nenhuma_compra_evita": round(float(i["falta_antes_de_chegar"])),
+            "primeira_falta": _dia(i["primeira_falta"]),
+            "pedir_ate": _dia(i["pedir_ate"]),
+            "unidades_em_excesso": int(parado.loc[sku, "excesso"]) if sku in parado.index else 0,
+        }
+
+    def vendas(self, sku: str) -> dict:
+        passado = self._base.vendas.index < self._hoje
+        vendas, estoque = self._base.vendas.loc[passado, sku], self._base.estoque.loc[passado, sku]
+        mes = vendas.index.strftime("%Y-%m")
+        sem_estoque = (estoque == 0).groupby(mes).sum()
+        meses = [
+            {"mes": m, "vendidas": int(v), "dias_sem_estoque": int(sem_estoque[m])}
+            for m, v in vendas.groupby(mes).sum().tail(6).items()
+        ]
+        picos = {}
+        for pico in PICOS_PASSADOS:
+            if pico.fim < self._hoje:
+                media = self._base.demanda_observada[sku].reindex(pico.dias).mean()
+                picos[pico.nome] = None if pd.isna(media) else round(float(media), 1)
+        return {
+            "meses": meses,
+            "venda_por_dia_em_picos": picos,
+            "a_venda_desde": _dia(estoque.first_valid_index()),
+        }
+
+    def fornecedor(self, sku: str) -> dict:
+        codigo = self._plano.itens.loc[sku, "fornecedor"]
+        abertos = self._abertos[self._abertos["sku"] == sku]
+        return {
+            "fornecedor": codigo,
+            "prazo_comum_dias": int(self._prazos.loc[codigo, "prazo_comum"]),
+            "prazo_seguro_dias": int(self._prazos.loc[codigo, "prazo_seguro"]),
+            "pedidos_no_historico": int((self._compras["fornecedor"] == codigo).sum()),
+            "abertos": [
+                {"pedido_em": _dia(a.data_pedido), "unidades": int(a.unidades), "chegada_estimada": _dia(a.chegada)}
+                for a in abertos.itertuples()
+            ],
+        }
+
+    def reclamacoes(self, sku: str) -> dict:
+        if self._queixas is None:
+            return {"disponivel": False, "aviso": "As conversas não foram lidas. Isso não quer dizer que não há queixas."}
+        deste = self._queixas["sku"] == sku
+        resposta: dict = {"disponivel": True, "conversas_nao_lidas": int((deste & ~self._queixas["lida"]).sum())}
+        for nome, dias in ((f"ultimos_{JANELA_QUEIXAS}_dias", JANELA_QUEIXAS), (f"ultimos_{JANELA_LONGA}_dias", JANELA_LONGA)):
+            inicio = self._hoje - pd.Timedelta(days=dias)
+            recentes = self._queixas[self._queixas["dia"] >= inicio]
+            vendas = self._base.vendas
+            vendidas = vendas[(vendas.index >= inicio) & (vendas.index < self._hoje)].sum()
+            quadro = {"unidades_vendidas": int(vendidas[sku])}
+            for tipo in ("embalagem", "reacao"):
+                casos = recentes[recentes[tipo]].drop_duplicates("order_id")
+                do_produto = int((casos["sku"] == sku).sum())
+                outros = int((casos["sku"].isin(vendas.columns)).sum()) - do_produto
+                quadro[tipo] = {
+                    "pedidos_com_queixa": do_produto,
+                    "por_mil_vendidas": _por_mil(do_produto, vendidas[sku]),
+                    "por_mil_vendidas_nos_outros_produtos": _por_mil(outros, vendidas.sum() - vendidas[sku]),
+                }
+            resposta[nome] = quadro
+        alerta = self._alertas[self._alertas["sku"] == sku] if self._alertas is not None else pd.DataFrame()
+        resposta["em_alerta_por"] = [] if alerta.empty else alerta["tipo"].tolist()
+        return resposta
+
+    def simular(self, sku: str, lotes: int, saldo: float) -> dict:
+        if type(lotes) is not int or not 1 <= lotes <= 10_000:
+            raise ErroDeFerramenta("lotes precisa ser um número inteiro a partir de 1")
+        i, item = self._plano.itens.index.get_loc(sku), self._plano.itens.loc[sku]
+        unidades = lotes * int(item["unidades_por_lote"])
+        valor = unidades * float(self._base.skus.loc[sku, "custo_unitario"])
+        por_dia = float(item["por_dia"])
+        total = item["estoque"] + item["a_caminho"] + unidades
+        return {
+            "lotes": lotes,
+            "unidades": unidades,
+            "valor": round(valor, 2),
+            "cabe_no_saldo": valor <= saldo,
+            "ganho_esperado": round(float(self._plano.ganhos.ate(i, lotes)), 2),
+            "falta_que_resta": round(float(item["falta_sem_comprar"] - self._plano.ganhos.unidades_salvas(i, lotes))),
+            "dias_de_venda_normal_cobertos": round(total / por_dia) if por_dia > 0 else None,
+        }

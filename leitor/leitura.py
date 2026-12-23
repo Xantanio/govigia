@@ -100,6 +100,19 @@ def ler(
     return pd.DataFrame(linhas, columns=[*QUEIXAS, "lida", "modelo"])
 
 
+def recuperar(textos: Iterable[str], modelos: Sequence[str], memoria: Memoria) -> pd.DataFrame:
+    """Só o que já está guardado, sem chamar a IA. ``modelos`` são os nomes, em ordem de preferência."""
+
+    class SoMemoria:
+        def __init__(self, nome: str):
+            self.nome = nome
+
+        def responder_json(self, instrucoes: str, conteudo: str) -> dict:
+            raise LimiteAtingido("Consulta sem IA")
+
+    return ler(textos, [SoMemoria(nome) for nome in modelos], memoria)
+
+
 def _ler_grupos(textos: list[str], modelo: Modelo, memoria: Memoria, avisar) -> bool:
     """Falso quando a cota do modelo acabou e não vale a pena insistir."""
     for inicio in range(0, len(textos), POR_CHAMADA):
