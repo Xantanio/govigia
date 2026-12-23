@@ -7,6 +7,7 @@
 """
 
 import heapq
+from collections.abc import Collection
 from dataclasses import dataclass
 
 import numpy as np
@@ -105,6 +106,7 @@ def montar_plano(
     fim: pd.Timestamp | str,
     p: Parametros = Parametros(),
     referencias=REFERENCIAS_2026,
+    em_alerta: Collection[str] = (),
 ) -> Plano:
     inicio = pd.Timestamp(inicio)
     dias = pd.date_range(inicio, fim)
@@ -186,6 +188,9 @@ def montar_plano(
     itens["conflito_fornecedor"] = (prazo_seguro - prazo_comum >= LENTIDAO_RELEVANTE) & (itens["falta_sem_comprar"] > 0)
     itens["conflito_sem_historico"] = quer & (sinais["sem_pico_no_historico"] | sinais["historico_curto"])
     itens["conflito_lote_grande"] = (itens["falta_sem_comprar"] > 0) & (lote > por_dia * p.dias_para_excesso)
+    # Vale mesmo sem compra prevista, porque o estoque atual pode estar com defeito.
+    # O plano não muda por causa do alerta: o que fazer é decisão do agente.
+    itens["conflito_reclamacoes"] = itens.index.isin(list(em_alerta))
 
     todos = demanda_diaria(base, inicio)["por_dia"].fillna(0) * p.correcao_previsao
     return Plano(itens, _parados(base, todos, posicao, abertos, dias, p, referencias), ganhos, p)

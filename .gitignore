@@ -14,6 +14,7 @@ Building-Applications-with-AI-Agents*.pdf
 dados_limpos/
 dados_limpos.zip
 teste-leitura/teste.csv
+leituras*.jsonl
 
 # Python
 __pycache__/

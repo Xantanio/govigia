@@ -159,3 +159,11 @@ def test_plano_com_dados_reais(base_real, pasta_real):
     assert (itens["falta_com_plano"] <= itens["falta_sem_comprar"] + 1e-6).all()
     margem = comparar(base_real, plano, 91).set_index("forma")["margem_salva"]
     assert margem.idxmax() == "plano (ganho por real gasto)"
+
+
+def test_alerta_de_reclamacao_marca_o_conflito_sem_mudar_a_compra():
+    base = loja(A={"por_dia": 10, "estoque": 400}, B={"por_dia": 10, "estoque": 400}, C={"por_dia": 10, "estoque": 900})
+    antes = planejar(base).itens
+    depois = montar_plano(base, ENTREGA_EM_10_DIAS, HOJE, FIM, SIMPLES, referencias={}, em_alerta=["A", "C"]).itens
+    assert depois["conflito_reclamacoes"].to_dict() == {"A": True, "B": False, "C": True}
+    assert (antes["lotes"] == depois["lotes"]).all()
