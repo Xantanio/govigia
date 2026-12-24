@@ -310,7 +310,7 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. São cinco abas:
 | Aba | O que mostra |
 |---|---|
 | **Precisa de você** | O que responder primeiro (em alerta ou para pedir em até 7 dias). O resto fica em grupos fechados, pela data limite do pedido |
-| **Decisões do agente** | Cada decisão, o motivo e os números que pesaram |
+| **Decisões do agente** | Cada decisão, o motivo e os números que pesaram. Os filtros de decisão e de situação se combinam |
 | **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
 | **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
 | **Histórico** | O que foi aprovado, recusado ou resolvido pelo sistema, com quem respondeu, quando, o motivo e o que muda |

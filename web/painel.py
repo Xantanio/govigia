@@ -6,14 +6,14 @@ from threading import Lock
 
 import pandas as pd
 
-from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, SEM_DECISAO, Registro, alerta_novo
+from agente.registro import AGUARDANDO, EXECUTADA, SEM_DECISAO, Registro, alerta_novo
 from leitor.alerta import alertas as calcular_alertas
 from motor.calendario import REFERENCIAS_2026
 from motor.dados import BaseEstoque, em_unidades
 from motor.liquidacao import ESPERAR, INVESTIGAR, LIQUIDAR, MANTER, OUTRA_SAIDA, recomendar
 from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
-from web.decisoes import acao, casos, destino, numero, plural, reais, situacao
+from web.decisoes import acao, casos, destino, numero, plural, reais, situacao, tom
 
 DIAS_URGENTE = 7
 SINAIS = {
@@ -193,7 +193,6 @@ class Painel:
                     "sku": d["sku"], "tipo": d["tipo"], "acao": acao(d), "valor": d["valor"], "dia": d["dia"], "id": d["id"],
                     "pessoa": "" if feita_sozinha or quem == "regra" else quem,
                     "quando": d.get("respondido_em", ""),  # respostas antigas não guardavam a hora
-                    "resultado": "recusada" if d["status"] == RECUSADA else "aprovada",
                     "situacao": situacao(d), "destino": destino(d), "mensagem": d["parametros"].get("mensagem", ""),
                     "caso": f"{d['dia']}-{d['sku']}" if d.get("origem") == "agente" else None,
                 }
@@ -203,9 +202,17 @@ class Painel:
     def _sinais(self, item) -> list[str]:
         return [nome for coluna, nome in SINAIS.items() if item[coluna]]
 
+    @staticmethod
+    def _situacao_da_compra(d: dict) -> dict:
+        """No plano, o que importa é se o produto será comprado, então a compra segurada diz isso."""
+        s = situacao(d)
+        if d["tipo"] == "segurar":
+            return s | {"classe": tom(d), "texto": f"Compra {tom(d)}"}
+        return s | {"texto": "Comprada"} if s["classe"] == "feita" else s
+
     def _linhas_do_plano(self, decisoes: list[dict]) -> list[dict]:
-        ultima = {d["sku"]: situacao(d) for d in decisoes if d["tipo"] in ("comprar", "segurar", "investigar")}
-        nada = {"classe": "adiada", "texto": "Na fila do agente" if decisoes else "Sem decisão", "motivo": ""}
+        ultima = {d["sku"]: self._situacao_da_compra(d) for d in decisoes if d["tipo"] in ("comprar", "segurar", "investigar")}
+        nada = {"fase": "", "classe": "adiada", "texto": "Na fila do agente" if decisoes else "Sem decisão", "pessoa": "", "motivo": ""}
         itens = self.plano.itens
         return [
             {
@@ -256,8 +263,8 @@ def historico_junto(investigados: list[dict], historico: list[dict]) -> list[dic
     """Os exemplos primeiro. No que é de outra data, ninguém precisa responder."""
     for c in historico:
         for x in c["outras"]:
-            x["situacao"] = {"classe": "adiada", "texto": "Precisaria de aprovação", "motivo": ""}
-        c["espera"] = False
+            x["situacao"] = {"fase": "", "classe": "adiada", "texto": "Precisaria de aprovação", "pessoa": "", "motivo": ""}
+        c["fases"] = [c["situacao"]["fase"]]
     return sorted([*investigados, *historico], key=lambda c: not c["exemplo"])
 
 
