@@ -12,7 +12,7 @@ from threading import Thread
 
 from agente.registro import Registro
 from agente.rotina import trabalhar
-from modelos import LimiteAtingido, Modelo, ModeloHTTP
+from modelos import LimiteAtingido, Modelo, ModeloHTTP, Uso
 from web.cota import CotaLocal, CotaRedis, NaoPode
 from web.decisoes import CONSULTAS
 from web.painel import Painel
@@ -28,7 +28,8 @@ class _Narrado:
 
     def __init__(self, modelo: Modelo, contar: Callable[[str], None], prazo: float):
         # Sem isto, a espera entre tentativas passaria do tempo do servidor.
-        self._modelo = replace(modelo, esperar=self._esperar) if isinstance(modelo, ModeloHTTP) else modelo
+        self._modelo = replace(modelo, esperar=self._esperar, uso=Uso()) if isinstance(modelo, ModeloHTTP) else modelo
+        self.uso = getattr(self._modelo, "uso", None)  # só desta investigação, para não somar a de outro visitante
         self.nome, self._contar, self._prazo = modelo.nome, contar, prazo
 
     def _esperar(self, segundos: float) -> None:

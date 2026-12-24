@@ -14,6 +14,7 @@ import pandas as pd
 from validador import Acao, Nivel, Veredito
 
 EXECUTADA, AGUARDANDO, RECUSADA, SEM_DECISAO = "executada", "aguardando", "recusada", "sem_decisao"
+INTERROMPIDA = "interrompida"
 
 
 def alerta_novo(decisao: dict, em_alerta: Collection[str]) -> bool:
@@ -104,6 +105,13 @@ class Registro:
     def anotar_sem_decisao(self, dia, sku: str, **contexto) -> dict:
         return self._novo(dia, sku, tipo="investigar", parametros={}, valor=0.0, status=SEM_DECISAO, motivos=[], **contexto)
 
+    def anotar_interrompida(self, dia, sku: str, **contexto) -> dict:
+        """A IA parou no meio. Serve só para o log: não é decisão, e o caso continua na fila."""
+        return self._novo(dia, sku, tipo="investigar", parametros={}, valor=0.0, status=INTERROMPIDA, motivos=[], **contexto)
+
+    def interrompidas(self) -> list[dict]:
+        return [i for i in self._itens.values() if i["status"] == INTERROMPIDA]
+
     def responder(
         self, id_: int, aprovar: bool, pessoa: str, orcamento: float, motivo: str = "", em_alerta: Collection[str] = ()
     ) -> dict:
@@ -127,7 +135,11 @@ class Registro:
         return self._gravar(item | resposta)
 
     def itens(self, sku: str | None = None, status: Iterable[str] | None = None) -> list[dict]:
-        return [i for i in self._itens.values() if sku in (None, i["sku"]) and (status is None or i["status"] in status)]
+        """As decisões. As investigações interrompidas ficam em ``interrompidas``."""
+        return [
+            i for i in self._itens.values()
+            if i["status"] != INTERROMPIDA and sku in (None, i["sku"]) and (status is None or i["status"] in status)
+        ]
 
     def _compras_vivas(self, antes_de=None) -> list[dict]:
         vivas = [i for i in self.itens(status=(EXECUTADA, AGUARDANDO)) if i["tipo"] == "comprar"]

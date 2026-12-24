@@ -234,18 +234,22 @@ def trabalhar(
             )
         except IAIndisponivel as erro:
             reservado[sku] = separado
+            registro.anotar_interrompida(
+                hoje, sku, origem="agente", conflitos=caso["conflitos"], plano=caso["plano"], justificativa=str(erro),
+                passos=erro.passos, execucao=erro.execucao,
+            )
             resultado.na_fila, resultado.aviso = casos[posicao:], str(erro)
             break
         contexto = {
             "origem": "agente", "conflitos": caso["conflitos"], "justificativa": fim_do_caso.justificativa,
             "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo, "plano": caso["plano"], **lidas,
         }
+        do_log = {"passos": fim_do_caso.passos, "execucao": fim_do_caso.execucao}
         if not fim_do_caso.decidiu:
-            resultado.decisoes.append(registro.anotar_sem_decisao(hoje, sku, **contexto, passos=fim_do_caso.passos))
+            resultado.decisoes.append(registro.anotar_sem_decisao(hoje, sku, **contexto, **do_log))
             continue
         for n, (acao, veredito) in enumerate(fim_do_caso.acoes):
-            passos = {"passos": fim_do_caso.passos} if n == 0 else {}  # uma vez por caso basta
-            resultado.decisoes.append(registro.anotar(hoje, acao, veredito, **contexto, **passos))
+            resultado.decisoes.append(registro.anotar(hoje, acao, veredito, **contexto, **(do_log if n == 0 else {})))  # uma vez por caso basta
 
     if refazer:
         return resultado

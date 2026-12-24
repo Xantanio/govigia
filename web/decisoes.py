@@ -237,7 +237,7 @@ def _numeros(d: dict, vistas: dict) -> list[dict]:
     return [{"rotulo": nome, "valor": mostrar(v)} for nome, v, mostrar in candidatos if v is not None][:3]
 
 
-def _sugestao_do_plano(plano: dict | None) -> str:
+def sugestao_do_plano(plano: dict | None) -> str:
     """O que o cálculo faria sem o agente. É a diferença que ele fez."""
     if not plano:
         return ""
@@ -278,7 +278,7 @@ def caso(decisoes: list[dict]) -> dict:
         "autor": "" if por_regra else "Regra, sem IA" if modelo == "simulado" else "Decisão da IA",
         "motivo": d.get("justificativa", "").removeprefix("[simulado] "),
         "sinais": [CONFLITOS.get(c, c) for c in d.get("conflitos", [])],
-        "sugestao": _sugestao_do_plano(d.get("plano")),
+        "sugestao": sugestao_do_plano(d.get("plano")),
         "numeros": _numeros(d, vistas),
         "provas": [
             {"titulo": CONSULTAS.get(nome, nome), "fatos": fatos(nome, vistas.get(nome, {}))}
