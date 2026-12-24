@@ -70,6 +70,9 @@ class Produto:
     lotes_recomendados: int  # quanto o plano compraria sem limite de dinheiro
     a_caminho: float
     limite_de_estoque: float  # unidades que se vendem em 180 dias
+    excesso: float = 0.0  # unidades que podem ser liquidadas
+    preco_venda: float = 0.0
+    ativo: bool = True  # descontinuado pode ser liquidado, mas não comprado
 
 
 @dataclass(frozen=True)
@@ -93,7 +96,7 @@ def _reais(valor: float) -> str:
 
 def validar(acao: Acao, produto: Produto | None, situacao: Situacao, limites: Limites = Limites()) -> Veredito:
     if produto is None or produto.sku != acao.sku:
-        return Veredito(Nivel.PROIBIDO, ("Produto fora do plano ou descontinuado",))
+        return Veredito(Nivel.PROIBIDO, ("Produto fora do plano",))
     if acao.tipo == "comprar":
         return _compra(acao, produto, situacao, limites)
     if acao.tipo == "segurar":
@@ -107,6 +110,8 @@ def validar(acao: Acao, produto: Produto | None, situacao: Situacao, limites: Li
 
 
 def _compra(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) -> Veredito:
+    if not produto.ativo:
+        return Veredito(Nivel.PROIBIDO, ("Produto descontinuado não é comprado",))
     valor = acao.lotes * produto.unidades_por_lote * produto.custo_unitario
     saldo = situacao.orcamento - situacao.comprometido
     # Escrito assim para que um valor inválido (NaN) seja barrado, e não aceito.
@@ -134,11 +139,17 @@ def _compra(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) 
 def _liquidacao(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) -> Veredito:
     if acao.desconto > limites.desconto_maximo + 1e-9:
         return Veredito(Nivel.PROIBIDO, (f"Desconto de {acao.desconto:.0%} passa do máximo de {limites.desconto_maximo:.0%}",))
-    if acao.unidades > produto.estoque:
-        return Veredito(Nivel.PROIBIDO, (f"Só há {produto.estoque:.0f} unidades em estoque",))
-    if acao.sku in (situacao.em_alerta or ()):
+    if not acao.unidades <= min(produto.excesso, produto.estoque):
+        return Veredito(Nivel.PROIBIDO, (f"Só há {produto.excesso:.0f} unidades em excesso para liquidar",))
+    if situacao.em_alerta is None:
+        return Veredito(Nivel.PROIBIDO, ("As reclamações não foram lidas, e produto em alerta não pode ser liquidado",))
+    if acao.sku in situacao.em_alerta:
         return Veredito(Nivel.PROIBIDO, ("Produto em alerta não pode ser empurrado para o cliente com desconto",))
-    return Veredito(Nivel.APROVACAO, ("Liquidar sempre pede aprovação",))
+    motivos = ["Liquidar sempre pede aprovação"]
+    preco = produto.preco_venda * (1 - acao.desconto)
+    if not preco > produto.custo_unitario:
+        motivos.append(f"Com o desconto, o preço de {_reais(preco)} não passa do custo de {_reais(produto.custo_unitario)}")
+    return Veredito(Nivel.APROVACAO, tuple(motivos))
 
 
 def conferir_conjunto(acoes: Collection[Acao]) -> None:
