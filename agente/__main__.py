@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 from agente.registro import AGUARDANDO, Registro
-from agente.rotina import MAXIMO_DE_CASOS, trabalhar
+from agente.rotina import MAXIMO_DE_CASOS, MAXIMO_DE_LIQUIDACOES, trabalhar
 from leitor.conversas import carregar_conversas
 from leitor.leitura import Memoria, recuperar
 from modelos import ErroDoModelo, modelos_do_ambiente
@@ -36,6 +36,13 @@ def descrever(d: dict) -> str:
     linhas += [f"      motivo: {m}" for m in d["motivos"]]
     if d.get("origem") == "agente" and d["justificativa"]:
         linhas.append(f"      agente: {d['justificativa']}")
+    if e := d.get("estimativa"):
+        linhas.append(
+            f"      estimativa, comparada a manter o preço: de {reais(e['ganho_fraca'])} a {reais(e['ganho_forte'])}, "
+            "conforme a reação dos clientes. É suposição, não previsão."
+        )
+        if e["ganho_com_25"] is not None:
+            linhas.append(f"      com 25%, o único desconto que já aconteceu: cerca de {reais(e['ganho_com_25'])}")
     if "mensagem" in d["parametros"]:
         linhas.append(f"      mensagem: {d['parametros']['mensagem']}")
     return "\n".join(linhas)
@@ -66,9 +73,10 @@ def rodar(args) -> None:
         queixas = carregar_queixas(args.atendimento, args.leituras, base.skus.index)
     r = trabalhar(
         base, carregar_compras(args.pasta), hoje, args.fim, modelos, Registro(args.registro), queixas,
-        maximo_de_casos=args.casos,
+        maximo_de_casos=args.casos, maximo_de_liquidacoes=args.liquidacoes,
     )
-    regra = [d for d in r.decisoes if d["origem"] == "regra"]
+    regra = [d for d in r.decisoes if d["origem"] == "regra" and d["tipo"] == "comprar"]
+    liquidar = [d for d in r.decisoes if d["origem"] == "regra" and d["tipo"] == "liquidar"]
     print(f"Dia {hoje:%d/%m/%Y}")
     if queixas is None:
         print("Reclamações não lidas: nenhuma compra sai sem aprovação. Use --atendimento e --leituras.")
@@ -81,6 +89,14 @@ def rodar(args) -> None:
         print(f"Barrada: {sku}, {motivo}")
     for d in r.decisoes:
         if d["origem"] == "agente":
+            print(descrever(d))
+    if not r.parados.empty:
+        print(f"Estoque parado: {len(r.parados)} produtos, {reais(r.parados['valor_parado'].sum())}")
+        for acao, grupo in r.parados.groupby("acao"):
+            print(f"  {acao}: {len(grupo)} produtos, {reais(grupo['valor_parado'].sum())}")
+        if queixas is None:
+            print("  Sem ler as reclamações, nenhuma liquidação é proposta.")
+        for d in liquidar:
             print(descrever(d))
     if r.aviso:
         print(r.aviso)
@@ -98,6 +114,7 @@ def main(argumentos: list[str]) -> None:
     r.add_argument("--hoje", help="AAAA-MM-DD. Padrão: o dia seguinte ao último dado")
     r.add_argument("--fim", default="2026-12-29")
     r.add_argument("--casos", type=int, default=MAXIMO_DE_CASOS, help="Máximo de casos para o agente")
+    r.add_argument("--liquidacoes", type=int, default=MAXIMO_DE_LIQUIDACOES, help="Máximo de liquidações novas para aprovar")
     r.add_argument("--sem-ia", action="store_true")
     outros = [r, comandos.add_parser("pendentes")]
     for nome in ("aprovar", "recusar"):

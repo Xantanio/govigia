@@ -1,7 +1,8 @@
 """Um dia de trabalho do comprador, do plano até as ações.
 
 Compra sem conflito segue por regra, sem gastar IA. O agente só entra onde os
-sinais brigam entre si. Nos dois caminhos, quem libera a ação é o validador.
+sinais brigam entre si. A liquidação do que está parado também é por regra, e
+sempre espera uma pessoa. Em todos os caminhos, quem libera a ação é o validador.
 """
 
 from collections.abc import Sequence
@@ -10,12 +11,13 @@ from dataclasses import dataclass, field, replace
 import pandas as pd
 
 from agente.investigador import IAIndisponivel, Investigador
-from agente.registro import AGUARDANDO, EXECUTADA, Registro
+from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, Registro
 from ferramentas import Consultas
 from leitor.alerta import alertas as calcular_alertas
 from modelos import Modelo
 from motor.calendario import REFERENCIAS_2026
 from motor.dados import BaseEstoque, em_unidades
+from motor.liquidacao import LIQUIDAR, recomendar
 from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
 from validador import Acao, Limites, Nivel, Produto, Situacao, validar
@@ -28,11 +30,15 @@ CONFLITOS = {
 }
 MAXIMO_DE_CASOS = 10  # cada caso usa de 3 a 8 chamadas, e o plano gratuito do Groq dá 100 por dia
 
+MAXIMO_DE_LIQUIDACOES = 10  # propostas novas por dia, para a pessoa conseguir avaliar
+DIAS_ATE_REPROPOR = 30
+
 
 @dataclass
 class Resultado:
     plano: Plano
     alertas: pd.DataFrame | None
+    parados: pd.DataFrame  # o que fazer com cada produto em excesso
     decisoes: list[dict] = field(default_factory=list)
     na_fila: list[str] = field(default_factory=list)  # em conflito e ainda sem investigação: nada foi comprado
     barradas: list[tuple[str, str]] = field(default_factory=list)
@@ -56,6 +62,8 @@ def escolher_casos(plano: Plano, base: BaseEstoque) -> list[str]:
 
 def _ja_resolvido(sku: str, hoje: pd.Timestamp, em_alerta: bool, registro: Registro) -> bool:
     for d in registro.itens(sku):
+        if d["tipo"] == "liquidar":  # não responde se compra ou não, e um alerta novo precisa ser investigado
+            continue
         if d["status"] == AGUARDANDO or pd.Timestamp(d["dia"]) == hoje:
             return True
         if d["tipo"] == "segurar" and d["status"] == EXECUTADA:
@@ -90,6 +98,42 @@ def _montar_caso(sku: str, plano: Plano, base: BaseEstoque, hoje, saldo: float, 
     }
 
 
+def _cancelar_liquidacoes(plano: Plano, em_alerta: frozenset[str], registro: Registro, orcamento: float) -> list[tuple[str, str]]:
+    """Tira da mesa a proposta que deixou de valer antes de alguém responder."""
+    canceladas = []
+    for d in registro.itens(status=(AGUARDANDO,)):
+        if d["tipo"] != "liquidar":
+            continue
+        if d["sku"] in em_alerta:
+            motivo = "o produto entrou em alerta de reclamações"
+        elif d["sku"] not in plano.parados.index:
+            motivo = "o produto não está mais em excesso"
+        else:
+            continue
+        registro.responder(d["id"], False, f"regra: {motivo}", orcamento)
+        canceladas.append((d["sku"], f"liquidação cancelada, {motivo}"))
+    return canceladas
+
+
+def _escolher_liquidacoes(parados: pd.DataFrame, plano: Plano, casos: Sequence[str], hoje: pd.Timestamp, registro: Registro) -> list[str]:
+    """Do maior valor parado ao menor, sem repetir proposta nem contradizer outra decisão."""
+    ocupados = set(casos) | set(plano.itens.index[plano.itens["lotes"] > 0])
+    for d in registro.itens():
+        recente = hoje - pd.Timestamp(d["dia"]) < pd.Timedelta(days=DIAS_ATE_REPROPOR)
+        if d["tipo"] == "liquidar" and (recente or d["status"] == AGUARDANDO):
+            ocupados.add(d["sku"])
+        elif d["tipo"] in ("comprar", "pausar_venda") and d["status"] != RECUSADA:
+            if recente or d["status"] == AGUARDANDO:
+                ocupados.add(d["sku"])
+    return [s for s in parados.index[parados["acao"] == LIQUIDAR] if s not in ocupados]
+
+
+def _estimativa(linha: pd.Series) -> dict:
+    """O que a pessoa vê antes de aprovar. Compara com manter o preço cheio."""
+    nomes = ("ganho_fraca", "ganho_media", "ganho_forte", "ganho_esperado", "ganho_com_25", "excesso_vendido_media")
+    return {n: None if pd.isna(linha[n]) or abs(linha[n]) == float("inf") else round(float(linha[n]), 2) for n in nomes}
+
+
 def trabalhar(
     base: BaseEstoque,
     compras: pd.DataFrame,
@@ -101,6 +145,7 @@ def trabalhar(
     p: Parametros = Parametros(),
     limites: Limites = Limites(),
     maximo_de_casos: int = MAXIMO_DE_CASOS,
+    maximo_de_liquidacoes: int = MAXIMO_DE_LIQUIDACOES,
     referencias=REFERENCIAS_2026,
 ) -> Resultado:
     """``queixas`` None quer dizer que ninguém leu as reclamações. Nesse caso, nenhuma compra sai sem aprovação."""
@@ -117,7 +162,9 @@ def trabalhar(
     saldo_inicial = max(p.orcamento - registro.comprometido(), 0.0)
     plano = montar_plano(base, compras, hoje, fim, replace(p, orcamento=saldo_inicial), referencias, em_alerta or ())
     itens = plano.itens
-    resultado = Resultado(plano, alertas)
+    parados = recomendar(base, plano.parados, compras, hoje, p, em_alerta or ())
+    resultado = Resultado(plano, alertas, parados)
+    resultado.barradas += _cancelar_liquidacoes(plano, em_alerta or frozenset(), registro, p.orcamento)
 
     livres = [s for s in itens.index if not _ja_resolvido(s, hoje, s in (em_alerta or ()), registro)]
     casos = [s for s in escolher_casos(plano, base) if s in set(livres)]
@@ -134,10 +181,15 @@ def trabalhar(
         )
 
     def produto(sku: str) -> Produto:
+        custo, preco = (float(base.skus.loc[sku, c]) for c in ("custo_unitario", "preco_venda"))
+        excesso = float(parados["excesso"].get(sku, 0.0))
+        if sku not in itens.index:  # descontinuado: só serve para liquidar
+            estoque = float(parados.loc[sku, "estoque"])
+            return Produto(sku, custo, int(lote[sku]), estoque, 0, 0.0, 0.0, excesso, preco, ativo=False)
         i = itens.loc[sku]
         return Produto(
-            sku, float(base.skus.loc[sku, "custo_unitario"]), int(i["unidades_por_lote"]), float(i["estoque"]),
-            int(i["lotes_sem_limite"]), float(i["a_caminho"]), float(i["limite_de_estoque"]),
+            sku, custo, int(i["unidades_por_lote"]), float(i["estoque"]), int(i["lotes_sem_limite"]),
+            float(i["a_caminho"]), float(i["limite_de_estoque"]), excesso, preco,
         )
 
     for sku in diretas:
@@ -152,7 +204,7 @@ def trabalhar(
         )
 
     investigador = Investigador(modelos)
-    consultas = Consultas(base, compras, plano, hoje, queixas, alertas)
+    consultas = Consultas(base, compras, plano, hoje, queixas, alertas, parados)
     for posicao, sku in enumerate(casos):
         if posicao >= maximo_de_casos or not modelos:
             resultado.na_fila = casos[posicao:]
@@ -180,4 +232,20 @@ def trabalhar(
         for n, (acao, veredito) in enumerate(fim_do_caso.acoes):
             passos = {"passos": fim_do_caso.passos} if n == 0 else {}  # uma vez por caso basta
             resultado.decisoes.append(registro.anotar(hoje, acao, veredito, **contexto, **passos))
+
+    if em_alerta is None:  # sem ler as reclamações, não dá para saber se o produto tem defeito
+        return resultado
+    for sku in _escolher_liquidacoes(parados, plano, casos, hoje, registro)[:maximo_de_liquidacoes]:
+        linha = parados.loc[sku]
+        acao = Acao("liquidar", sku, unidades=int(linha["excesso"]), desconto=float(linha["desconto"]))
+        veredito = validar(acao, produto(sku), situacao(), limites)
+        if veredito.nivel == Nivel.PROIBIDO:
+            resultado.barradas.append((sku, "; ".join(veredito.motivos)))
+            continue
+        resultado.decisoes.append(
+            registro.anotar(
+                hoje, acao, veredito, origem="regra", justificativa="Estoque acima de 180 dias de venda",
+                estimativa=_estimativa(linha),
+            )
+        )
     return resultado

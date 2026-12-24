@@ -1,8 +1,10 @@
+from dataclasses import replace
+
 import pytest
 
 from validador import Acao, AcaoInvalida, Limites, Nivel, Produto, Situacao, conferir_conjunto, validar
 
-PRODUTO = Produto("A", custo_unitario=10.0, unidades_por_lote=100, estoque=500, lotes_recomendados=50, a_caminho=0, limite_de_estoque=9_000)  # lote: R$ 1.000
+PRODUTO = Produto("A", custo_unitario=10.0, unidades_por_lote=100, estoque=500, lotes_recomendados=50, a_caminho=0, limite_de_estoque=9_000, excesso=400, preco_venda=15.0)  # lote: R$ 1.000
 LIVRE = Situacao(orcamento=100_000, em_alerta=())
 
 
@@ -62,11 +64,26 @@ def test_produto_desconhecido_e_custo_invalido_sao_barrados():
 
 @pytest.mark.parametrize(
     "unidades, desconto, alerta, nivel",
-    [(500, 0.40, (), "aprovacao"), (500, 0.41, (), "proibido"), (501, 0.10, (), "proibido"), (10, 0.10, ("A",), "proibido")],
+    [
+        (400, 0.40, (), "aprovacao"), (400, 0.41, (), "proibido"), (401, 0.10, (), "proibido"),
+        (10, 0.10, ("A",), "proibido"), (10, 0.10, None, "proibido"),
+    ],
 )
 def test_liquidacao(unidades, desconto, alerta, nivel):
     acao = Acao("liquidar", "A", unidades=unidades, desconto=desconto)
     assert validar(acao, PRODUTO, Situacao(0, em_alerta=alerta)).nivel == nivel
+
+
+def test_liquidar_abaixo_do_custo_avisa_a_pessoa():
+    motivos = [validar(Acao("liquidar", "A", unidades=10, desconto=d), PRODUTO, LIVRE).motivos for d in (0.30, 0.40)]
+    assert len(motivos[0]) == 1
+    assert "não passa do custo" in motivos[1][1]
+
+
+def test_descontinuado_pode_ser_liquidado_mas_nao_comprado():
+    fora = replace(PRODUTO, ativo=False)
+    assert comprar(1, produto=fora).nivel == Nivel.PROIBIDO
+    assert validar(Acao("liquidar", "A", unidades=10, desconto=0.10), fora, LIVRE).nivel == Nivel.APROVACAO
 
 
 def test_pausar_e_avisar_sempre_pedem_aprovacao():

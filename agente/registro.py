@@ -64,13 +64,13 @@ class Registro:
         return self._novo(dia, sku, tipo="investigar", parametros={}, valor=0.0, status=SEM_DECISAO, motivos=[], **contexto)
 
     def responder(self, id_: int, aprovar: bool, pessoa: str, orcamento: float) -> dict:
-        """A resposta de uma pessoa. O orçamento é conferido de novo na hora de aprovar."""
+        """A resposta de uma pessoa. O orçamento é conferido de novo na hora de aprovar uma compra."""
         item = self._itens.get(id_)
         if item is None or item["status"] != AGUARDANDO:
             raise ValueError(f"A decisão {id_} não está aguardando aprovação")
         if not pessoa.strip():
             raise ValueError("Informe quem está respondendo")
-        if aprovar and self.comprometido() > orcamento + 0.005:
+        if aprovar and item["tipo"] == "comprar" and self.comprometido() > orcamento + 0.005:
             raise ValueError("O orçamento atual não cobre as compras já comprometidas")
         return self._gravar(item | {"status": EXECUTADA if aprovar else RECUSADA, "respondido_por": pessoa.strip()})
 

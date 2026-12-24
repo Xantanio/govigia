@@ -66,6 +66,23 @@ A margem salva é medida contra não comprar nada, e as três linhas usam a noss
 
 O plano também aponta o estoque parado e cinco conflitos entre os sinais: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
 
+## Produtos parados
+
+Contando os lançamentos, há cerca de R$ 2,2 milhões acima do que se vende em 180 dias. Uma regra diz o que fazer com cada produto:
+
+| Recomendação | Produtos | Valor parado |
+|---|---|---|
+| Buscar outra saída: kit, brinde, devolução ou doação | 39 | R$ 1,07 milhão |
+| Liquidar com desconto | 22 | R$ 751 mil |
+| Esperar, porque foi lançado há menos de 90 dias | 6 | R$ 221 mil |
+| Manter o preço e não comprar | 42 | R$ 125 mil |
+
+Produto em alerta de reclamações nunca entra em liquidação: vai para investigação.
+
+**Os ganhos são suposição.** O histórico só tem um desconto, de 25%, e só na Black Friday. Por isso cada proposta mostra três reações do cliente: fraca, média e forte. Nas 22 liquidações, o ganho sobre manter o preço vai de R$ 24 mil a R$ 1,05 milhão. Essa diferença mostra o quanto ainda não sabemos. Em 19 delas o cálculo sugere 40%, o máximo permitido e acima do que já foi testado.
+
+**Quem decide é uma pessoa.** A rotina propõe até 10 liquidações por dia, das maiores para as menores, e todas esperam aprovação. Uma proposta é cancelada se o produto entrar em alerta antes da resposta. O agente também pode propor, mas só depois de consultar os cenários.
+
 ## Leitor de reclamações e alerta
 
 1. Junta o que o cliente escreveu em cada conversa e troca CPF, telefone, cartão, e-mail, CEP e número do pedido por marcas como `[CPF]`. Só então o texto vai para a IA.
@@ -90,6 +107,7 @@ A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedi
 | `fornecedor` | Prazo comum, prazo seguro e pedidos abertos |
 | `reclamacoes` | Taxa de queixas comparada à dos outros produtos, e se há alerta |
 | `simulacao` | Efeito de comprar N lotes, comparado a não comprar |
+| `liquidacao` | Cenários de desconto. Só aparece quando o produto pode ser liquidado |
 
 **O que o código garante, mesmo se a IA errar:**
 
@@ -98,8 +116,8 @@ A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedi
 - Toda decisão cita as consultas que a sustentam. Em caso de alerta, ver as reclamações é obrigatório.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
 - Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.
-- Comprar mais do que o cálculo recomenda, ou deixar estoque para mais de 180 dias de venda, pede aprovação. Produto em alerta não pode ser liquidado.
-- Sem a leitura das reclamações, nenhuma compra sai sozinha.
+- Comprar mais do que o cálculo recomenda, ou deixar estoque para mais de 180 dias de venda, pede aprovação. Produto em alerta não pode ser liquidado, nem unidade além do excesso.
+- Sem a leitura das reclamações, nenhuma compra sai sozinha e nada é liquidado.
 - Sem IA disponível, o caso fica na fila e nada é comprado.
 
 A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos por execução são escolhas nossas, fáceis de mudar.
@@ -260,6 +278,7 @@ Sem os dados, os testes usam exemplos inventados e pulam os que dependem da base
 O comprador, com ações simuladas:
 
 ```
+python -m motor.liquidacao caminho/para/case_estoque
 python -m avaliacao.agente --simulado
 python -m agente rodar caminho/para/case_estoque --sem-ia
 python -m agente rodar caminho/para/case_estoque --atendimento caminho/para/case_atendimento --leituras leituras.jsonl
@@ -291,6 +310,7 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Construir o leitor de reclamações e o alerta
 - [x] Ler o histórico completo com a IA
 - [x] Construir o agente e o validador
+- [x] Recomendar o que fazer com os produtos parados
 - [x] Medir as decisões do agente com a IA real
 - [ ] Criar os cenários de ataque e o replay
 - [ ] Fazer a interface e publicar
