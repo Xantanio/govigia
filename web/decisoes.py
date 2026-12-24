@@ -10,6 +10,9 @@ from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, SEM_DECISAO
 
 CONFLITOS = {
     "reclamacoes": "Reclamações",
+    "reclamacoes_recentes": "Reclamações recentes",
+    "pedido_atrasado": "Pedido atrasado",
+    "venda_mudou": "Venda mudou",
     "fornecedor_irregular": "Prazo do fornecedor",
     "sem_historico_de_pico": "Histórico limitado",
     "lote_grande": "Lote grande",
@@ -57,7 +60,7 @@ def acao(d: dict) -> str:
 def tom(d: dict) -> str:
     """O tipo de decisão, para a cor e o filtro."""
     if d["tipo"] == "segurar":
-        return "suspensa" if "reclamacoes" in d.get("conflitos", []) else "adiada"
+        return "suspensa" if {"reclamacoes", "reclamacoes_recentes"} & set(d.get("conflitos", [])) else "adiada"
     return "sem_decisao" if d["status"] == SEM_DECISAO else "comprar"
 
 
@@ -98,8 +101,14 @@ def fatos(nome: str, r: dict) -> list[str]:
     elif nome == "fornecedor":
         se("prazo_comum_dias", "Costuma entregar em {} dias")
         se("prazo_seguro_dias", "1 em cada 10 pedidos passa de {} dias")
+        if r.get("ultimas_entregas"):
+            e = r["ultimas_entregas"][-1]
+            frases.append(f"Última entrega em {data(e['chegou_em'])}, com {plural(e['unidades'], 'unidade', 'unidades')}")
         if "abertos" in r:
             frases.append(plural(len(r["abertos"]), "pedido aberto", "pedidos abertos"))
+            atraso = max((a.get("dias_alem_do_prazo_seguro", 0) for a in r["abertos"]), default=0)
+            if atraso:
+                frases.append(f"Pedido atrasado há {plural(atraso, 'dia', 'dias')}")
     elif nome == "reclamacoes":
         if not r.get("disponivel"):
             return ["As reclamações não foram lidas. Isso não quer dizer que não existam."]
@@ -114,6 +123,13 @@ def fatos(nome: str, r: dict) -> list[str]:
                 frases.append(f"{numero(taxas[0], 1)} a cada mil vendidas, contra {numero(taxas[1], 1)} nos outros produtos")
         if recentes and not frases:
             frases.append("Nenhum pedido com queixa em 14 dias")
+        com_queixa = [s for s in r.get("por_semana", []) if s["pedidos_com_queixa"]]
+        if com_queixa:
+            total = sum(s["pedidos_com_queixa"] for s in com_queixa)
+            frases.append(
+                f"{plural(total, 'pedido', 'pedidos')} com queixa em {len(r['por_semana'])} semanas. "
+                f"A última foi na semana de {data(com_queixa[-1]['inicio'])}"
+            )
         frases.append("Em alerta" if r.get("em_alerta_por") else "Sem alerta")
         if r.get("conversas_nao_lidas"):
             frases.append(plural(r["conversas_nao_lidas"], "conversa não foi lida", "conversas não foram lidas"))
@@ -127,6 +143,9 @@ def fatos(nome: str, r: dict) -> list[str]:
         if r.get("unidades_acima_do_limite_de_180_dias"):
             frases.append(f"{numero(r['unidades_acima_do_limite_de_180_dias'])} unidades além do que se vende em 180 dias")
     elif nome == "vendas":
+        if len(semanas := r.get("semanas", [])) >= 8:
+            antes, agora = (sum(s["vendidas"] for s in parte) for parte in (semanas[-8:-4], semanas[-4:]))
+            frases.append(f"Vendeu {numero(agora)} nas últimas 4 semanas, contra {numero(antes)} nas 4 anteriores")
         frases += [f"{m['mes'][5:]}/{m['mes'][:4]}: {numero(m['vendidas'])} vendidas" for m in r.get("meses", [])[-3:]]
         frases += [f"{pico}: {numero(v, 1)} por dia" for pico, v in r.get("venda_por_dia_em_picos", {}).items() if v is not None]
     elif nome == "liquidacao":
@@ -177,11 +196,12 @@ def _passo(p: dict) -> dict:
 
 
 def caso(decisoes: list[dict]) -> dict:
-    """Uma investigação: a decisão principal e o que mais o agente propôs."""
+    """Um produto em um dia: a decisão principal e o que mais foi proposto."""
     d, *outras = sorted(decisoes, key=lambda x: x["tipo"] not in ("comprar", "segurar"))
     passos = next((x["passos"] for x in decisoes if x.get("passos")), [])
-    vistas = {p["consulta"]: p["resultado"] for p in passos if "resultado" in p}  # repetida: vale a última
-    modelo = d.get("modelo", "")
+    # Decisão por regra não tem passos: guarda a conta que usou. Consulta repetida: vale a última.
+    vistas = d.get("calculo") or {p["consulta"]: p["resultado"] for p in passos if "resultado" in p}
+    modelo, por_regra = d.get("modelo", ""), d.get("origem") == "regra"
     return {
         "chave": f"{d['dia']}-{d['sku']}",
         "sku": d["sku"],
@@ -197,21 +217,22 @@ def caso(decisoes: list[dict]) -> dict:
         "numeros": _numeros(d, vistas),
         "provas": [
             {"titulo": CONSULTAS.get(nome, nome), "fatos": fatos(nome, vistas.get(nome, {}))}
-            for nome in dict.fromkeys(d.get("evidencias", []))
+            for nome in dict.fromkeys(d.get("evidencias") or d.get("calculo", {}))
         ],
         "limites": d["motivos"],
         "outras": [
             {"acao": acao(x), "situacao": situacao(x), "mensagem": x["parametros"].get("mensagem", "")} for x in outras
         ],
         "passos": [_passo(p) for p in passos],
-        "decidido_por": "Regra, sem IA (simulação)" if modelo == "simulado" else modelo,
+        "decidido_por": "Regra do sistema" if por_regra else "Regra, sem IA (simulação)" if modelo == "simulado" else modelo,
+        "por_regra": por_regra,
     }
 
 
 def casos(decisoes: list[dict]) -> list[dict]:
-    """Junta as ações de cada investigação, da mais recente para a mais antiga."""
+    """As investigações do agente e as compras adiadas por regra. Compra por regra aparece no plano."""
     grupos: dict[tuple, list[dict]] = {}
     for d in decisoes:
-        if d.get("origem") == "agente":
+        if d.get("origem") == "agente" or d["tipo"] == "segurar":
             grupos.setdefault((d["dia"], d["sku"]), []).append(d)
-    return [caso(g) for g in sorted(grupos.values(), key=lambda g: g[0]["dia"], reverse=True)]
+    return [caso(g) for g in sorted(grupos.values(), key=lambda g: (g[0]["dia"], g[0].get("origem") == "agente"), reverse=True)]

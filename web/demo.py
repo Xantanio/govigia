@@ -16,7 +16,7 @@ from web.decisoes import casos
 AVISO = (
     "Demonstração sem IA: as respostas do agente são simuladas por regra, e as queixas foram contadas por busca de palavras."
 )
-COMPRAR, ADIAR, SUSPENDER = "KSH-1007", "BBS-1317", "BBS-1193"
+VOLTAR, ADIAR, SUSPENDER = "BBS-1193", "BBS-1317", "BBS-1193"  # o mesmo produto, suspenso em julho e liberado em setembro
 DIA_DO_ALERTA = pd.Timestamp("2026-07-20")  # em 30/09 o alerta deste produto já tinha acabado
 
 
@@ -32,7 +32,7 @@ def preparar(base, compras, queixas, hoje, fim, arquivo: Path, suspender=SUSPEND
 
 def exemplos(hoje) -> dict[str, str]:
     return {
-        f"{hoje:%Y-%m-%d}-{COMPRAR}": "Comprar",
+        f"{hoje:%Y-%m-%d}-{VOLTAR}": "Voltar a comprar, porque as reclamações pararam",
         f"{hoje:%Y-%m-%d}-{ADIAR}": "Adiar por excesso",
         f"{DIA_DO_ALERTA:%Y-%m-%d}-{SUSPENDER}": "Suspender por reclamações",
     }
