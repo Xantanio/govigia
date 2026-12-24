@@ -60,6 +60,20 @@ class Registro:
         copia._itens = {id_: item for id_, item in self._itens.items() if item["sku"] != menos}
         return copia
 
+    def mudancas(self, inicial: "Registro") -> dict:
+        """O que esta cópia tem de diferente do registro de onde ela saiu."""
+        return {
+            "novas": [item for id_, item in self._itens.items() if inicial._itens.get(id_) != item],
+            "sairam": [id_ for id_ in inicial._itens if id_ not in self._itens],
+        }
+
+    def com_mudancas(self, mudancas: dict) -> "Registro":
+        """Refaz a cópia a partir do registro inicial."""
+        copia = Registro()
+        copia._itens = {id_: item for id_, item in self._itens.items() if id_ not in mudancas["sairam"]}
+        copia._itens |= {item["id"]: item for item in mudancas["novas"]}
+        return copia
+
     def trocar(self, sku: str, novas: Iterable[dict]) -> bool:
         """Põe outra investigação no lugar da anterior. Só na memória: em arquivo, o histórico não é reescrito."""
         if self.caminho:

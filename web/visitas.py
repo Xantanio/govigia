@@ -1,71 +1,68 @@
-"""O link público: cada visitante tem a própria cópia das decisões, só na memória.
+"""O link público: cada visitante tem a própria cópia das decisões, guardada no navegador dele.
 
-Sem isto, um visitante veria e mudaria as respostas do outro. Nada é gravado em disco.
+O servidor não guarda nada: em cada pedido, o navegador manda o que mudou e recebe de volta o que mudou.
+Como o que vem do navegador não é confiável, o texto vai com um selo que só o servidor sabe fazer.
+Sem o selo certo, ele nem é lido.
 """
 
-import secrets
-import time
-from collections import OrderedDict, deque
-from collections.abc import Callable
-from dataclasses import dataclass
-from threading import Lock
+import base64
+import hashlib
+import hmac
+import json
+import zlib
 
 from agente.registro import Registro
 
-HORAS = 2
+TAMANHO_MAXIMO = 400_000  # caracteres; responder tudo ocupa muito menos que isso
 
 
-class MuitasVisitas(RuntimeError):
-    """Visitas novas demais em pouco tempo."""
-
-
-@dataclass
-class Visita:
-    id: str
-    registro: Registro
-    vista_em: float
-    investigacoes: int = 0
-    andamento: dict | None = None  # a investigação ao vivo: sku, estado e passos
+class SemSegredo(RuntimeError):
+    """Falta a variável que faz o selo."""
 
 
 class Visitas:
-    def __init__(self, inicial: Registro, maximo: int = 500, novas_por_minuto: int = 60, relogio: Callable[[], float] = time.monotonic):
+    def __init__(self, inicial: Registro, segredo: str | None):
         self.inicial = inicial.copiar()
-        self._maximo, self._novas_por_minuto, self._relogio = maximo, novas_por_minuto, relogio
-        self._visitas: OrderedDict[str, Visita] = OrderedDict()  # da mais antiga à mais recente
-        self._novas: deque[float] = deque()
-        self._tranca = Lock()
+        conteudo = json.dumps(self.inicial.itens(), ensure_ascii=False, sort_keys=True).encode()
+        # As decisões iniciais entram no selo: uma cópia feita sobre outras decisões deixa de valer.
+        self._chave = hashlib.sha256(segredo.encode() + hashlib.sha256(conteudo).digest()).digest() if segredo else None
 
-    def abrir(self, id_: str | None) -> Visita | None:
-        with self._tranca:
-            self._limpar()
-            visita = self._visitas.get(id_ or "")
-            if visita:
-                visita.vista_em = self._relogio()
-                self._visitas.move_to_end(visita.id)
-            return visita
+    def abrir(self, estado: str | None) -> Registro | None:
+        """A cópia do visitante. ``None``: o que o navegador mandou não vale para esta versão."""
+        if not estado:
+            return self.inicial.copiar()
+        mudancas = self._ler("visita", estado)
+        return None if mudancas is None else self.inicial.com_mudancas(mudancas)
 
-    def criar(self) -> Visita:
-        """Só quem responde ou chama a IA ganha uma cópia. Quem só olha não ocupa memória."""
-        with self._tranca:
-            self._limpar()
-            agora = self._relogio()
-            while self._novas and agora - self._novas[0] >= 60:
-                self._novas.popleft()
-            if len(self._novas) >= self._novas_por_minuto:
-                raise MuitasVisitas("Há muita gente entrando agora. Tente de novo em um minuto.")
-            self._novas.append(agora)
-            visita = Visita(secrets.token_urlsafe(24), self.inicial.copiar(), agora)
-            self._visitas[visita.id] = visita
-            if len(self._visitas) > self._maximo:
-                self._visitas.popitem(last=False)
-            return visita
+    def fechar(self, registro: Registro) -> str | None:
+        """O que o navegador precisa guardar. ``None``: nada mudou."""
+        mudancas = registro.mudancas(self.inicial)
+        return self._selar("visita", mudancas) if any(mudancas.values()) else None
 
-    def recomecar(self, visita: Visita) -> None:
-        """Volta às decisões iniciais. O que já foi usado da IA continua contando."""
-        visita.registro, visita.andamento = self.inicial.copiar(), None
+    def selar_troca(self, sku: str, decisoes: list[dict]) -> str:
+        """A investigação nova. Vai separada porque o visitante pode responder outros casos enquanto a IA trabalha."""
+        return self._selar("troca", {"sku": sku, "decisoes": decisoes})
 
-    def _limpar(self) -> None:
-        limite = self._relogio() - HORAS * 3600
-        while self._visitas and next(iter(self._visitas.values())).vista_em < limite:
-            self._visitas.popitem(last=False)
+    def trocar(self, registro: Registro, troca: str) -> bool | None:
+        """``False``: a pessoa já respondeu o caso, e a resposta dela vale mais. ``None``: a troca não é deste servidor."""
+        lida = self._ler("troca", troca)
+        return None if lida is None else registro.trocar(lida["sku"], lida["decisoes"])
+
+    def _assinar(self, tipo: str, corpo: bytes) -> bytes:
+        if self._chave is None:
+            raise SemSegredo("Falta configurar GOVIGIA_SEGREDO no servidor.")
+        return hmac.digest(self._chave, tipo.encode() + b":" + corpo, "sha256")
+
+    def _selar(self, tipo: str, dados: dict) -> str:
+        corpo = zlib.compress(json.dumps(dados, ensure_ascii=False).encode())
+        return base64.urlsafe_b64encode(self._assinar(tipo, corpo) + corpo).decode()
+
+    def _ler(self, tipo: str, texto: str) -> dict | None:
+        try:
+            tudo = base64.urlsafe_b64decode(texto.encode())
+        except ValueError:
+            return None
+        selo, corpo = tudo[:32], tudo[32:]
+        if not hmac.compare_digest(selo, self._assinar(tipo, corpo)):  # confere antes de abrir
+            return None
+        return json.loads(zlib.decompress(corpo))
