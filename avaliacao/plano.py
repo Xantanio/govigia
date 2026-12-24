@@ -1,7 +1,7 @@
 """Compara o plano com formas mais simples de gastar o mesmo orçamento.
 
 A comparação usa as mesmas previsões do plano. Ela mostra se a escolha das
-compras é boa, não prova o retorno real. Essa prova virá do replay do histórico.
+compras é boa, não prova o retorno real. Para isso, veja avaliacao/replay.py.
 
 Uso: python -m avaliacao.plano <pasta com os CSVs de estoque>
 """
