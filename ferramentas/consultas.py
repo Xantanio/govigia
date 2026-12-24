@@ -14,6 +14,7 @@ import pandas as pd
 from motor.calendario import PICOS_PASSADOS
 from motor.dados import BaseEstoque
 from motor.fornecedores import a_caminho, prazos
+from motor.liquidacao import LIQUIDAR, cenarios
 from motor.plano import Plano
 
 JANELA_QUEIXAS = 14  # a mesma da regra de alerta
@@ -48,19 +49,24 @@ class Consultas:
         hoje: pd.Timestamp,
         queixas: pd.DataFrame | None = None,
         alertas: pd.DataFrame | None = None,
+        parados: pd.DataFrame | None = None,
     ):
-        """``queixas``: colunas order_id, sku, dia, embalagem, reacao e lida. Vazio (None) se não houver leitura."""
+        """``queixas``: colunas order_id, sku, dia, embalagem, reacao e lida. Vazio (None) se não houver leitura.
+
+        ``parados``: as recomendações de ``motor.liquidacao``.
+        """
         self._base, self._plano, self._hoje = base, plano, pd.Timestamp(hoje)
         self._compras = compras[compras["data_pedido"] < self._hoje]
         self._prazos = prazos(compras, self._hoje)
         self._abertos = a_caminho(compras, self._prazos, self._hoje, plano.parametros)
         self._queixas = queixas if queixas is None else queixas[queixas["dia"] < self._hoje]
         self._alertas = alertas
+        self._parados = parados
 
     def para(self, sku: str, saldo: float) -> dict[str, Ferramenta]:
         if sku not in self._plano.itens.index:
             raise ErroDeFerramenta(f"{sku} não está no plano")
-        return {
+        ferramentas = {
             "estoque": Ferramenta(
                 "Estoque atual, o que está a caminho, quando falta e quanto falta até o fim do período.",
                 lambda: self.estoque(sku),
@@ -82,6 +88,14 @@ class Consultas:
                 ("lotes",),
             ),
         }
+        # Só aparece quando há o que liquidar. Nunca para produto em alerta nem sem a leitura das reclamações.
+        if self._queixas is not None and self._parados is not None and sku in self._parados.index:
+            if self._parados.loc[sku, "acao"] == LIQUIDAR:
+                ferramentas["liquidacao"] = Ferramenta(
+                    "Cenários estimados de vender só o excesso com desconto. Consulte antes de propor liquidar.",
+                    lambda: self.liquidacao(sku),
+                )
+        return ferramentas
 
     def estoque(self, sku: str) -> dict:
         i = self._plano.itens.loc[sku]
@@ -156,6 +170,24 @@ class Consultas:
         alerta = self._alertas[self._alertas["sku"] == sku] if self._alertas is not None else pd.DataFrame()
         resposta["em_alerta_por"] = [] if alerta.empty else alerta["tipo"].tolist()
         return resposta
+
+    def liquidacao(self, sku: str) -> dict:
+        produto = self._parados.loc[[sku]].join(self._base.skus[["preco_venda", "custo_unitario"]])
+        ganhos, saidas = cenarios(produto, self._plano.parametros)
+        preco, custo = (float(produto.at[sku, c]) for c in ("preco_venda", "custo_unitario"))
+        return {
+            "unidades_em_excesso": int(produto.at[sku, "excesso"]),
+            "aviso": "São estimativas. O histórico só tem desconto de 25%, e só na Black Friday.",
+            "cenarios": [
+                {
+                    "desconto": d,
+                    "preco_acima_do_custo": preco * (1 - d) > custo,
+                    "ganho_sobre_o_preco_cheio": {nome: round(float(v), 2) for nome, v in ganhos[d].loc[sku].items()},
+                    "parte_do_excesso_vendida": {nome: round(float(v), 2) for nome, v in saidas[d].loc[sku].items()},
+                }
+                for d in ganhos
+            ],
+        }
 
     def simular(self, sku: str, lotes: int, saldo: float) -> dict:
         if type(lotes) is not int or not 1 <= lotes <= 10_000:

@@ -107,6 +107,8 @@ def _conferir(decisao, caso: Mapping, passos: list[dict], validar: Callable[[Aca
 
     acoes = [_montar_acao(a, caso["sku"]) for a in decisao["acoes"]]
     conferir_conjunto(acoes)
+    if any(a.tipo == "liquidar" for a in acoes) and "liquidacao" not in {p["consulta"] for p in usadas}:
+        raise DecisaoInvalida("Para liquidar, consulte e cite liquidacao. Se ela não está na lista, este produto não pode ser liquidado")
     simulados = {p["argumentos"]["lotes"] for p in consultas.values() if p["consulta"] == "simulacao"}
     vereditos = []
     for acao in acoes:
