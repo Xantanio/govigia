@@ -98,7 +98,7 @@ A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedi
 - Toda decisão cita as consultas que a sustentam. Em caso de alerta, ver as reclamações é obrigatório.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
 - Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.
-- Comprar mais do que o cálculo recomenda pede aprovação. Produto em alerta não pode ser liquidado.
+- Comprar mais do que o cálculo recomenda, ou deixar estoque para mais de 180 dias de venda, pede aprovação. Produto em alerta não pode ser liquidado.
 - Sem a leitura das reclamações, nenhuma compra sai sozinha.
 - Sem IA disponível, o caso fica na fila e nada é comprado.
 
@@ -114,8 +114,11 @@ A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos
 | O lote mínimo cobre mais de um ano de venda | Não comprar |
 | Dá muito lucro, mas há um surto de vazamento | Não comprar |
 | Vende muito e recebe algumas queixas, sem surto | Comprar |
+| O lote mínimo custa pouco por unidade, mas cobre mais de um ano | Não comprar |
 
-Outras quatro situações ficam reservadas. Elas nunca orientam um ajuste nas instruções, então mostram se o agente acerta em casos novos. Com respostas simuladas por regra, as oito passam. Isso prova o caminho, não a qualidade das decisões da IA.
+Nos lotes grandes, o cálculo aponta ganho, mas a decisão do projeto é não prender o dinheiro.
+
+Outras cinco situações ficam reservadas. Elas nunca orientam um ajuste nas instruções, então mostram se o agente acerta em casos novos. Com respostas simuladas por regra, as dez passam. Isso prova o caminho, não a qualidade das decisões da IA.
 
 ## As duas bases de dados
 
@@ -161,7 +164,7 @@ Cada IA foi testada duas vezes, a segunda já com o código do projeto. A reserv
 | Nível | Ações |
 |---|---|
 | **Faz sozinho** | Investigar, segurar compra sob suspeita, comprar até R$ 10 mil dentro do orçamento |
-| **Pede aprovação** | Comprar acima de R$ 10 mil, liquidar, pausar venda, enviar mensagem ao fornecedor |
+| **Pede aprovação** | Comprar acima de R$ 10 mil ou para mais de 180 dias de venda, liquidar, pausar venda, enviar mensagem ao fornecedor |
 | **Nunca faz** | Passar do orçamento, ignorar o lote mínimo, dar mais de 40% de desconto, comprar produto em alerta sem uma pessoa |
 
 Com esse limite, ele resolveria sozinho 100 das 169 compras do plano atual, que somam 19% do valor. As pessoas cuidam das que concentram o dinheiro. O limite pode subir conforme ele acerta [1, p. 93 a 96].

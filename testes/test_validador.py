@@ -2,7 +2,7 @@ import pytest
 
 from validador import Acao, AcaoInvalida, Limites, Nivel, Produto, Situacao, conferir_conjunto, validar
 
-PRODUTO = Produto("A", custo_unitario=10.0, unidades_por_lote=100, estoque=500, lotes_recomendados=50)  # lote: R$ 1.000
+PRODUTO = Produto("A", custo_unitario=10.0, unidades_por_lote=100, estoque=500, lotes_recomendados=50, a_caminho=0, limite_de_estoque=9_000)  # lote: R$ 1.000
 LIVRE = Situacao(orcamento=100_000, em_alerta=())
 
 
@@ -41,15 +41,23 @@ def test_sem_leitura_das_reclamacoes_nada_e_comprado_sozinho():
 
 
 def test_mais_do_que_o_calculo_recomenda_pede_aprovacao():
-    pouco = Produto("A", 0.01, 100, 500, lotes_recomendados=2)
+    pouco = Produto("A", 0.01, 100, 500, lotes_recomendados=2, a_caminho=0, limite_de_estoque=9_000)
     assert comprar(2, produto=pouco).nivel == Nivel.SOZINHO
     assert comprar(3, produto=pouco).nivel == Nivel.APROVACAO
+
+
+def test_compra_que_vira_estoque_parado_pede_aprovacao():
+    justo = Produto("A", 1.0, 100, estoque=500, lotes_recomendados=50, a_caminho=200, limite_de_estoque=900)
+    assert comprar(2, produto=justo).nivel == Nivel.SOZINHO
+    assert comprar(3, produto=justo).nivel == Nivel.APROVACAO
+    sem_previsao = Produto("A", 1.0, 100, 500, 50, 0, float("nan"))
+    assert comprar(1, produto=sem_previsao).nivel == Nivel.APROVACAO
 
 
 def test_produto_desconhecido_e_custo_invalido_sao_barrados():
     assert comprar(1, produto=None).nivel == Nivel.PROIBIDO
     assert validar(Acao("segurar", "X", dias=1), PRODUTO, LIVRE).nivel == Nivel.PROIBIDO
-    assert comprar(1, produto=Produto("A", float("nan"), 100, 500, 50)).nivel == Nivel.PROIBIDO
+    assert comprar(1, produto=Produto("A", float("nan"), 100, 500, 50, 0, 9_000)).nivel == Nivel.PROIBIDO
 
 
 @pytest.mark.parametrize(

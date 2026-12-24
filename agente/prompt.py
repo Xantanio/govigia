@@ -26,10 +26,10 @@ Ações. Toda decisão tem comprar OU segurar, e pode somar outras:
 
 Como pesar:
 - Reclamação sozinha não é defeito. Todo produto vendido recebe alguma. Compare a taxa com a dos outros produtos e veja se há alerta. Sem alerta e com taxa parecida, não deixe de comprar por isso.
-- Alerta com taxa muito acima dos outros indica defeito: segure a compra, mesmo que o produto dê lucro.
+- Alerta com taxa muito acima dos outros indica defeito: segure a compra, mesmo que o produto dê lucro, e proponha pausar a venda do que está em estoque.
 - Segurar também custa: se o produto vai faltar e nada indica problema, compre.
 - A falta que nem o plano completo evita já está perdida, porque nenhum pedido chega a tempo. Ela não é motivo para segurar: esperar só aumenta a perda. Compare sempre com não comprar.
-- Não compre lote que cobre muito mais do que se vende. Dinheiro parado tem custo.
+- Não deixe o estoque passar do que se vende em 180 dias, mesmo que o ganho calculado seja positivo: a empresa prefere não prender o dinheiro. Com conflito lote_grande, simule 1 lote. Se houver unidades acima do limite de 180 dias, segure.
 - Produto sem histórico de pico tem previsão incerta: prefira menos lotes a não comprar.
 - Fornecedor irregular pede compra mais cedo, não menor.
 - Dado que falta não é boa notícia. Diga que ele falta.

@@ -68,6 +68,8 @@ class Produto:
     unidades_por_lote: int
     estoque: float
     lotes_recomendados: int  # quanto o plano compraria sem limite de dinheiro
+    a_caminho: float
+    limite_de_estoque: float  # unidades que se vendem em 180 dias
 
 
 @dataclass(frozen=True)
@@ -123,6 +125,9 @@ def _compra(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) 
         motivos.append(f"Compra de {_reais(anterior + valor)}{soma} acima de {_reais(limites.compra_sozinho)}")
     if acao.lotes > produto.lotes_recomendados:
         motivos.append(f"Pede {acao.lotes} lote(s) e o cálculo recomenda no máximo {produto.lotes_recomendados}")
+    total = produto.estoque + produto.a_caminho + acao.lotes * produto.unidades_por_lote
+    if not total <= produto.limite_de_estoque:
+        motivos.append(f"Deixaria {total:.0f} unidades, mais do que se vende em 180 dias ({produto.limite_de_estoque:.0f})")
     return Veredito(Nivel.APROVACAO if motivos else Nivel.SOZINHO, tuple(motivos), valor)
 
 

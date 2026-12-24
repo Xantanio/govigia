@@ -137,7 +137,7 @@ def trabalhar(
         i = itens.loc[sku]
         return Produto(
             sku, float(base.skus.loc[sku, "custo_unitario"]), int(i["unidades_por_lote"]), float(i["estoque"]),
-            int(i["lotes_sem_limite"]),
+            int(i["lotes_sem_limite"]), float(i["a_caminho"]), float(i["limite_de_estoque"]),
         )
 
     for sku in diretas:

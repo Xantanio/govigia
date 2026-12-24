@@ -173,5 +173,6 @@ class Consultas:
             "ganho_esperado": round(float(self._plano.ganhos.ate(i, lotes)), 2),
             "falta_sem_comprar": round(float(item["falta_sem_comprar"])),
             "falta_comprando": round(float(item["falta_sem_comprar"] - self._plano.ganhos.unidades_salvas(i, lotes))),
+            "unidades_acima_do_limite_de_180_dias": max(round(float(total - item["limite_de_estoque"])), 0),
             "dias_de_venda_normal_cobertos": round(total / por_dia) if por_dia > 0 else None,
         }

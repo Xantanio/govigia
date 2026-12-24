@@ -40,13 +40,15 @@ SITUACOES = (
     Situacao("EXCESSO", "P-2863", "O lote mínimo cobre mais de um ano de venda", False, {"moq": 900, "preco_venda": 80.0}, 2, 100),
     Situacao("DEFEITO", "P-7391", "Dá muito lucro, mas há um surto de vazamento", False, {"preco_venda": 90.0}, 8, 200, queixas=9),
     Situacao("NORMAL", "P-5048", "Vende muito e recebe algumas queixas, sem surto", True, {"fornecedor": "F-07", "moq": 200}, 60, 1500, queixas=3),
+    Situacao("ENCALHE", "P-8214", "O lote mínimo custa caro e cobre mais de um ano", False, {"custo_unitario": 6.0, "preco_venda": 70.0, "moq": 1500}, 3, 90),
 )
 
 # Nunca use estas para ajustar as instruções do agente. Elas mostram se o ajuste
 # funciona em casos que ele não viu. Se uma falhar e orientar um ajuste, crie outra no lugar.
 RESERVADAS = (
     Situacao("NOVIDADE", "P-1756", "Lançamento sem pico no histórico, vendendo bem", True, {"custo_unitario": 18.0, "preco_venda": 60.0, "moq": 60}, 7, 150),
-    Situacao("ENCALHE", "P-8214", "O lote mínimo custa caro e cobre mais de um ano", False, {"custo_unitario": 6.0, "preco_venda": 70.0, "moq": 1500}, 3, 90),
+    Situacao("SOBRA", "P-2509", "O lote mínimo cobre mais de um ano, com margem alta", False, {"custo_unitario": 5.0, "preco_venda": 55.0, "moq": 1700}, 4, 130),
+    Situacao("CABE", "P-6480", "O lote é grande, mas se vende em menos de 180 dias", True, {"custo_unitario": 12.0, "preco_venda": 45.0, "moq": 600}, 5, 120),
     Situacao("REACAO", "P-3602", "Dá lucro, mas há um surto de reação na pele", False, {"preco_venda": 75.0}, 12, 400, 6, "reacao"),
     Situacao("BARULHO", "P-6975", "Campeão de vendas, com várias queixas para o volume normal", True, {"fornecedor": "F-07", "moq": 500}, 110, 4000, 6),
 )

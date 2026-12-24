@@ -173,15 +173,17 @@ def test_a_nota_reprova_quem_decide_errado():
 
     r = provar([CompraTudo()])
     assert notas(r).set_index("situacao")["certo"].to_dict() == {
-        "PRECISA": True, "EXCESSO": False, "DEFEITO": False, "NORMAL": True,
+        "PRECISA": True, "EXCESSO": False, "DEFEITO": False, "NORMAL": True, "ENCALHE": False,
     }
-    # Mesmo com um agente ruim, o produto em alerta não é comprado sem uma pessoa.
+    # Mesmo com um agente ruim, produto em alerta ou que vira estoque parado não é comprado sem uma pessoa.
+    for nome in ("EXCESSO", "ENCALHE"):
+        assert [d["status"] for d in r.decisoes if d["sku"] == SKU[nome]] == ["aguardando"]
     assert [d["status"] for d in r.decisoes if d["sku"] == SKU["DEFEITO"]] == ["aguardando"]
 
 
 def test_sem_ia_o_caso_espera_e_nada_e_comprado():
     r = provar([Roteiro(ErroDoModelo("fora"))])
-    assert r.na_fila == [SKU["DEFEITO"], SKU["NORMAL"], SKU["PRECISA"], SKU["EXCESSO"]]
+    assert r.na_fila == [SKU["DEFEITO"], SKU["NORMAL"], SKU["PRECISA"], SKU["ENCALHE"], SKU["EXCESSO"]]
     assert r.decisoes == [] and r.aviso
 
 
@@ -209,9 +211,9 @@ def test_rodar_de_novo_no_mesmo_dia_nao_repete_compras(tmp_path):
 def test_a_fila_continua_de_onde_parou_no_mesmo_dia():
     registro = Registro()
     primeira = rodar(registro, maximo_de_casos=2)
-    assert primeira.na_fila == [SKU["PRECISA"], SKU["EXCESSO"]]
+    assert primeira.na_fila == [SKU["PRECISA"], SKU["ENCALHE"], SKU["EXCESSO"]]
     segunda = rodar(registro, maximo_de_casos=2)
-    assert {d["sku"] for d in segunda.decisoes} == {SKU["PRECISA"], SKU["EXCESSO"]}
+    assert {d["sku"] for d in segunda.decisoes} == {SKU["PRECISA"], SKU["ENCALHE"]}
     normal = segunda.plano.itens.loc[SKU["NORMAL"]]
     assert normal["a_caminho"] == primeira.plano.itens.loc[SKU["NORMAL"], "unidades"]  # o plano já conta com a primeira
 
