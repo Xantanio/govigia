@@ -177,6 +177,8 @@ def montar_plano(
     limite = itens["primeira_falta"] - pd.to_timedelta(prazo_seguro, unit="D")
     itens["pedir_ate"] = limite.where(~(limite < inicio), inicio)
     itens["demanda_esperada"] = demanda_esperada.sum(0)
+    # Acima disto, o estoque passa do que se vende em 180 dias, já contando os picos do período.
+    itens["limite_de_estoque"] = itens["demanda_esperada"] + por_dia * max(p.dias_para_excesso - len(dias), 0)
     itens["falta_sem_comprar"] = faltas_esperadas.sum(0)
     itens["falta_com_plano"] = itens["falta_sem_comprar"] - [ganhos.unidades_salvas(i, lotes[i]) for i in n]
     itens["falta_antes_de_chegar"] = np.where(salvavel, 0, faltas_esperadas).sum(0)

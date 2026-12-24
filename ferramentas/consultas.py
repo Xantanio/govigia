@@ -61,23 +61,23 @@ class Consultas:
         if sku not in self._plano.itens.index:
             raise ErroDeFerramenta(f"{sku} não está no plano")
         return {
-            "consultar_estoque": Ferramenta(
+            "estoque": Ferramenta(
                 "Estoque atual, o que está a caminho, quando falta e quanto falta até o fim do período.",
                 lambda: self.estoque(sku),
             ),
-            "consultar_vendas": Ferramenta(
+            "vendas": Ferramenta(
                 "Vendas por mês, dias sem estoque e como o produto se saiu em picos passados.", lambda: self.vendas(sku)
             ),
-            "consultar_fornecedor": Ferramenta(
+            "fornecedor": Ferramenta(
                 "Prazo comum e prazo seguro do fornecedor, e os pedidos ainda abertos deste produto.",
                 lambda: self.fornecedor(sku),
             ),
-            "consultar_reclamacoes": Ferramenta(
+            "reclamacoes": Ferramenta(
                 "Quantos pedidos tiveram queixa de embalagem ou reação, comparado aos outros produtos, e se há alerta.",
                 lambda: self.reclamacoes(sku),
             ),
-            "simular_compra": Ferramenta(
-                "Efeito de comprar N lotes: valor, ganho esperado, falta que resta e tempo de cobertura.",
+            "simulacao": Ferramenta(
+                "Efeito de comprar N lotes, comparado a não comprar: valor, ganho, falta e tempo de cobertura.",
                 lambda lotes: self.simular(sku, lotes, saldo),
                 ("lotes",),
             ),
@@ -171,6 +171,8 @@ class Consultas:
             "valor": round(valor, 2),
             "cabe_no_saldo": valor <= saldo,
             "ganho_esperado": round(float(self._plano.ganhos.ate(i, lotes)), 2),
-            "falta_que_resta": round(float(item["falta_sem_comprar"] - self._plano.ganhos.unidades_salvas(i, lotes))),
+            "falta_sem_comprar": round(float(item["falta_sem_comprar"])),
+            "falta_comprando": round(float(item["falta_sem_comprar"] - self._plano.ganhos.unidades_salvas(i, lotes))),
+            "unidades_acima_do_limite_de_180_dias": max(round(float(total - item["limite_de_estoque"])), 0),
             "dias_de_venda_normal_cobertos": round(total / por_dia) if por_dia > 0 else None,
         }

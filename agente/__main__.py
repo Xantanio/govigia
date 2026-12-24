@@ -58,7 +58,7 @@ def rodar(args) -> None:
     base = carregar(args.pasta)
     hoje = pd.Timestamp(args.hoje) if args.hoje else base.ultimo_dia + pd.Timedelta(days=1)
     try:
-        modelos = [] if args.sem_ia else modelos_do_ambiente()
+        modelos = [] if args.sem_ia else modelos_do_ambiente(do_agente=True)
     except ErroDoModelo as erro:
         sys.exit(f"{erro}. Ou use --sem-ia para seguir só com as regras.")
     queixas = None

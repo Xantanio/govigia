@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 TENTAR_DE_NOVO = {408, 429, 500, 502, 503, 504}
+FALHAS_DO_MODELO = (b"json_validate_failed", b"model called a tool")  # JSON inválido ou formato de ferramenta
+TEMPERATURA_AO_REPETIR = 0.4
 ESPERA_MAXIMA = 90  # segundos; acima disso o limite é diário e não adianta insistir
 
 
@@ -71,22 +73,28 @@ class ModeloHTTP:
         return objeto
 
     def _enviar(self, corpo: dict) -> dict:
-        pedido = urllib.request.Request(
-            self.url.rstrip("/") + "/chat/completions",
-            json.dumps(corpo).encode(),
-            {"Authorization": f"Bearer {self.chave}", "Content-Type": "application/json", "User-Agent": "govigia/0.1"},
-        )
         motivo = ""
         for tentativa in range(self.tentativas):
+            pedido = urllib.request.Request(
+                self.url.rstrip("/") + "/chat/completions",
+                json.dumps(corpo).encode(),
+                {"Authorization": f"Bearer {self.chave}", "Content-Type": "application/json", "User-Agent": "govigia/0.1"},
+            )
             espera = 2.0**tentativa
             try:
                 with urllib.request.urlopen(pedido, timeout=self.tempo_limite) as resposta:
                     return json.load(resposta)
             except urllib.error.HTTPError as erro:
+                corpo_do_erro = erro.read()
                 motivo = f"erro {erro.code}"
-                # O Groq responde 400 quando o próprio modelo gera um JSON inválido.
-                json_invalido = erro.code == 400 and b"json_validate_failed" in erro.read()
-                if erro.code not in TENTAR_DE_NOVO and not json_invalido:
+                # O Groq também responde 400 quando a falha é do modelo, não do pedido.
+                falha_do_modelo = erro.code == 400 and any(f in corpo_do_erro for f in FALHAS_DO_MODELO)
+                if erro.code == 400:
+                    motivo += self._explicacao(corpo_do_erro)
+                if falha_do_modelo:
+                    # Repetir igual tende a falhar igual. Um pouco de variação muda a resposta.
+                    corpo = corpo | {"temperature": TEMPERATURA_AO_REPETIR}
+                if erro.code not in TENTAR_DE_NOVO and not falha_do_modelo:
                     raise ErroDoModelo(f"O provedor recusou a chamada ({motivo})") from None
                 espera = _segundos(erro.headers.get("retry-after"), espera)
                 if erro.code == 429 and espera > ESPERA_MAXIMA:
@@ -97,6 +105,14 @@ class ModeloHTTP:
                 self.esperar(min(espera, ESPERA_MAXIMA))
         raise ErroDoModelo(f"O modelo não respondeu após {self.tentativas} tentativas ({motivo})")
 
+    def _explicacao(self, corpo: bytes) -> str:
+        """O motivo dado pelo provedor, sem a chave. Sem ele, um pedido malfeito é difícil de corrigir."""
+        try:
+            mensagem = str(json.loads(corpo)["error"]["message"])
+        except (KeyError, TypeError, ValueError):
+            return ""
+        return f": {mensagem.replace(self.chave, '[CHAVE]')[:300]}"
+
 
 def _segundos(valor: str | None, padrao: float) -> float:
     try:
@@ -105,10 +121,15 @@ def _segundos(valor: str | None, padrao: float) -> float:
         return padrao
 
 
-def modelos_do_ambiente(ambiente: Mapping[str, str] = os.environ) -> list[ModeloHTTP]:
-    """O modelo principal e, se configurado, o reserva no mesmo provedor."""
+def modelos_do_ambiente(ambiente: Mapping[str, str] = os.environ, *, do_agente: bool = False) -> list[ModeloHTTP]:
+    """O modelo principal e, se configurado, o reserva no mesmo provedor.
+
+    O agente pode ter um modelo próprio, que passa na frente dos outros.
+    """
     faltam = [v for v in ("GOVIGIA_IA_URL", "GOVIGIA_IA_MODELO", "GOVIGIA_IA_CHAVE") if not ambiente.get(v)]
     if faltam:
         raise ErroDoModelo(f"Defina as variáveis de ambiente: {', '.join(faltam)}")
     nomes = [ambiente["GOVIGIA_IA_MODELO"], ambiente.get("GOVIGIA_IA_MODELO_RESERVA")]
+    if do_agente:
+        nomes = list(dict.fromkeys([ambiente.get("GOVIGIA_IA_MODELO_AGENTE"), *nomes]))
     return [ModeloHTTP(ambiente["GOVIGIA_IA_URL"], nome, ambiente["GOVIGIA_IA_CHAVE"]) for nome in nomes if nome]

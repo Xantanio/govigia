@@ -2,7 +2,7 @@
 
 Um agente de IA que ajuda o time de estoque a decidir **o que comprar, o que segurar e o que liquidar**, com foco na Black Friday e no Natal. Antes de decidir, ele também considera o que os clientes estão reclamando.
 
-> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras, o leitor de reclamações, o validador e o agente comprador estão prontos. O agente só foi testado com respostas simuladas: falta medir as decisões com a IA real.
+> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras, o leitor de reclamações, o validador e o agente comprador estão prontos. O agente foi testado com a IA real em dez situações inventadas. Falta o replay com o histórico.
 
 ## O problema
 
@@ -85,11 +85,11 @@ A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedi
 
 | Ferramenta | O que mostra |
 |---|---|
-| `consultar_estoque` | Estoque, o que está a caminho e quando falta |
-| `consultar_vendas` | Vendas por mês, dias sem estoque e picos passados |
-| `consultar_fornecedor` | Prazo comum, prazo seguro e pedidos abertos |
-| `consultar_reclamacoes` | Taxa de queixas comparada à dos outros produtos, e se há alerta |
-| `simular_compra` | Valor, ganho e cobertura de comprar N lotes |
+| `estoque` | Estoque, o que está a caminho e quando falta |
+| `vendas` | Vendas por mês, dias sem estoque e picos passados |
+| `fornecedor` | Prazo comum, prazo seguro e pedidos abertos |
+| `reclamacoes` | Taxa de queixas comparada à dos outros produtos, e se há alerta |
+| `simulacao` | Efeito de comprar N lotes, comparado a não comprar |
 
 **O que o código garante, mesmo se a IA errar:**
 
@@ -98,7 +98,7 @@ A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedi
 - Toda decisão cita as consultas que a sustentam. Em caso de alerta, ver as reclamações é obrigatório.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
 - Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.
-- Comprar mais do que o cálculo recomenda pede aprovação. Produto em alerta não pode ser liquidado.
+- Comprar mais do que o cálculo recomenda, ou deixar estoque para mais de 180 dias de venda, pede aprovação. Produto em alerta não pode ser liquidado.
 - Sem a leitura das reclamações, nenhuma compra sai sozinha.
 - Sem IA disponível, o caso fica na fila e nada é comprado.
 
@@ -114,8 +114,22 @@ A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos
 | O lote mínimo cobre mais de um ano de venda | Não comprar |
 | Dá muito lucro, mas há um surto de vazamento | Não comprar |
 | Vende muito e recebe algumas queixas, sem surto | Comprar |
+| O lote mínimo custa pouco por unidade, mas cobre mais de um ano | Não comprar |
 
-Com respostas simuladas por regra, as quatro passam. Isso prova o caminho, não a qualidade das decisões da IA.
+Nos lotes grandes, o cálculo aponta ganho, mas a decisão do projeto é não prender o dinheiro.
+
+Outras cinco situações ficam reservadas. Elas nunca orientam um ajuste nas instruções, então mostram se o agente acerta em casos novos. 
+
+**Resultado com a IA real (24/12/2026), uma rodada por modelo:**
+
+| Modelo | Situações conhecidas | Situações reservadas |
+|---|---|---|
+| **gpt-oss-120b, via Groq** | **5 de 5** | **5 de 5** |
+| gpt-oss-20b, via Groq | 4 de 5 | 5 de 5 |
+
+O erro do modelo menor foi segurar uma compra necessária. Por isso o agente usa o maior, e o menor fica de reserva. As duas rodadas anteriores serviram para corrigir as instruções. Nelas o agente via os nomes das situações, que podiam entregar a resposta, então não entram na conta.
+
+São poucos casos, inventados por nós, e a nota só confere se o agente comprou ou segurou. O resultado indica que ele decide bem, mas não prova retorno.
 
 ## As duas bases de dados
 
@@ -161,7 +175,7 @@ Cada IA foi testada duas vezes, a segunda já com o código do projeto. A reserv
 | Nível | Ações |
 |---|---|
 | **Faz sozinho** | Investigar, segurar compra sob suspeita, comprar até R$ 10 mil dentro do orçamento |
-| **Pede aprovação** | Comprar acima de R$ 10 mil, liquidar, pausar venda, enviar mensagem ao fornecedor |
+| **Pede aprovação** | Comprar acima de R$ 10 mil ou para mais de 180 dias de venda, liquidar, pausar venda, enviar mensagem ao fornecedor |
 | **Nunca faz** | Passar do orçamento, ignorar o lote mínimo, dar mais de 40% de desconto, comprar produto em alerta sem uma pessoa |
 
 Com esse limite, ele resolveria sozinho 100 das 169 compras do plano atual, que somam 19% do valor. As pessoas cuidam das que concentram o dinheiro. O limite pode subir conforme ele acerta [1, p. 93 a 96].
@@ -277,7 +291,7 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Construir o leitor de reclamações e o alerta
 - [x] Ler o histórico completo com a IA
 - [x] Construir o agente e o validador
-- [ ] Medir as decisões do agente com a IA real
+- [x] Medir as decisões do agente com a IA real
 - [ ] Criar os cenários de ataque e o replay
 - [ ] Fazer a interface e publicar
 
