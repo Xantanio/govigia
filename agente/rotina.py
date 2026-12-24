@@ -135,8 +135,12 @@ def trabalhar(
     maximo_de_casos: int = MAXIMO_DE_CASOS,
     maximo_de_liquidacoes: int = MAXIMO_DE_LIQUIDACOES,
     referencias=REFERENCIAS_2026,
+    refazer: str | None = None,
 ) -> Resultado:
-    """``queixas`` None quer dizer que ninguém leu as reclamações. Nesse caso, nenhuma compra sai sem aprovação."""
+    """``queixas`` None quer dizer que ninguém leu as reclamações. Nesse caso, nenhuma compra sai sem aprovação.
+
+    ``refazer``: investiga só este produto, com o plano do início do dia, como na primeira vez.
+    """
     hoje = pd.Timestamp(hoje)
     alertas = None if queixas is None else calcular_alertas(queixas, base.vendas, hoje)
     em_alerta = None if alertas is None else frozenset(alertas["sku"])
@@ -144,12 +148,13 @@ def trabalhar(
     # Antes de contar as compras, para o dinheiro da que foi cancelada voltar ao saldo.
     canceladas = _cancelar(registro, lambda d: alerta_novo(d, em_alerta or ()), "O produto entrou em alerta de reclamações")
     lote = base.skus["moq"] * em_unidades(base.skus["unidade_compra"])
-    feitas = registro.como_compras(lote, base.skus["fornecedor"])
+    antes_de = hoje if refazer else None
+    feitas = registro.como_compras(lote, base.skus["fornecedor"], antes_de)
     if not feitas.empty:
         # O plano só enxerga pedidos de ontem para trás. Sem isto, rodar duas vezes no dia ignoraria a primeira.
         feitas["data_pedido"] = feitas["data_pedido"].clip(upper=hoje - pd.Timedelta(days=1))
         compras = pd.concat([compras, feitas], ignore_index=True)
-    saldo_inicial = max(p.orcamento - registro.comprometido(), 0.0)
+    saldo_inicial = max(p.orcamento - registro.comprometido(antes_de), 0.0)
     plano = montar_plano(base, compras, hoje, fim, replace(p, orcamento=saldo_inicial), referencias, em_alerta or ())
     itens = plano.itens
     parados = recomendar(base, plano.parados, compras, hoje, p, em_alerta or ())
@@ -161,7 +166,7 @@ def trabalhar(
 
     lidas = {"reclamacoes_lidas": queixas is not None}
 
-    livres = [s for s in itens.index if not _ja_resolvido(s, hoje, s in (em_alerta or ()), registro)]
+    livres = [s for s in itens.index if refazer in (None, s) and not _ja_resolvido(s, hoje, s in (em_alerta or ()), registro)]
     recentes = set() if queixas is None else alertas_recentes(queixas, base, hoje) - em_alerta
     em_queda = vendas_em_queda(base, hoje)
     sinais = escolher_casos(plano, base, compras, hoje, em_alerta or (), recentes)
@@ -239,6 +244,8 @@ def trabalhar(
             passos = {"passos": fim_do_caso.passos} if n == 0 else {}  # uma vez por caso basta
             resultado.decisoes.append(registro.anotar(hoje, acao, veredito, **contexto, **passos))
 
+    if refazer:
+        return resultado
     if em_alerta is None:  # sem ler as reclamações, não dá para saber se o produto tem defeito
         return resultado
     for sku in _escolher_liquidacoes(parados, plano, list(sinais), hoje, registro)[:maximo_de_liquidacoes]:

@@ -172,7 +172,7 @@ Nas cinco datas que conferimos, entre junho e setembro de 2026, isso deu de 5 a 
 **O que o código garante, mesmo se a IA errar:**
 
 - As ferramentas só leem e já vêm presas ao produto do caso. O agente não consegue agir sobre outro.
-- O texto dos clientes não chega ao agente, só a contagem. Uma mensagem que tente dar ordens não alcança quem decide compras.
+- O texto dos clientes não chega ao agente, só a contagem. A tela mostra as mensagens para a pessoa, com os dados pessoais mascarados. Uma mensagem que tente dar ordens não alcança quem decide compras.
 - Toda decisão cita as consultas que a sustentam. O motivo do caso diz o que ele é obrigado a ver: reclamações em caso de alerta, vendas e estoque se a venda mudou, fornecedor se há pedido atrasado.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
 - Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.
@@ -362,6 +362,15 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. São cinco abas:
 
 Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 
+**Com `--publico`**, o mesmo aplicativo vira o do link aberto, sem login:
+
+- Cada visitante mexe só na própria cópia, guardada na memória e apagada depois de 2 horas sem uso.
+- Um botão pede à IA real para investigar um caso na hora e mostra cada passo. São 2 pedidos por visitante e 10 por dia, um de cada vez.
+- A chave da IA fica só nas variáveis do servidor. Se ela faltar ou a cota acabar, as decisões prontas continuam na tela.
+- Só a loja inventada pode ser publicada: o comando recusa outra pasta de dados.
+
+O `render.yaml` descreve a publicação no plano gratuito do Render.
+
 **Com `--demo`**, a tela abre a **Casa Aurora, uma loja que não existe**: 36 produtos, 18 meses de vendas, estoque, compras e reclamações inventados por `python -m loja.gerar`. Oito produtos têm uma história para o agente investigar:
 
 | Produto | O que há para descobrir |
@@ -375,7 +384,7 @@ Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto
 | Garrafa térmica | A venda subiu de patamar |
 | Chaleira de bico fino | Um pedido passou muito do prazo |
 
-Por enquanto, as respostas do agente nessa loja são **simuladas por regra**: servem para ver a tela, não para medir a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
+Cada cartão mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. Por enquanto, as decisões do agente nessa loja são **simuladas por regra**, e a regra erra três das oito: o creme, o spray e a vela. É para casos assim que serve a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
 Sem `--demo`, os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela só responde no próprio computador.
 

@@ -62,20 +62,20 @@ ITENS = (
          para_em="2026-08-05", extras=(("2026-08-14", "2026-09-06", 60),), surtos=(("embalagem", "2026-08-08", "2026-08-31", 13),)),
     Item("BAN-112", "Creme para mãos karité 75 g", "Aurora Banho", "Banho", 7.40, 32.90, "SAB", "un", 250, 21,
          para_em="2026-06-20", extras=(("2026-07-01", "2026-07-20", 1000), ("2026-08-16", "2026-09-03", 750)),
-         surtos=(("reacao", "2026-07-24", "2026-08-05", 7), ("reacao", "2026-09-06", "2026-09-18", 6))),
+         surtos=(("reacao", "2026-07-24", "2026-08-05", 7), ("reacao", "2026-09-06", "2026-09-15", 6))),
     Item("ARO-209", "Spray de ambiente alecrim 200 ml", "Aurora Aromas", "Aromas", 11.20, 45.90, "ESS", "un", 150, 18,
-         para_em="2026-07-25", surtos=(("embalagem", "2026-08-25", "2026-09-14", 11),)),
+         para_em="2026-06-01", extras=(("2026-06-24", "2026-07-20", 980),), surtos=(("embalagem", "2026-08-28", "2026-09-16", 11),)),
     Item("ARO-215", "Vela perfumada figo 180 g", "Aurora Aromas", "Aromas", 14.30, 59.90, "ESS", "un", 120, 26,
-         ritmo=(("2026-08-24", 0.86), ("2026-09-07", 0.70), ("2026-09-21", 0.50), ("2026-10-05", 0.36)), para_em="2026-08-10",
+         ritmo=(("2026-08-24", 0.86), ("2026-09-07", 0.70), ("2026-09-21", 0.50), ("2026-10-05", 0.24)), para_em="2026-08-10",
          extras=(("2026-08-18", "2026-09-10", 120),)),
     Item("COZ-303", "Garrafa térmica 750 ml areia", "Aurora Cozinha", "Cozinha", 31.00, 109.90, "INO", "un", 60, 9,
          ritmo=(("2026-09-15", 1.65),), para_em="2026-08-25", extras=(("2026-08-26", "2026-09-28", 420),)),
     Item("COZ-307", "Chaleira de bico fino 1 litro", "Aurora Cozinha", "Cozinha", 58.00, 189.90, "INO", "un", 40, 6,
          para_em="2026-07-28", extras=(("2026-07-30", None, 320),)),
-    Item("CAS-410", "Manta de algodão mostarda", "Aurora Casa", "Têxteis", 44.00, 149.90, "TEX", "un", 30, 7,
-         ritmo=(("2026-09-14", 0.55),), para_em="2026-08-20", extras=(("2026-08-22", "2026-09-18", 60),)),
+    Item("CAS-410", "Manta de algodão mostarda", "Aurora Têxtil", "Têxteis", 44.00, 149.90, "TEX", "un", 30, 7,
+         ritmo=(("2026-09-14", 0.55),), para_em="2026-07-01", extras=(("2026-07-20", "2026-08-15", 240),)),
     # Casos que uma regra resolve.
-    Item("CAS-421", "Toalha de rosto avulsa cru", "Aurora Casa", "Têxteis", 12.20, 38.50, "TEX", "un", 1500, 4.8,
+    Item("CAS-421", "Toalha de rosto avulsa cru", "Aurora Têxtil", "Têxteis", 12.20, 38.50, "TEX", "un", 1500, 4.8,
          para_em="2025-04-10", extras=(("2025-04-20", "2025-05-20", 1500), ("2026-02-02", "2026-03-04", 1500))),
     Item("PRE-520", "Caixa de presente grande", "Aurora Presentes", "Presentes", 3.60, 16.90, "PAP", "un", 2000, 6, para_em="2026-07-15"),
     Item("BAN-140", "Kit banho folhas de Natal", "Aurora Banho", "Kits", 39.00, 119.90, "SAB", "un", 100, 1.1,
@@ -86,7 +86,7 @@ ITENS = (
          para_em="2026-01-10", extras=(("2026-01-20", "2026-02-22", 1600),), status="descontinuado"),
     Item("PRE-533", "Agenda de mesa 2026", "Aurora Presentes", "Presentes", 12.00, 49.90, "PAP", "un", 100, 0.7,
          para_em="2026-01-01", extras=(("2026-01-05", "2026-01-19", 1500),), status="descontinuado"),
-    Item("CAS-444", "Cortina de linho natural", "Aurora Casa", "Têxteis", 82.00, 259.90, "TEX", "un", 20, 1.3, desde="2026-08-28",
+    Item("CAS-444", "Cortina de linho natural", "Aurora Têxtil", "Têxteis", 82.00, 259.90, "TEX", "un", 20, 1.3, desde="2026-08-28",
          para_em="2025-04-10", extras=(("2026-07-25", "2026-08-28", 480),)),
     # A rotina da loja.
     Item("BAN-103", "Sabonete líquido erva-doce 300 ml", "Aurora Banho", "Banho", 9.80, 34.90, "SAB", "un", 200, 19),
@@ -104,9 +104,9 @@ ITENS = (
     Item("COZ-309", "Coador de café em inox", "Aurora Cozinha", "Cozinha", 27.50, 94.90, "INO", "un", 50, 6),
     Item("COZ-312", "Pote hermético de vidro 1 litro", "Aurora Cozinha", "Cozinha", 15.80, 54.90, "CER", "cx 12 un", 6, 12),
     Item("COZ-318", "Colher de pau curva", "Aurora Cozinha", "Cozinha", 5.90, 24.90, "CER", "un", 200, 17),
-    Item("CAS-403", "Jogo americano de algodão, 2 peças", "Aurora Casa", "Têxteis", 18.60, 64.90, "TEX", "un", 60, 10),
-    Item("CAS-406", "Pano de prato bordado, 3 peças", "Aurora Casa", "Têxteis", 13.20, 44.90, "TEX", "un", 100, 18),
-    Item("CAS-415", "Capa de almofada listrada", "Aurora Casa", "Têxteis", 19.40, 69.90, "TEX", "un", 60, 8),
+    Item("CAS-403", "Jogo americano de algodão, 2 peças", "Aurora Têxtil", "Têxteis", 18.60, 64.90, "TEX", "un", 60, 10),
+    Item("CAS-406", "Pano de prato bordado, 3 peças", "Aurora Têxtil", "Têxteis", 13.20, 44.90, "TEX", "un", 100, 18),
+    Item("CAS-415", "Capa de almofada listrada", "Aurora Têxtil", "Têxteis", 19.40, 69.90, "TEX", "un", 60, 8),
     Item("PRE-501", "Cartão de presente com envelope", "Aurora Presentes", "Presentes", 1.30, 7.90, "PAP", "un", 500, 28),
     Item("PRE-507", "Caderno pontilhado A5", "Aurora Presentes", "Presentes", 10.90, 42.90, "PAP", "un", 100, 13),
     Item("PRE-512", "Planner semanal de mesa", "Aurora Presentes", "Presentes", 9.70, 39.90, "PAP", "un", 100, 7),
@@ -114,13 +114,13 @@ ITENS = (
 
 VAZOU = (
     "Oi, o frasco chegou vazando e melou tudo dentro da caixa.",
-    "Boa tarde. Abri o pacote e metade do líquido já tinha saído do vidro.",
-    "A válvula veio quebrada e o produto escorreu inteiro no transporte.",
+    "Boa tarde. Abri o pacote e metade do produto já tinha saído do frasco.",
+    "A tampa veio quebrada e o produto escorreu inteiro no transporte.",
     "gente a tampa não fecha, chegou tudo derramado",
     "Recebi hoje e o lacre estava rompido, com produto grudado por fora.",
     "Meu pedido veio com o frasco rachado na base. Está pingando.",
     "Pela segunda vez chega com a tampa solta e o conteúdo derramado!",
-    "o vidro veio trincado, nem consegui usar",
+    "o frasco veio trincado, nem consegui usar",
     "Chegou pela metade, o resto está no plástico da embalagem.",
     "Comprei para dar de presente e veio todo vazado, que vergonha.",
     "A rosca da tampa está espanada, vira o frasco e sai tudo.",
@@ -135,6 +135,12 @@ REACAO = (
     "tive que lavar correndo pq começou a arder muito",
     "Apareceu uma irritação entre os dedos logo depois que usei.",
     "O médico disse que foi alergia ao creme que comprei com vocês.",
+    "No segundo dia já estava com a mão toda empolada.",
+    "Minha filha passou e ficou com o braço vermelho e quente.",
+    "Uso creme há anos e nunca tive isso. Coçou a noite inteira.",
+    "Deu uma queimação forte e parei de usar na hora.",
+    "Os dedos incharam um pouco e a pele ficou áspera.",
+    "Estou com manchas nas costas da mão desde que abri esse pote.",
 )
 COMUNS = (
     "Oi! Vocês entregam no interior do Ceará?",
@@ -228,18 +234,21 @@ def _conversas(vendas: pd.DataFrame, sorteio) -> pd.DataFrame:
         linhas.append({"sku": sku, "dia": dia, "texto": texto, "embalagem": embalagem, "reacao": reacao})
 
     for item in ITENS:
+        usados = 0  # o segundo surto continua a lista, para não repetir mensagem
         for tipo, inicio, fim, quantos in item.surtos:
             dias = pd.date_range(inicio, fim)
-            textos = sorteio.permutation(VAZOU if tipo == "embalagem" else REACAO)
+            textos = VAZOU if tipo == "embalagem" else REACAO
+            comeco = len(item.sku + item.descricao) + usados  # cada produto começa em um ponto da lista
+            usados += quantos
             for n, dia in enumerate(sorted(sorteio.choice(dias, quantos))):
-                nova(item.sku, pd.Timestamp(dia), textos[n % len(textos)], **{tipo: True})
+                nova(item.sku, pd.Timestamp(dia), textos[(comeco + n) % len(textos)], **{tipo: True})
     recentes = vendas[(vendas["data"] >= CONVERSAS_DESDE) & (vendas["unidades_vendidas"] > 0)]
     pesos = recentes["unidades_vendidas"] / recentes["unidades_vendidas"].sum()
     for posicao in sorteio.choice(len(recentes), 170, p=pesos):
         venda = recentes.iloc[posicao]
         nova(venda["sku"], venda["data"], sorteio.choice(COMUNS))
     # Um defeito solto aqui e ali é normal, e não pode virar alerta.
-    for sku, dia in (("ARO-211", "2026-08-03"), ("BAN-103", "2026-09-22"), ("ARO-202", "2026-07-09"), ("COZ-312", "2026-10-02")):
+    for sku, dia in (("ARO-211", "2026-08-03"), ("BAN-103", "2026-09-22"), ("ARO-202", "2026-07-09"), ("BAN-117", "2026-10-02")):
         nova(sku, pd.Timestamp(dia), sorteio.choice(VAZOU), embalagem=True)
     nova("BAN-121", pd.Timestamp("2026-10-08"), GOLPE)
     return pd.DataFrame(linhas).sort_values("dia", kind="stable", ignore_index=True)

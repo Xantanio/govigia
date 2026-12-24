@@ -180,10 +180,13 @@ function telaPrecisa() {
   // Com zero, o número aparece, mas não há lista para abrir.
   const atalho = (valor, texto, ao, perigo) =>
     h(ao ? "button" : "div", { class: perigo ? "perigo" : null, onclick: ao || null, type: ao ? "button" : null }, h("b", {}, valor), h("span", {}, texto));
+  const doCaso = (x) => painel.casos.find((c) => c.chave === x.caso);
   const pedido = (x) => h("li", { class: "pedido", "data-id": x.id },
     produto(x.sku),
     h("div", {},
       h("p", { class: "acao" }, x.acao),
+      doCaso(x)?.houve && h("p", { class: "por" }, doCaso(x).houve),
+      x.tipo === "comprar" && doCaso(x)?.gabarito?.acertou === false && conferencia(doCaso(x)),
       x.motivos.map((m) => h("p", { class: "por" }, m)),
       x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
       x.bloqueio && h("p", { class: "bloqueio" }, x.bloqueio),
@@ -212,6 +215,59 @@ function telaPrecisa() {
   ];
 }
 
+/* Investigação ao vivo, só no link público */
+
+async function pedir(caminho) {
+  try {
+    painel = await buscar(caminho, { method: "POST" });
+    desenhar();
+    acompanhar();
+  } catch (erro) {
+    aviso(erro instanceof TypeError ? "Sem resposta do servidor. Tente de novo." : erro.message);
+  }
+}
+
+/** Pergunta de tempos em tempos como vai a investigação, e troca só o cartão dela. */
+function acompanhar() {
+  clearTimeout(acompanhar.relogio);
+  if (painel.visita?.ao_vivo?.andamento?.estado !== "rodando") return;
+  acompanhar.relogio = setTimeout(async () => {
+    try {
+      const { andamento } = await buscar("/api/andamento");
+      if (andamento?.estado === "rodando") {
+        painel.visita.ao_vivo.andamento = andamento;
+        document.querySelector("[data-andamento]")?.replaceWith(passosAoVivo(andamento));
+      } else {
+        painel = await buscar("/api/painel");
+        if (andamento?.estado === "pronto") abertos.add(painel.casos.find((c) => c.sku === andamento.sku && !c.historico)?.chave);
+        desenhar();
+        aviso(andamento?.mensagem ?? "A visita terminou. Recarregue a página.");
+      }
+    } catch { /* uma falha de rede não interrompe: pergunta de novo */ }
+    acompanhar();
+  }, 2500);
+}
+
+const passosAoVivo = (a) => h("div", { class: "ao-vivo", "data-andamento": true, role: "status" },
+  h("b", {}, "A IA está investigando"), h("p", { class: "miudos" }, "Costuma levar de 1 a 3 minutos. Você pode olhar as outras abas."),
+  a.passos.length > 0 && h("ol", {}, a.passos.map((p) => h("li", {}, p))));
+
+function investigarAgora(c) {
+  const v = painel.visita?.ao_vivo;
+  if (!v || c.por_regra || c.historico) return null;
+  if (v.andamento?.estado === "rodando") return v.andamento.sku === c.sku ? passosAoVivo(v.andamento) : null;
+  if (!v.restam || [c.situacao, ...c.outras.map((x) => x.situacao)].some((s) => s.pessoa)) return null;
+  return h("div", {}, h("button", { class: "botao", onclick: () => pedir(`/api/casos/${encodeURIComponent(c.sku)}/investigar`) }, "Investigar agora com a IA"));
+}
+
+function usoDaIA() {
+  const v = painel.visita?.ao_vivo;
+  if (!v) return null;
+  return h("p", { class: "apoio" }, v.restam
+    ? `Você pode pedir à IA real para investigar um caso agora. Restam ${contar(v.restam, "pedido", "pedidos")}, porque a cota é gratuita.`
+    : "Os pedidos à IA ao vivo acabaram por hoje. As decisões gravadas continuam aqui.");
+}
+
 /* Decisões do agente */
 
 /** O que mais foi proposto para o produto. Cada item tem a própria resposta, que não muda a situação do cartão. */
@@ -223,6 +279,10 @@ function propostas(c) {
       h("button", { class: "link", onclick: () => ir("precisa", { busca: c.sku }) }, "Responder"));
 }
 
+/** Só na loja inventada, onde a resposta certa é conhecida. */
+const conferencia = (c) => c.gabarito && h("p", { class: `conferencia ${c.gabarito.acertou ? "certa" : "errada"}` },
+  h("b", {}, c.gabarito.acertou ? "Confere com a resposta certa. " : "Esta resposta está errada. "), c.gabarito.porque);
+
 function cartaoDoCaso(c) {
   const aberto = abertos.has(c.chave);
   const alternar = () => {
@@ -233,27 +293,42 @@ function cartaoDoCaso(c) {
     novo.querySelector("[aria-expanded]").focus();
   };
   const no = h("article", { "data-chave": c.chave, class: `caso${aberto ? " aberto" : ""}` },
+    c.gabarito && h("p", { class: "exemplo" }, c.gabarito.titulo),
     c.exemplo && h("p", { class: "exemplo" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`),
-    h("div", {}, selo(c.situacao)),
+    h("div", {}, selo(c.situacao), c.autor && h("span", { class: "miudos" }, c.autor)),
     produto(c.sku),
+    c.houve && h("p", { class: "houve" }, c.houve),
     h("p", { class: "decisao" }, c.acao, c.valor > 0 && ` por ${reais(c.valor)}`),
     c.motivo && h("p", {}, c.motivo),
+    conferencia(c),
     resposta(c.situacao),
     c.numeros.length > 0 && h("dl", { class: "numeros" }, c.numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),
     c.outras.length > 0 && propostas(c),
+    investigarAgora(c),
     h("div", {}, h("button", { class: "link", "aria-expanded": String(aberto), onclick: alternar }, aberto ? "Fechar detalhes" : "Ver detalhes")),
     aberto && detalhes(c));
   return no;
 }
 
+/** Texto de cliente: só para a pessoa ler. As mais novas primeiro, e as outras a um clique. */
+function mensagens(todas) {
+  const lista = h("ul", { class: "mensagens" });
+  const mostrar = (quais) => lista.append(...quais.map((m) => h("li", {}, h("p", {}, `“${m.texto}”`), h("p", { class: "miudos" }, `${dia(m.dia)}, ${m.tipo.toLocaleLowerCase("pt-BR")}`))));
+  mostrar(todas.slice(0, 3));
+  const resto = todas.slice(3);
+  const mais = resto.length > 0 && h("button", { class: "link", onclick: () => { mostrar(resto); mais.remove(); } }, resto.length === 1 ? "Ver a outra mensagem" : `Ver as outras ${inteiro(resto.length)} mensagens`);
+  return [lista, mais, h("p", { class: "miudos" }, "Uma mensagem por pedido. O agente não lê estes textos: recebe só a contagem.")];
+}
+
 function detalhes(c) {
   const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
   return h("div", { class: "detalhes" },
+    c.mensagens?.length > 0 && bloco("O que os clientes escreveram", mensagens(c.mensagens)),
     c.sinais.length > 0 && bloco(c.por_regra ? "Sinais" : "Por que foi investigado", sinais(c.sinais), h("p", {}, c.sugestao)),
     c.provas.length > 0 && bloco("O que pesou", h("div", { class: "provas" },
       c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
     c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
-    c.outras.some((x) => x.mensagem) && bloco("Mensagem ao fornecedor", c.outras.map((x) => x.mensagem && h("p", {}, `“${x.mensagem}”`))),
+    c.outras.some((x) => x.mensagem) && bloco(`Mensagem ao fornecedor, escrita ${c.decidido_por.startsWith("Regra") ? "por uma regra" : "pela IA"}`, c.outras.map((x) => x.mensagem && h("p", {}, `“${x.mensagem}”`))),
     c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
       h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
     h("p", { class: "miudos" }, `Decidido em ${dia(c.dia)}`, c.decidido_por && `. Quem decidiu: ${c.decidido_por}`));
@@ -286,11 +361,19 @@ function botaoFechar() {
 const oQueEhAutomatica = () => h("p", { class: "apoio" }, h("b", {}, "Automática"),
   ` é a decisão que não depende de você. O sistema pode adiar ou suspender uma compra, e pode comprar até ${reais(painel.limite_automatico, 0)} por produto. Uma compra espera você se o produto está ou esteve em alerta de reclamações nos últimos ${painel.dias_de_alerta_recente} dias, se a venda caiu ${painel.queda_relevante}% ou mais em 4 semanas ou se sobraria estoque.`);
 
+function agruparCasos(casos) {
+  return [["Investigados pelo agente", "As pistas não bastam para uma regra.", (c) => !c.por_regra], ["Adiados por regra", "A resposta é direta, e a IA não é chamada.", (c) => c.por_regra]]
+    .map(([titulo, explica, cabe]) => [titulo, explica, casos.filter(cabe)]).filter(([, , dele]) => dele.length)
+    .map(([titulo, explica, dele]) => h("section", { class: "grupo-casos" }, h("h2", {}, `${titulo} (${inteiro(dele.length)})`), h("p", { class: "miudos" }, explica),
+      h("div", { class: "casos" }, dele.map(cartaoDoCaso))));
+}
+
 function telaDecisoes() {
   return [
     h("h1", {}, "O que foi decidido e por quê"),
     oQueEhAutomatica(),
-    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto."),
+    usoDaIA(),
+    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto.", agruparCasos),
     botaoFechar(),
   ];
 }
@@ -416,11 +499,13 @@ function perguntar(x, aprovar) {
   ($("pessoa").value ? (aprovar ? $("confirmar") : $("motivo")) : $("pessoa")).focus();
 }
 
-function recado(texto) {
-  $("recado").replaceChildren(texto, h("button", { onclick: () => { $("recado").replaceChildren(); ir("historico"); } }, "Ver no histórico"));
-  clearTimeout(recado.relogio);
-  recado.relogio = setTimeout(() => { $("recado").replaceChildren(); }, 8000);
+function aviso(texto, ...resto) {
+  $("recado").replaceChildren(texto, ...resto);
+  clearTimeout(aviso.relogio);
+  aviso.relogio = setTimeout(() => { $("recado").replaceChildren(); }, 8000);
 }
+
+const recado = (texto) => aviso(texto, h("button", { onclick: () => { $("recado").replaceChildren(); ir("historico"); } }, "Ver no histórico"));
 
 async function buscar(caminho, opcoes) {
   const resposta = await fetch(caminho, opcoes);
@@ -458,7 +543,10 @@ $("formulario").addEventListener("submit", async (e) => {
 function desenhar() {
   const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados, historico: telaHistorico };
   $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
-  $("avisos").replaceChildren(...painel.avisos.map((a) => h("p", {}, a)));
+  $("loja").hidden = !painel.loja;
+  $("loja").textContent = painel.loja?.nome ?? "";
+  $("avisos").replaceChildren(...(painel.loja ? [h("p", { class: "apresentacao" }, h("strong", {}, `A ${painel.loja.nome}`), ` ${painel.loja.sobre}`)] : []), ...painel.avisos.map((a) => h("p", {}, a)), ...(painel.visita ? [h("p", {}, `O que você responder aqui só aparece para você e some depois de ${painel.visita.horas} horas sem uso. `,
+    painel.visita.iniciada && h("button", { class: "link", onclick: () => pedir("/api/recomecar") }, "Recomeçar"))] : []));
   $("conta-precisa").textContent = painel.resumo.aguardando || "";
   for (const nome of ABAS) {
     $(`aba-${nome}`).setAttribute("aria-selected", String(nome === aba));
@@ -498,4 +586,4 @@ try {
 } catch {
   $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. O servidor parece fechado. No terminal, abra a tela de novo com o mesmo comando e recarregue a página."));
 }
-if (painel) trocarDeAba();
+if (painel) { trocarDeAba(); acompanhar(); }

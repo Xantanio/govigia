@@ -15,9 +15,11 @@ from motor.liquidacao import ESPERAR, INVESTIGAR, LIQUIDAR, MANTER, OUTRA_SAIDA,
 from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
 from validador import Limites
-from web.decisoes import acao, casos, destino, numero, plural, reais, situacao, tom
+from loja import Caso
+from web.decisoes import QUEIXAS, acao, casos, destino, numero, plural, reais, situacao, tom
 
 DIAS_URGENTE = 7
+TAMANHO_DA_MENSAGEM = 400
 SINAIS = {
     "conflito_orcamento": "Orçamento",
     "conflito_fornecedor": "Prazo do fornecedor",
@@ -46,8 +48,10 @@ class Painel:
     fornecedores: dict[str, str] = field(default_factory=dict)
     parametros: Parametros = Parametros()
     avisos: list[str] = field(default_factory=list)
+    loja: dict[str, str] | None = None  # nome e apresentação, só na loja inventada
     exemplos: dict[str, str] = field(default_factory=dict)  # chave do caso: título
     historico: list[dict] = field(default_factory=list)  # casos de outra data, só para ver
+    gabarito: dict[str, Caso] = field(default_factory=dict)  # só da loja inventada: a resposta certa de cada caso
     referencias: dict = field(default_factory=lambda: REFERENCIAS_2026)
 
     def __post_init__(self) -> None:
@@ -67,18 +71,26 @@ class Painel:
         plano = montar_plano(self.base, compras, self.hoje, self.fim, p, self.referencias, self.em_alerta)
         return plano, recomendar(self.base, plano.parados, compras, self.hoje, p, self.em_alerta)
 
-    def responder(self, id_: int, aprovar: bool, pessoa: str, motivo: str = "") -> dict:
+    def responder(self, id_: int, aprovar: bool, pessoa: str, motivo: str = "", registro: Registro | None = None) -> dict:
+        """``registro``: o de um visitante do link público. Sem ele, vale o arquivo."""
         with self._tranca:  # lê o arquivo de novo: o agente pode ter gravado algo pelo terminal
-            registro = Registro(self.registro)
+            registro = registro or Registro(self.registro)
             return registro.responder(id_, aprovar, pessoa, self.parametros.orcamento, motivo, self.em_alerta)
 
-    def dados(self) -> dict:
+    def dados(self, registro: Registro | None = None) -> dict:
         with self._tranca:
-            decisoes = Registro(self.registro).itens()
+            decisoes = (registro or Registro(self.registro)).itens()
         investigados = casos(decisoes)
         for c in investigados:
             c["exemplo"] = self.exemplos.get(c["chave"], "")
+            c["gabarito"] = self._conferir(c)
+            c["mensagens"] = self._mensagens(c)
+        if self.gabarito:
+            ordem = list(self.gabarito)
+            investigados.sort(key=lambda c: ordem.index(c["sku"]) if c["gabarito"] else len(ordem))
         historico = [c | {"historico": True, "exemplo": self.exemplos.get(c["chave"], "")} for c in self.historico]
+        for c in historico:
+            c["mensagens"] = self._mensagens(c)
         pendentes = [self._pendente(d) for d in decisoes if d["status"] == AGUARDANDO]
         respondidas = self._respondidas(decisoes)
         plano = self._linhas_do_plano(decisoes)
@@ -88,6 +100,7 @@ class Painel:
             "hoje": f"{self.hoje:%Y-%m-%d}",
             "dados_ate": f"{self.base.ultimo_dia:%Y-%m-%d}",
             "fim": f"{pd.Timestamp(self.fim):%Y-%m-%d}",
+            "loja": self.loja,
             "avisos": self._avisos(decisoes),
             "resumo": {
                 "aguardando": len(pendentes),
@@ -113,6 +126,27 @@ class Painel:
                 {"tipo": tipo, "titulo": titulo, "explicacao": explicacao} for tipo, titulo, explicacao in PARADOS.values()
             ],
         }
+
+    def _mensagens(self, c: dict) -> list[dict]:
+        """O que os clientes escreveram, já com os dados pessoais mascarados, da mais nova à mais antiga.
+
+        É só para a pessoa ler. O agente recebe a contagem, nunca o texto.
+        """
+        if self.queixas is None or not c["de_queixa"]:
+            return []
+        dia, q = pd.Timestamp(c["dia"]), self.queixas
+        q = q[(q["sku"] == c["sku"]) & (q["embalagem"] | q["reacao"]) & (q["dia"] < dia) & (q["dia"] >= dia - pd.Timedelta(days=DIAS_DE_MEMORIA))]
+        q = q.sort_values("dia").drop_duplicates("order_id").iloc[::-1]
+        return [
+            {"dia": f"{m.dia:%Y-%m-%d}", "tipo": QUEIXAS["embalagem" if m.embalagem else "reacao"], "texto": str(m.texto)[:TAMANHO_DA_MENSAGEM]}
+            for m in q.itertuples()
+        ]
+
+    def _conferir(self, c: dict) -> dict | None:
+        certo = self.gabarito.get(c["sku"])
+        if certo is None or c["por_regra"] or c["tom"] == "sem_decisao":
+            return None
+        return {"titulo": certo.titulo, "acertou": (c["tom"] == "comprar") == certo.comprar, "porque": certo.porque}
 
     def _avisos(self, decisoes: list[dict]) -> list[str]:
         avisos = list(self.avisos)

@@ -16,7 +16,6 @@ from leitor.alerta import alertas
 from web.decisoes import casos
 
 AVISO = "Demonstração sem IA: as respostas do agente são simuladas por regra."
-AVISO_LOJA = "A Casa Aurora não existe: produtos, vendas e clientes são inventados."
 AVISO_GRAVADAS = "As decisões do agente vieram de uma IA real e foram gravadas."
 DIAS_DE_BUSCA = 90
 

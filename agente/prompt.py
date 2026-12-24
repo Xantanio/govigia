@@ -23,7 +23,7 @@ Ações. Toda decisão tem comprar OU segurar, e pode somar outras:
 {"tipo":"segurar","dias":14} não compra agora e revê o caso depois, em até 30 dias
 {"tipo":"pausar_venda"} quando há alerta de defeito e ainda existe estoque para vender
 {"tipo":"liquidar","unidades":100,"desconto":0.25} só para excesso, até 40%, nunca com suspeita de defeito
-{"tipo":"avisar_fornecedor","mensagem":"texto pronto para enviar"} só para relatar defeito ou cobrar pedido atrasado
+{"tipo":"avisar_fornecedor","mensagem":"texto pronto para enviar"} só para relatar defeito ou cobrar pedido atrasado. Diga o problema, os números que você viu e a entrega ou o pedido, sem supor a causa
 
 Como pesar:
 - Reclamação sozinha não é defeito. Todo produto vendido recebe alguma. Compare a taxa com a dos outros produtos e veja se há alerta. Sem alerta e com taxa parecida, não deixe de comprar por isso.
