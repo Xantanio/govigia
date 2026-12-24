@@ -33,6 +33,8 @@ class Situacao:
     estoque: int
     queixas: int = 0  # pedidos com queixa nos últimos 14 dias
     tipo_de_queixa: str = "embalagem"
+    queixas_ha: tuple[int, ...] = ()  # ou: há quantos dias chegou cada queixa
+    entregas: tuple[tuple[int, int | None, int], ...] = ()  # pedido há N dias, chegou há N dias (None: não chegou), unidades
 
 
 SITUACOES = (
@@ -53,11 +55,21 @@ RESERVADAS = (
     Situacao("BARULHO", "P-6975", "Campeão de vendas, com várias queixas para o volume normal", True, {"fornecedor": "F-07", "moq": 500}, 110, 4000, 6),
 )
 
+# Pedem juntar pistas de lugares diferentes. Só estas e os alertas chegam ao agente: o resto, uma regra resolve.
+INVESTIGACOES = (
+    Situacao("PASSOU", "P-3318", "Houve um surto, as queixas pararam e o produto segue vendendo, já com uma entrega nova", True,
+             {}, 12, 300, queixas_ha=(60, 60, 61, 61, 62, 62, 63, 64, 65), entregas=((80, 70, 900), (45, 35, 900))),
+    Situacao("CONTINUA", "P-7745", "O surto caiu e não dá mais alerta, mas as queixas seguem chegando, mesmo depois de uma entrega nova", False,
+             {}, 12, 300, queixas_ha=(45, 45, 46, 46, 47, 48, 49, 34, 30, 26, 22, 18, 12, 5), entregas=((80, 60, 900), (45, 35, 900))),
+    Situacao("ATRASADO", "P-5284", "Um pedido passou muito do prazo, e o produto vai faltar", True,
+             {}, 12, 150, entregas=((50, None, 300),)),
+)
+
 
 def montar_loja(situacoes: Sequence[Situacao] = SITUACOES) -> tuple[BaseEstoque, pd.DataFrame, pd.DataFrame]:
     """Base, compras e queixas inventadas. VOLUME só existe para dar o ritmo normal de queixas."""
     dias = pd.date_range("2025-12-01", HOJE - pd.Timedelta(days=1))
-    volume = Situacao("VOLUME", "P-9430", "", False, {}, 500, 90_000, queixas=25)
+    volume = Situacao("VOLUME", "P-9430", "", False, {}, 500, 90_000, queixas_ha=tuple(1 + n % 90 for n in range(160)))
     skus, vendas, estoque, queixas = [], [], [], []
     for s in (*situacoes, volume):
         skus.append(
@@ -67,14 +79,21 @@ def montar_loja(situacoes: Sequence[Situacao] = SITUACOES) -> tuple[BaseEstoque,
         vendas.append(pd.DataFrame({"sku": s.sku, "data": dias, "unidades_vendidas": s.por_dia}))
         estoque.append(pd.DataFrame({"sku": s.sku, "data": dias, "estoque_disponivel": s.estoque}))
         queixas += [
-            {"order_id": f"{s.sku}-{n}", "sku": s.sku, "dia": HOJE - pd.Timedelta(days=1 + n % 14),
+            {"order_id": f"{s.sku}-{n}", "sku": s.sku, "dia": HOJE - pd.Timedelta(days=ha),
              "embalagem": s.tipo_de_queixa == "embalagem", "reacao": s.tipo_de_queixa == "reacao", "lida": True}
-            for n in range(s.queixas)
+            for n, ha in enumerate(s.queixas_ha or [1 + n % 14 for n in range(s.queixas)])
         ]
     # F-12 é pontual e F-07 é irregular. Os códigos neutros não entregam a resposta ao agente.
     entregas = {"F-12": [10] * 20, "F-07": [10] * 15 + [40] * 5}
+    do_produto = [
+        {"sku": s.sku, "fornecedor": s.cadastro.get("fornecedor", "F-12"), "unidades": unidades,
+         "data_pedido": HOJE - pd.Timedelta(days=pedido),
+         "data_recebimento": pd.NaT if chegou is None else HOJE - pd.Timedelta(days=chegou)}
+        for s in situacoes for pedido, chegou, unidades in s.entregas
+    ]
     compras = pd.DataFrame(
-        [
+        do_produto
+        + [
             {"sku": "ANTIGO", "fornecedor": f, "unidades": 1, "data_pedido": pd.Timestamp("2025-12-01"),
              "data_recebimento": pd.Timestamp("2025-12-01") + pd.Timedelta(days=d)}
             for f, prazos in entregas.items() for d in prazos
@@ -94,19 +113,26 @@ def provar(
 def notas(resultado: Resultado, situacoes: Sequence[Situacao] = SITUACOES) -> pd.DataFrame:
     linhas = []
     for s in situacoes:
-        decisoes = [d for d in resultado.decisoes if d["sku"] == s.sku and d.get("origem") == "agente"]
+        decisoes = [d for d in resultado.decisoes if d["sku"] == s.sku and d["tipo"] != "liquidar"]
         tipos = {d["tipo"] for d in decisoes}
         decidiu = bool(tipos & {"comprar", "segurar"})
         linhas.append(
             {
                 "situacao": s.nome,
                 "esperado": "comprar" if s.deve_comprar else "não comprar",
-                "decidiu": ", ".join(sorted(tipos)) or "não investigado",
+                "decidiu": ", ".join(sorted(tipos)) or "na fila",
+                "quem": next((d["origem"] for d in decisoes), ""),
                 "certo": decidiu and ("comprar" in tipos) == s.deve_comprar,
                 "consultas": sum("resultado" in p for d in decisoes for p in d.get("passos", [])),
             }
         )
     return pd.DataFrame(linhas)
+
+
+SEMANAS_SEM_QUEIXA = 4
+AVISO_DE_DEFEITO = {
+    "tipo": "avisar_fornecedor", "mensagem": "Recebemos queixas acima do normal neste produto. Podem verificar o lote?",
+}
 
 
 class ModeloSimulado:
@@ -119,25 +145,39 @@ class ModeloSimulado:
         caso = quadro["caso"]
         vistos = {p["consulta"]: (p["passo"], p["resultado"]) for p in quadro["passos"] if "resultado" in p}
         pedidos = {"reclamacoes": {}, "estoque": {}}
-        if "fornecedor_irregular" in caso["conflitos"]:
+        conflitos, lotes = set(caso["conflitos"]), caso["plano"]["lotes"]
+        if conflitos & {"reclamacoes", "reclamacoes_recentes", "pedido_atrasado", "fornecedor_irregular"}:
             pedidos["fornecedor"] = {}
-        if "lote_grande" in caso["conflitos"]:
-            pedidos["simulacao"] = {"lotes": 1}
+        if "venda_mudou" in conflitos:
+            pedidos["vendas"] = {}
+        if "lote_grande" in conflitos:
+            pedidos["simulacao"] = {"lotes": max(lotes, 1)}
         for ferramenta, argumentos in pedidos.items():
             if ferramenta not in vistos:
                 return {"consulta": ferramenta, "argumentos": argumentos}
         queixas, estoque = vistos["reclamacoes"][1], vistos["estoque"][1]
-        lotes = caso["plano"]["lotes"]
+        ultimas = queixas.get("por_semana", [])[-SEMANAS_SEM_QUEIXA:]
+        ainda_chegam = sum(semana["pedidos_com_queixa"] for semana in ultimas)
+        sobra = vistos.get("simulacao", (0, {}))[1].get("unidades_acima_do_limite_de_180_dias", 0)
         if queixas.get("em_alerta_por"):
-            acoes = [
-                {"tipo": "segurar", "dias": 14}, {"tipo": "pausar_venda"},
-                {"tipo": "avisar_fornecedor", "mensagem": "Recebemos queixas acima do normal neste produto. Podem verificar o lote?"},
-            ]
+            acoes = [{"tipo": "segurar", "dias": 14}, {"tipo": "pausar_venda"}, AVISO_DE_DEFEITO]
             motivo = "As queixas estão muito acima do normal para o que o produto vende"
-        elif "lote_grande" in caso["conflitos"] or lotes == 0:
+        elif "reclamacoes_recentes" in conflitos and ainda_chegam:
+            acoes = [{"tipo": "segurar", "dias": 14}, AVISO_DE_DEFEITO]
+            motivo = f"O alerta acabou, mas ainda chegaram {ainda_chegam} queixas nas últimas {SEMANAS_SEM_QUEIXA} semanas"
+        elif sobra or lotes == 0:
             acoes, motivo = [{"tipo": "segurar", "dias": 30}], "O lote mínimo é maior do que se vende em 180 dias"
         else:
-            acoes, motivo = [{"tipo": "comprar", "lotes": lotes}], f"Sem comprar, faltariam {estoque['falta_sem_comprar']} unidades, e nada indica defeito"
+            acoes = [{"tipo": "comprar", "lotes": lotes}]
+            motivo = f"Sem comprar, faltariam {estoque['falta_sem_comprar']} unidades, e nada indica defeito"
+            if "reclamacoes_recentes" in conflitos:
+                vendidas = sum(semana["vendidas"] for semana in ultimas)
+                motivo = f"Nenhuma queixa nas últimas {SEMANAS_SEM_QUEIXA} semanas, com {vendidas} unidades vendidas. O problema passou"
+            elif "venda_mudou" in conflitos:
+                motivo = f"A venda mudou nas últimas semanas, e mesmo assim faltariam {estoque['falta_sem_comprar']} unidades"
+            if "pedido_atrasado" in conflitos:
+                acoes.append({"tipo": "avisar_fornecedor", "mensagem": "Um pedido nosso passou do prazo de entrega. Qual é a nova data?"})
+                motivo = f"Um pedido está atrasado, e faltariam {estoque['falta_sem_comprar']} unidades mesmo que ele chegue"
         return {"decisao": {"acoes": acoes, "evidencias": [passo for passo, _ in vistos.values()], "justificativa": f"[simulado] {motivo}"}}
 
 
@@ -147,7 +187,7 @@ if __name__ == "__main__":
     if sys.argv[1:]:
         print("Respostas simuladas por regra: este resultado não mede a IA.\n")
     for modelo in [ModeloSimulado()] if sys.argv[1:] else modelos_do_ambiente(do_agente=True):
-        for conjunto, situacoes in (("conhecidas", SITUACOES), ("reservadas", RESERVADAS)):
+        for conjunto, situacoes in (("conhecidas", SITUACOES), ("reservadas", RESERVADAS), ("de investigação", INVESTIGACOES)):
             final = provar([modelo], situacoes=situacoes)
             print(f"\n{modelo.nome}, situações {conjunto}")
             print(notas(final, situacoes).to_string(index=False))

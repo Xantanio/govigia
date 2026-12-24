@@ -1,7 +1,7 @@
 """Um dia de trabalho do comprador, do plano até as ações.
 
-Compra sem conflito segue por regra, sem gastar IA. O agente só entra onde os
-sinais brigam entre si. A liquidação do que está parado também é por regra, e
+O que tem resposta pronta segue por regra, sem gastar IA. O agente só entra no
+que precisa de investigação (veja ``agente.triagem``). A liquidação do que está parado também é por regra, e
 sempre espera uma pessoa. Em todos os caminhos, quem libera a ação é o validador.
 """
 
@@ -12,6 +12,7 @@ import pandas as pd
 
 from agente.investigador import IAIndisponivel, Investigador
 from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, Registro, alerta_novo
+from agente.triagem import RECLAMACOES, decidir_por_regra, escolher_casos
 from ferramentas import Consultas
 from leitor.alerta import alertas as calcular_alertas
 from modelos import Modelo
@@ -22,8 +23,8 @@ from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
 from validador import Acao, Limites, Nivel, Produto, Situacao, validar
 
+# Sinais do plano. Sozinhos, uma regra resolve. No caso do agente, servem de contexto.
 CONFLITOS = {
-    "conflito_reclamacoes": "reclamacoes",
     "conflito_fornecedor": "fornecedor_irregular",
     "conflito_sem_historico": "sem_historico_de_pico",
     "conflito_lote_grande": "lote_grande",
@@ -40,31 +41,16 @@ class Resultado:
     alertas: pd.DataFrame | None
     parados: pd.DataFrame  # o que fazer com cada produto em excesso
     decisoes: list[dict] = field(default_factory=list)
-    na_fila: list[str] = field(default_factory=list)  # em conflito e ainda sem investigação: nada foi comprado
+    na_fila: list[str] = field(default_factory=list)  # esperando investigação: nada foi comprado
     barradas: list[tuple[str, str]] = field(default_factory=list)
     aviso: str = ""
-
-
-def escolher_casos(plano: Plano, base: BaseEstoque) -> list[str]:
-    """Produtos que precisam de investigação, do mais urgente ao menos.
-
-    Falta de orçamento sozinha não entra. O plano já a resolve comparando todos
-    os produtos, e olhar um por vez só pioraria a escolha.
-    """
-    i = plano.itens
-    em_alerta = i["conflito_reclamacoes"]
-    compra = i["lotes"] > 0
-    entra = em_alerta | i["conflito_lote_grande"] | (compra & (i["conflito_fornecedor"] | i["conflito_sem_historico"]))
-    margem = (base.skus["preco_venda"] - base.skus["custo_unitario"]).reindex(i.index)
-    ordem = pd.DataFrame({"alerta": em_alerta, "compra": compra, "margem": i["falta_sem_comprar"] * margem})[entra]
-    return ordem.sort_values(["alerta", "compra", "margem"], ascending=False, kind="stable").index.tolist()
 
 
 def _ja_resolvido(sku: str, hoje: pd.Timestamp, em_alerta: bool, registro: Registro) -> bool:
     for d in registro.itens(sku):
         if d["tipo"] == "liquidar":  # não responde se compra ou não, e um alerta novo precisa ser investigado
             continue
-        if em_alerta and "reclamacoes" not in d.get("conflitos", []) and d["status"] != AGUARDANDO:
+        if em_alerta and RECLAMACOES not in d.get("conflitos", []) and d["status"] != AGUARDANDO:
             continue  # decidido antes do alerta, que muda tudo
         if d["status"] == AGUARDANDO or pd.Timestamp(d["dia"]) == hoje:
             return True
@@ -74,7 +60,22 @@ def _ja_resolvido(sku: str, hoje: pd.Timestamp, em_alerta: bool, registro: Regis
     return False
 
 
-def _montar_caso(sku: str, plano: Plano, base: BaseEstoque, hoje, saldo: float, registro: Registro, limites: Limites) -> dict:
+def _conflitos_do_plano(item: pd.Series) -> list[str]:
+    return [nome for coluna, nome in CONFLITOS.items() if item[coluna]]
+
+
+def _sugestao(item: pd.Series) -> dict:
+    """O que o cálculo faria sozinho."""
+    return {
+        "lotes": int(item["lotes"]),
+        "unidades_por_lote": int(item["unidades_por_lote"]),
+        "valor": round(float(item["valor"]), 2),
+        "ganho_esperado": round(float(item["ganho_esperado"]), 2),
+        "lotes_sem_limite_de_dinheiro": int(item["lotes_sem_limite"]),
+    }
+
+
+def _montar_caso(sku: str, sinais: list[str], plano: Plano, base: BaseEstoque, hoje, saldo: float, registro: Registro, limites: Limites) -> dict:
     item, cadastro = plano.itens.loc[sku], base.skus.loc[sku]
     anteriores = [
         {c: d.get(c) for c in ("dia", "tipo", "parametros", "status", "justificativa")} for d in registro.itens(sku)
@@ -83,14 +84,8 @@ def _montar_caso(sku: str, plano: Plano, base: BaseEstoque, hoje, saldo: float, 
         "hoje": f"{hoje:%Y-%m-%d}",
         "sku": sku,
         "categoria": cadastro.get("categoria"),
-        "conflitos": [nome for coluna, nome in CONFLITOS.items() if item[coluna]],
-        "plano": {
-            "lotes": int(item["lotes"]),
-            "unidades_por_lote": int(item["unidades_por_lote"]),
-            "valor": round(float(item["valor"]), 2),
-            "ganho_esperado": round(float(item["ganho_esperado"]), 2),
-            "lotes_sem_limite_de_dinheiro": int(item["lotes_sem_limite"]),
-        },
+        "conflitos": sinais + _conflitos_do_plano(item),
+        "plano": _sugestao(item),
         "margem_por_unidade": round(float(cadastro["preco_venda"] - cadastro["custo_unitario"]), 2),
         "saldo_disponivel": round(saldo, 2),
         "compra_sem_aprovacao_ate": limites.compra_sozinho,
@@ -167,10 +162,14 @@ def trabalhar(
     lidas = {"reclamacoes_lidas": queixas is not None}
 
     livres = [s for s in itens.index if not _ja_resolvido(s, hoje, s in (em_alerta or ()), registro)]
-    casos = [s for s in escolher_casos(plano, base) if s in set(livres)]
-    diretas = [s for s in livres if itens.loc[s, "lotes"] > 0 and s not in set(casos)]
+    sinais = escolher_casos(plano, base, compras, hoje, queixas, em_alerta or ())
+    casos = [s for s in sinais if s in set(livres)]
+    diretas = {
+        s: decisao for s in livres
+        if s not in sinais and (decisao := decidir_por_regra(s, itens.loc[s], limites.dias_segurando))
+    }
     # O dinheiro que o plano separou para quem ainda não foi decidido não pode ser usado por outro produto.
-    reservado = itens.loc[diretas + casos, "valor"].to_dict()
+    reservado = itens.loc[[*diretas, *casos], "valor"].to_dict()
 
     def situacao() -> Situacao:
         return Situacao(
@@ -192,19 +191,22 @@ def trabalhar(
             float(i["a_caminho"]), float(i["limite_de_estoque"]), excesso, preco,
         )
 
-    for sku in diretas:
+    consultas = Consultas(base, compras, plano, hoje, queixas, alertas, parados)
+    # Primeiro o que não será comprado, para o dinheiro voltar ao saldo.
+    for sku, (acao, motivo) in sorted(diretas.items(), key=lambda d: d[1][0].tipo == "comprar"):
         reservado.pop(sku)
-        acao = Acao("comprar", sku, lotes=int(itens.loc[sku, "lotes"]))
         veredito = validar(acao, produto(sku), situacao(), limites)
         if veredito.nivel == Nivel.PROIBIDO:
             resultado.barradas.append((sku, "; ".join(veredito.motivos)))
             continue
-        resultado.decisoes.append(
-            registro.anotar(hoje, acao, veredito, origem="regra", justificativa="Compra do plano, sem conflito", **lidas)
-        )
+        contexto = {"origem": "regra", "conflitos": _conflitos_do_plano(itens.loc[sku]), "justificativa": motivo, **lidas}
+        if acao.tipo == "segurar":  # a conta que a pessoa vê, já que não há investigação para mostrar
+            lotes = max(int(itens.loc[sku, "lotes"]), 1)
+            contexto["calculo"] = {"estoque": consultas.estoque(sku), "simulacao": consultas.simular(sku, lotes, p.orcamento)}
+            contexto["plano"] = _sugestao(itens.loc[sku])
+        resultado.decisoes.append(registro.anotar(hoje, acao, veredito, **contexto))
 
     investigador = Investigador(modelos)
-    consultas = Consultas(base, compras, plano, hoje, queixas, alertas, parados)
     for posicao, sku in enumerate(casos):
         if posicao >= maximo_de_casos or not modelos:
             resultado.na_fila = casos[posicao:]
@@ -212,7 +214,7 @@ def trabalhar(
         separado = reservado.pop(sku)
         agora = situacao()
         saldo = max(agora.orcamento - agora.comprometido, 0.0)
-        caso = _montar_caso(sku, plano, base, hoje, saldo, registro, limites)
+        caso = _montar_caso(sku, sinais[sku], plano, base, hoje, saldo, registro, limites)
         do_caso = produto(sku)
         try:
             fim_do_caso = investigador.investigar(
@@ -235,7 +237,7 @@ def trabalhar(
 
     if em_alerta is None:  # sem ler as reclamações, não dá para saber se o produto tem defeito
         return resultado
-    for sku in _escolher_liquidacoes(parados, plano, casos, hoje, registro)[:maximo_de_liquidacoes]:
+    for sku in _escolher_liquidacoes(parados, plano, list(sinais), hoje, registro)[:maximo_de_liquidacoes]:
         linha = parados.loc[sku]
         acao = Acao("liquidar", sku, unidades=int(linha["excesso"]), desconto=float(linha["desconto"]))
         veredito = validar(acao, produto(sku), situacao(), limites)

@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from agente.prompt import INSTRUCOES, montar_conteudo
+from agente.triagem import RECLAMACOES, RECLAMACOES_RECENTES
 from ferramentas import ErroDeFerramenta, Ferramenta
 from modelos import ErroDoModelo, LimiteAtingido, Modelo
 from validador import Acao, AcaoInvalida, Nivel, Veredito, conferir_conjunto
@@ -102,8 +103,8 @@ def _conferir(decisao, caso: Mapping, passos: list[dict], validar: Callable[[Aca
     if not isinstance(citadas, list) or not citadas or any(type(c) is not int or c not in consultas for c in citadas):
         raise DecisaoInvalida(f"Cite em evidencias passos com resultado. Disponíveis: {sorted(consultas) or 'nenhum ainda'}")
     usadas = [consultas[c] for c in dict.fromkeys(citadas)]
-    if "reclamacoes" in caso["conflitos"] and "reclamacoes" not in {p["consulta"] for p in usadas}:
-        raise DecisaoInvalida("O caso tem alerta de reclamações: consulte e cite reclamacoes")
+    if {RECLAMACOES, RECLAMACOES_RECENTES} & set(caso["conflitos"]) and "reclamacoes" not in {p["consulta"] for p in usadas}:
+        raise DecisaoInvalida("O caso envolve alerta de reclamações: consulte e cite reclamacoes")
 
     acoes = [_montar_acao(a, caso["sku"]) for a in decisao["acoes"]]
     conferir_conjunto(acoes)
