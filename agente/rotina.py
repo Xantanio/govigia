@@ -166,6 +166,8 @@ def trabalhar(
     resultado = Resultado(plano, alertas, parados)
     resultado.barradas += _cancelar_liquidacoes(plano, em_alerta or frozenset(), registro, p.orcamento)
 
+    lidas = {"reclamacoes_lidas": queixas is not None}
+
     livres = [s for s in itens.index if not _ja_resolvido(s, hoje, s in (em_alerta or ()), registro)]
     casos = [s for s in escolher_casos(plano, base) if s in set(livres)]
     diretas = [s for s in livres if itens.loc[s, "lotes"] > 0 and s not in set(casos)]
@@ -200,7 +202,7 @@ def trabalhar(
             resultado.barradas.append((sku, "; ".join(veredito.motivos)))
             continue
         resultado.decisoes.append(
-            registro.anotar(hoje, acao, veredito, origem="regra", justificativa="Compra do plano, sem conflito")
+            registro.anotar(hoje, acao, veredito, origem="regra", justificativa="Compra do plano, sem conflito", **lidas)
         )
 
     investigador = Investigador(modelos)
@@ -224,7 +226,7 @@ def trabalhar(
             break
         contexto = {
             "origem": "agente", "conflitos": caso["conflitos"], "justificativa": fim_do_caso.justificativa,
-            "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo,
+            "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo, "plano": caso["plano"], **lidas,
         }
         if not fim_do_caso.decidiu:
             resultado.decisoes.append(registro.anotar_sem_decisao(hoje, sku, **contexto, passos=fim_do_caso.passos))
@@ -245,7 +247,7 @@ def trabalhar(
         resultado.decisoes.append(
             registro.anotar(
                 hoje, acao, veredito, origem="regra", justificativa="Estoque acima de 180 dias de venda",
-                estimativa=_estimativa(linha),
+                estimativa=_estimativa(linha), **lidas,
             )
         )
     return resultado

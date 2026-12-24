@@ -118,22 +118,27 @@ class ModeloSimulado:
         quadro = json.loads(conteudo)
         caso = quadro["caso"]
         vistos = {p["consulta"]: (p["passo"], p["resultado"]) for p in quadro["passos"] if "resultado" in p}
-        for ferramenta in ("reclamacoes", "estoque"):
+        pedidos = {"reclamacoes": {}, "estoque": {}}
+        if "fornecedor_irregular" in caso["conflitos"]:
+            pedidos["fornecedor"] = {}
+        if "lote_grande" in caso["conflitos"]:
+            pedidos["simulacao"] = {"lotes": 1}
+        for ferramenta, argumentos in pedidos.items():
             if ferramenta not in vistos:
-                return {"pensamento": "Falta ver isto", "consulta": ferramenta, "argumentos": {}}
-        (passo_r, queixas), (passo_e, estoque) = vistos["reclamacoes"], vistos["estoque"]
+                return {"consulta": ferramenta, "argumentos": argumentos}
+        queixas, estoque = vistos["reclamacoes"][1], vistos["estoque"][1]
         lotes = caso["plano"]["lotes"]
         if queixas.get("em_alerta_por"):
             acoes = [
                 {"tipo": "segurar", "dias": 14}, {"tipo": "pausar_venda"},
                 {"tipo": "avisar_fornecedor", "mensagem": "Recebemos queixas acima do normal neste produto. Podem verificar o lote?"},
             ]
-            motivo = "Queixas muito acima do normal"
+            motivo = "As queixas estão muito acima do normal para o que o produto vende"
         elif "lote_grande" in caso["conflitos"] or lotes == 0:
-            acoes, motivo = [{"tipo": "segurar", "dias": 30}], "O lote cobre muito mais do que se vende"
+            acoes, motivo = [{"tipo": "segurar", "dias": 30}], "O lote mínimo é maior do que se vende em 180 dias"
         else:
-            acoes, motivo = [{"tipo": "comprar", "lotes": lotes}], f"Faltariam {estoque['falta_sem_comprar']} unidades"
-        return {"decisao": {"acoes": acoes, "evidencias": [passo_r, passo_e], "justificativa": f"[simulado] {motivo}"}}
+            acoes, motivo = [{"tipo": "comprar", "lotes": lotes}], f"Sem comprar, faltariam {estoque['falta_sem_comprar']} unidades, e nada indica defeito"
+        return {"decisao": {"acoes": acoes, "evidencias": [passo for passo, _ in vistos.values()], "justificativa": f"[simulado] {motivo}"}}
 
 
 if __name__ == "__main__":
