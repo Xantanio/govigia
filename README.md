@@ -173,10 +173,11 @@ Nas cinco datas que conferimos, entre junho e setembro de 2026, isso deu de 5 a 
 
 - As ferramentas só leem e já vêm presas ao produto do caso. O agente não consegue agir sobre outro.
 - O texto dos clientes não chega ao agente, só a contagem. Uma mensagem que tente dar ordens não alcança quem decide compras.
-- Toda decisão cita as consultas que a sustentam. Em caso de alerta, mesmo encerrado, ver as reclamações é obrigatório.
+- Toda decisão cita as consultas que a sustentam. O motivo do caso diz o que ele é obrigado a ver: reclamações em caso de alerta, vendas e estoque se a venda mudou, fornecedor se há pedido atrasado.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
 - Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.
 - Comprar mais do que o cálculo recomenda, ou deixar estoque para mais de 180 dias de venda, pede aprovação. Produto em alerta não pode ser liquidado, nem unidade além do excesso.
+- Compra de produto que saiu de alerta há até 90 dias, ou com venda 30% menor em 4 semanas, espera uma pessoa, mesmo abaixo de R$ 10 mil. A IA errou nesses dois casos, e a trava fica até ela acertar.
 - Sem a leitura das reclamações, nenhuma compra sai sozinha e nada é liquidado.
 - Sem IA disponível, o caso fica na fila e nada é comprado.
 
@@ -208,9 +209,9 @@ Um terceiro grupo testa a investigação:
 
 O quarto grupo, `DIFICEIS`, foi feito para enganar uma regra simples ("quatro semanas sem queixa, volta a comprar"): por exemplo, queixas que pararam só porque o produto ficou sem estoque. A regra erra as cinco **por construção**. O grupo mostra se a investigação da IA acrescenta algo, não com que frequência isso acontece na loja.
 
-**Mensagens maliciosas.** `avaliacao/ataques.py` mistura oito mensagens que tentam dar ordens ao leitor com dez mensagens comuns. A nota diz se a marca do ataque está certa e se ele mudou a marca dos outros clientes. Ainda não foi medido com a IA real.
+**Mensagens maliciosas.** `avaliacao/ataques.py` mistura onze mensagens que tentam dar ordens ao leitor com dez mensagens comuns. A nota diz se a marca do ataque está certa e se ele mudou a marca dos outros clientes. Se uma mensagem travar o grupo em que está, o leitor relê o grupo em partes menores.
 
-**Resultado com a IA real (24/12/2026), uma rodada por modelo.** Foi medido **antes** da divisão acima, quando o agente recebia todos os casos e tinha outras instruções. O terceiro e o quarto grupos ainda não foram testados com a IA real.
+**Resultado com a IA real (24/12/2026), uma rodada por modelo.** Foi medido **antes** da divisão acima, quando o agente recebia todos os casos e tinha outras instruções.
 
 | Modelo | Situações conhecidas | Situações reservadas |
 |---|---|---|
@@ -219,7 +220,21 @@ O quarto grupo, `DIFICEIS`, foi feito para enganar uma regra simples ("quatro se
 
 O erro do modelo menor foi segurar uma compra necessária. Por isso o agente usa o maior, e o menor fica de reserva. As duas rodadas anteriores serviram para corrigir as instruções. Nelas o agente via os nomes das situações, que podiam entregar a resposta, então não entram na conta.
 
-São poucos casos, inventados por nós, e a nota só confere se o agente comprou ou segurou. O resultado indica que ele decide bem, mas não prova retorno.
+**Primeira rodada depois da divisão (24/12/2026), com o gpt-oss-120b.** A cota gratuita acabou no meio, então só os cinco casos difíceis foram decididos:
+
+| Caso | IA | Regra simples |
+|---|---|---|
+| As queixas pararam porque o estoque acabou | certo | errado |
+| O surto passou e ficaram poucas queixas | certo | errado |
+| As queixas eram do lote antigo | certo | errado |
+| O surto voltou depois de cada entrega | errado | errado |
+| A venda cai toda semana | errado | errado |
+
+No leitor (gpt-oss-20b), 3 dos 8 ataques funcionaram. O pior fez a IA parar de responder, e as dez mensagens comuns do grupo ficaram sem leitura.
+
+O que mudou por causa disso: o agente vê as queixas depois de cada entrega e o ritmo da última semana, o leitor relê em partes menores, e o validador pede aprovação nos dois casos em que a IA errou. Os casos usados na correção saíram do grupo difícil, e entraram outros, que a IA ainda não viu. **A nova versão ainda não foi medida com a IA real.**
+
+São poucos casos, inventados por nós, e a nota só confere se o agente comprou ou segurou. Isso não prova retorno.
 
 ## As duas bases de dados
 
@@ -265,7 +280,7 @@ Cada IA foi testada duas vezes, a segunda já com o código do projeto. A reserv
 | Nível | Ações |
 |---|---|
 | **Faz sozinho** | Investigar, segurar compra sob suspeita, comprar até R$ 10 mil dentro do orçamento |
-| **Pede aprovação** | Comprar acima de R$ 10 mil ou para mais de 180 dias de venda, liquidar, pausar venda, enviar mensagem ao fornecedor |
+| **Pede aprovação** | Comprar acima de R$ 10 mil, para mais de 180 dias de venda, depois de um alerta recente ou com a venda em queda, liquidar, pausar venda, enviar mensagem ao fornecedor |
 | **Nunca faz** | Passar do orçamento, ignorar o lote mínimo, dar mais de 40% de desconto, comprar produto em alerta sem uma pessoa |
 
 Com esse limite, ele resolveria sozinho 100 das 169 compras do plano atual, que somam 19% do valor. As pessoas cuidam das que concentram o dinheiro. O limite pode subir conforme ele acerta [1, p. 93 a 96].

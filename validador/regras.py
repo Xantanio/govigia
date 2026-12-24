@@ -80,6 +80,8 @@ class Situacao:
     orcamento: float
     comprometido: float = 0.0  # compras feitas e as que esperam aprovação
     em_alerta: Collection[str] | None = None  # None: as reclamações não foram lidas
+    alerta_recente: Collection[str] = ()  # o alerta acabou há pouco
+    venda_em_queda: Collection[str] = ()
     comprado_na_janela: Mapping[str, float] = field(default_factory=dict)  # R$ por produto
 
 
@@ -123,6 +125,11 @@ def _compra(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) 
         motivos.append("As reclamações não foram lidas, então não dá para saber se o produto está em alerta")
     elif acao.sku in situacao.em_alerta:
         motivos.append("Produto em alerta de reclamações")
+    # No teste com a IA real, ela errou justamente nestes dois casos. Até acertar, uma pessoa confere.
+    if acao.sku in situacao.alerta_recente:
+        motivos.append("O produto teve alerta de reclamações há pouco tempo")
+    if acao.sku in situacao.venda_em_queda:
+        motivos.append("A venda do produto está em queda")
     # Sem esta soma, uma compra grande passaria dividida em várias pequenas.
     anterior = situacao.comprado_na_janela.get(acao.sku, 0.0)
     if anterior + valor > limites.compra_sozinho:

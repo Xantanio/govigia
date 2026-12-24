@@ -77,7 +77,7 @@ class Consultas:
             raise ErroDeFerramenta(f"{sku} não está no plano")
         ferramentas = {
             "estoque": Ferramenta(
-                "Estoque atual, o que está a caminho, quando falta e quanto falta até o fim do período.",
+                "Estoque atual, o que está a caminho, quando falta, quanto falta até o fim do período e quanto dura no ritmo da última semana.",
                 lambda: self.estoque(sku),
             ),
             "vendas": Ferramenta(
@@ -88,7 +88,7 @@ class Consultas:
                 lambda: self.fornecedor(sku),
             ),
             "reclamacoes": Ferramenta(
-                "Pedidos com queixa de embalagem ou reação, comparados aos outros produtos e semana a semana, e se há alerta.",
+                "Pedidos com queixa de embalagem ou reação, comparados aos outros produtos, por semana e depois de cada entrega, e se há alerta.",
                 lambda: self.reclamacoes(sku),
             ),
             "simulacao": Ferramenta(
@@ -113,6 +113,8 @@ class Consultas:
             "estoque": int(i["estoque"]),
             "a_caminho": int(i["a_caminho"]),
             "venda_por_dia_normal": round(float(i["por_dia"]), 1),
+            "venda_por_dia_na_ultima_semana": self._ritmo_da_semana(sku),
+            "dias_de_estoque_no_ritmo_da_ultima_semana": self._dura(sku, i["estoque"] + i["a_caminho"]),
             "demanda_ate_o_fim": round(float(i["demanda_esperada"])),
             "falta_sem_comprar": round(float(i["falta_sem_comprar"])),
             "falta_que_nenhuma_compra_evita": round(float(i["falta_antes_de_chegar"])),
@@ -120,6 +122,16 @@ class Consultas:
             "pedir_ate": _dia(i["pedir_ate"]),
             "unidades_em_excesso": int(parado.loc[sku, "excesso"]) if sku in parado.index else 0,
         }
+
+    def _ritmo_da_semana(self, sku: str) -> float | None:
+        """Venda por dia nos últimos 7 dias, sem contar dia sem estoque. A média do plano demora a perceber uma queda."""
+        demanda = self._base.demanda_observada[sku]
+        media = demanda[(demanda.index < self._hoje) & (demanda.index >= self._hoje - pd.Timedelta(days=7))].mean()
+        return None if pd.isna(media) else round(float(media), 1)
+
+    def _dura(self, sku: str, unidades: float) -> int | None:
+        ritmo = self._ritmo_da_semana(sku)
+        return round(unidades / ritmo) if ritmo else None
 
     def vendas(self, sku: str) -> dict:
         passado = self._base.vendas.index < self._hoje
@@ -152,7 +164,7 @@ class Consultas:
         codigo = self._plano.itens.loc[sku, "fornecedor"]
         abertos = self._abertos[self._abertos["sku"] == sku]
         dias_de_atraso = self._atrasos["dias_de_atraso"]  # mesmo índice dos abertos
-        do_produto = self._compras[(self._compras["sku"] == sku) & (self._compras["data_recebimento"] < self._hoje)]
+        do_produto = self._entregas(sku)
         return {
             "fornecedor": codigo,
             "prazo_comum_dias": int(self._prazos.loc[codigo, "prazo_comum"]),
@@ -193,16 +205,42 @@ class Consultas:
                 }
             resposta[nome] = quadro
         resposta["por_semana"] = self._queixas_por_semana(sku)
+        resposta["depois_de_cada_entrega"] = self._queixas_por_entrega(sku)
         alerta = self._alertas[self._alertas["sku"] == sku] if self._alertas is not None else pd.DataFrame()
         resposta["em_alerta_por"] = [] if alerta.empty else alerta["tipo"].tolist()
         return resposta
 
+    def _dias_das_queixas(self, sku: str) -> pd.Series:
+        """O pedido entra uma vez só, no dia da primeira queixa."""
+        queixas = self._queixas[(self._queixas["sku"] == sku) & (self._queixas["embalagem"] | self._queixas["reacao"])]
+        return queixas.sort_values("dia").drop_duplicates("order_id")["dia"]
+
+    def _queixas_por_entrega(self, sku: str) -> list[dict]:
+        """Mostra se o problema veio de um lote só ou voltou com o lote seguinte.
+
+        É pista: o estoque antigo pode continuar saindo depois que o lote novo chega.
+        """
+        dias, vendas = self._dias_das_queixas(sku), self._base.vendas[sku]
+        desde = self._hoje - pd.Timedelta(days=JANELA_LONGA)  # antes disto, as conversas não foram lidas
+        entregas = self._entregas(sku).groupby("data_recebimento")["unidades"].sum().tail(ENTREGAS_MOSTRADAS)
+        fins = [*entregas.index, self._hoje][1:]  # cada entrega vale até a seguinte
+        return [
+            {
+                "chegou_em": _dia(chegou),
+                "unidades": int(unidades),
+                "pedidos_com_queixa_ate_a_entrega_seguinte": int(((dias >= chegou) & (dias < fim)).sum()),
+                "vendidas_ate_a_entrega_seguinte": int(vendas[(vendas.index >= chegou) & (vendas.index < fim)].sum()),
+            }
+            for (chegou, unidades), fim in zip(entregas.items(), fins, strict=True)
+            if chegou >= desde
+        ]
+
+    def _entregas(self, sku: str) -> pd.DataFrame:
+        return self._compras[(self._compras["sku"] == sku) & (self._compras["data_recebimento"] < self._hoje)]
+
     def _queixas_por_semana(self, sku: str) -> list[dict]:
         """Mostra se as queixas pararam, e se pararam porque o produto deixou de ser vendido."""
-        queixas = self._queixas[(self._queixas["sku"] == sku) & (self._queixas["embalagem"] | self._queixas["reacao"])]
-        # O pedido entra uma vez só, na semana da primeira queixa.
-        dias = queixas.sort_values("dia").drop_duplicates("order_id")["dia"]
-        vendas = self._base.vendas[sku]
+        dias, vendas = self._dias_das_queixas(sku), self._base.vendas[sku]
         return [
             {
                 "inicio": _dia(inicio),
@@ -248,4 +286,5 @@ class Consultas:
             "falta_comprando": round(float(item["falta_sem_comprar"] - self._plano.ganhos.unidades_salvas(i, lotes))),
             "unidades_acima_do_limite_de_180_dias": max(round(float(total - item["limite_de_estoque"])), 0),
             "dias_de_venda_normal_cobertos": round(total / por_dia) if por_dia > 0 else None,
+            "dias_cobertos_no_ritmo_da_ultima_semana": self._dura(sku, total),
         }

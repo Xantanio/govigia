@@ -67,16 +67,30 @@ INVESTIGACOES = (
              {}, 12, 150, entregas=((50, None, 300),)),
 )
 
+# A IA errou estas duas em 24/12/2026, e o erro orientou uma correção. Por isso saíram de ``DIFICEIS``.
+CORRIGIDAS = (
+    Situacao("VOLTA", "P-4479", "O surto se repetiu depois de cada uma das duas últimas entregas, e agora está quieto", False,
+             {}, 12, 300, queixas_ha=(76, 75, 74, 73, 72, 71, 40, 39, 38, 37, 36, 35, 34), entregas=((110, 80, 450), (75, 43, 700))),
+    Situacao("QUEDA", "P-9152", "A venda cai toda semana, e o estoque já dura meses no ritmo atual", False,
+             {}, 20, 250, vendas_finais=(14, 8, 4, 1)),
+)
+
+# Medem se a correção foi longe demais: a venda caiu, mas se firmou, e o produto vai faltar.
+CONTROLES = (
+    Situacao("FIRMOU", "P-2745", "A venda caiu de um patamar para outro, está firme há semanas e o estoque não basta", True,
+             {}, 40, 500, vendas_finais=(24, 25, 24, 25)),
+)
+
 # Feitas de propósito para enganar a regra simples do ``ModeloSimulado``. Servem para ver se a
 # investigação acrescenta algo. Não dizem com que frequência isso acontece na loja de verdade.
 # Também nunca servem para ajustar as instruções.
 DIFICEIS = (
     Situacao("ESGOTADO", "P-6031", "As queixas pararam só porque o produto ficou sem estoque", False,
              {}, 12, 0, queixas_ha=(38, 37, 36, 35, 34, 33, 32, 31, 30, 29), entregas=((80, 60, 900),), sem_estoque_ha=27),
-    Situacao("VOLTA", "P-4479", "O surto se repetiu depois de cada uma das duas últimas entregas, e agora está quieto", False,
-             {}, 12, 300, queixas_ha=(76, 75, 74, 73, 72, 71, 40, 39, 38, 37, 36, 35, 34), entregas=((110, 80, 450), (75, 43, 700))),
-    Situacao("QUEDA", "P-9152", "A venda cai toda semana, e o estoque já dura meses no ritmo atual", False,
-             {}, 20, 250, vendas_finais=(14, 8, 4, 1)),
+    Situacao("REPETE", "P-5530", "Três entregas, um surto depois de cada uma das duas últimas, e silêncio há quatro semanas", False,
+             {}, 15, 400, queixas_ha=(82, 81, 80, 79, 78, 77, 76, 48, 47, 46, 45, 43, 42, 41, 40), entregas=((130, 100, 600), (105, 85, 500), (70, 50, 700))),
+    Situacao("MURCHA", "P-8067", "A moda passou: a venda cai desde o mês passado e o estoque já basta no ritmo atual", False,
+             {}, 32, 420, vendas_finais=(26, 17, 10, 6, 3)),
     Situacao("RESTO", "P-1893", "O surto passou. Ainda chegam poucas queixas, menos do que o normal para o que ele vende", True,
              {}, 60, 1500, queixas_ha=(66, 66, 65, 65, 64, 64, 63, 63, 62, 62, 61, 61, 60, 60, 25, 16, 6), entregas=((90, 58, 4000),)),
     Situacao("TROCADO", "P-7206", "As queixas vinham do lote antigo e acabaram quando chegou o novo, que está vendendo", True,
@@ -211,7 +225,7 @@ if __name__ == "__main__":
     if sys.argv[1:]:
         print("Respostas simuladas por regra: este resultado não mede a IA.\n")
     for modelo in [ModeloSimulado()] if sys.argv[1:] else modelos_do_ambiente(do_agente=True):
-        for conjunto, situacoes in (("conhecidas", SITUACOES), ("reservadas", RESERVADAS), ("de investigação", INVESTIGACOES), ("difíceis", DIFICEIS)):
+        for conjunto, situacoes in (("conhecidas", SITUACOES), ("reservadas", RESERVADAS), ("de investigação", INVESTIGACOES), ("difíceis", DIFICEIS), ("corrigidas", CORRIGIDAS), ("de controle", CONTROLES)):
             final = provar([modelo], situacoes=situacoes)
             print(f"\n{modelo.nome}, situações {conjunto}")
             print(notas(final, situacoes).to_string(index=False))

@@ -12,7 +12,7 @@ import pandas as pd
 
 from agente.investigador import IAIndisponivel, Investigador
 from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, Registro, alerta_novo
-from agente.triagem import RECLAMACOES, decidir_por_regra, escolher_casos
+from agente.triagem import RECLAMACOES, alertas_recentes, decidir_por_regra, escolher_casos, vendas_em_queda
 from ferramentas import Consultas
 from leitor.alerta import alertas as calcular_alertas
 from modelos import Modelo
@@ -162,7 +162,9 @@ def trabalhar(
     lidas = {"reclamacoes_lidas": queixas is not None}
 
     livres = [s for s in itens.index if not _ja_resolvido(s, hoje, s in (em_alerta or ()), registro)]
-    sinais = escolher_casos(plano, base, compras, hoje, queixas, em_alerta or ())
+    recentes = set() if queixas is None else alertas_recentes(queixas, base, hoje) - em_alerta
+    em_queda = vendas_em_queda(base, hoje)
+    sinais = escolher_casos(plano, base, compras, hoje, em_alerta or (), recentes)
     casos = [s for s in sinais if s in set(livres)]
     diretas = {
         s: decisao for s in livres
@@ -176,6 +178,8 @@ def trabalhar(
             orcamento=p.orcamento,
             comprometido=registro.comprometido() + sum(reservado.values()),
             em_alerta=em_alerta,
+            alerta_recente=recentes,
+            venda_em_queda=em_queda,
             comprado_na_janela=registro.comprado_desde(hoje - pd.Timedelta(days=limites.janela_dias - 1)),
         )
 

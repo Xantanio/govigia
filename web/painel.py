@@ -7,6 +7,7 @@ from threading import Lock
 import pandas as pd
 
 from agente.registro import AGUARDANDO, EXECUTADA, SEM_DECISAO, Registro, alerta_novo
+from agente.triagem import DIAS_DE_MEMORIA, MUDANCA_RELEVANTE
 from leitor.alerta import alertas as calcular_alertas
 from motor.calendario import REFERENCIAS_2026
 from motor.dados import BaseEstoque, em_unidades
@@ -106,6 +107,8 @@ class Painel:
             "fora": fora,
             "parados": parados,
             "limite_automatico": Limites().compra_sozinho,
+            "dias_de_alerta_recente": DIAS_DE_MEMORIA,
+            "queda_relevante": round(100 * MUDANCA_RELEVANTE),
             "recomendacoes": [
                 {"tipo": tipo, "titulo": titulo, "explicacao": explicacao} for tipo, titulo, explicacao in PARADOS.values()
             ],

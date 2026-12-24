@@ -33,6 +33,11 @@ def alertas_recentes(queixas: pd.DataFrame, base: BaseEstoque, hoje: pd.Timestam
     return {sku for dia in dias for sku in alertas(queixas, base.vendas, dia)["sku"]}
 
 
+def vendas_em_queda(base: BaseEstoque, hoje: pd.Timestamp) -> set[str]:
+    mudancas = mudancas_de_venda(base, hoje)
+    return set(mudancas.index[mudancas <= -MUDANCA_RELEVANTE])
+
+
 def mudancas_de_venda(base: BaseEstoque, hoje: pd.Timestamp) -> pd.Series:
     """Quanto a venda por dia mudou nas últimas 4 semanas, contra as 4 anteriores. Dia sem estoque não conta."""
     vendas = base.demanda_observada[base.demanda_observada.index < hoje]
@@ -46,16 +51,15 @@ def escolher_casos(
     base: BaseEstoque,
     compras: pd.DataFrame,
     hoje: pd.Timestamp,
-    queixas: pd.DataFrame | None = None,
     em_alerta: Collection[str] = (),
+    recentes: Collection[str] = (),
 ) -> dict[str, list[str]]:
     """Os produtos para investigar e por quê, do mais urgente ao menos.
 
-    Fora do alerta, só interessa o que o plano quer comprar: sem compra, não há o que decidir.
+    ``recentes``: o que ``alertas_recentes`` devolve. Fora do alerta, só interessa o que o plano quer comprar: sem compra, não há o que decidir.
     """
     i = plano.itens
     compra = i["lotes"] > 0
-    recentes = alertas_recentes(queixas, base, hoje) if queixas is not None else set()
     atrasados = atraso(compras, prazos(compras, hoje), hoje)
     mudancas = mudancas_de_venda(base, hoje)
     sinais = pd.DataFrame(
