@@ -83,9 +83,12 @@ class ModeloHTTP:
                 with urllib.request.urlopen(pedido, timeout=self.tempo_limite) as resposta:
                     return json.load(resposta)
             except urllib.error.HTTPError as erro:
+                corpo_do_erro = erro.read()
                 motivo = f"erro {erro.code}"
                 # O Groq responde 400 quando o próprio modelo gera um JSON inválido.
-                json_invalido = erro.code == 400 and b"json_validate_failed" in erro.read()
+                json_invalido = erro.code == 400 and b"json_validate_failed" in corpo_do_erro
+                if erro.code == 400:
+                    motivo += self._explicacao(corpo_do_erro)
                 if erro.code not in TENTAR_DE_NOVO and not json_invalido:
                     raise ErroDoModelo(f"O provedor recusou a chamada ({motivo})") from None
                 espera = _segundos(erro.headers.get("retry-after"), espera)
@@ -96,6 +99,14 @@ class ModeloHTTP:
             if tentativa + 1 < self.tentativas:
                 self.esperar(min(espera, ESPERA_MAXIMA))
         raise ErroDoModelo(f"O modelo não respondeu após {self.tentativas} tentativas ({motivo})")
+
+    def _explicacao(self, corpo: bytes) -> str:
+        """O motivo dado pelo provedor, sem a chave. Sem ele, um pedido malfeito é difícil de corrigir."""
+        try:
+            mensagem = str(json.loads(corpo)["error"]["message"])
+        except (KeyError, TypeError, ValueError):
+            return ""
+        return f": {mensagem.replace(self.chave, '[CHAVE]')[:300]}"
 
 
 def _segundos(valor: str | None, padrao: float) -> float:

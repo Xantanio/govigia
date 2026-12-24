@@ -4,6 +4,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
+from agente.prompt import INSTRUCOES as INSTRUCOES_DO_AGENTE
+from leitor.leitura import INSTRUCOES as INSTRUCOES_DO_LEITOR
 from modelos import ErroDoModelo, LimiteAtingido, ModeloHTTP, modelos_do_ambiente
 
 
@@ -74,6 +76,21 @@ def test_chave_recusada_para_na_hora_e_nao_aparece_no_erro(provedor):
         modelo.responder_json("r", "t")
     assert len(recebidos) == 1
     assert "segredo" not in str(erro.value) + repr(modelo)
+
+
+def test_pedido_recusado_mostra_o_motivo_sem_a_chave(provedor):
+    corpo = json.dumps({"error": {"message": "'messages' must contain the word 'json' (segredo)"}})
+    modelo, recebidos, _ = provedor((400, corpo, {}))
+    with pytest.raises(ErroDoModelo, match="must contain the word 'json'") as erro:
+        modelo.responder_json("r", "t")
+    assert len(recebidos) == 1
+    assert "segredo" not in str(erro.value)
+
+
+@pytest.mark.parametrize("instrucoes", [INSTRUCOES_DO_AGENTE, INSTRUCOES_DO_LEITOR])
+def test_instrucoes_pedem_json(instrucoes):
+    """O modo JSON do provedor recusa a chamada quando as instruções não falam em JSON."""
+    assert "JSON" in instrucoes
 
 
 def test_desiste_depois_do_limite_de_tentativas(provedor):
