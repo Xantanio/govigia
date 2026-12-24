@@ -67,7 +67,7 @@ def tom(d: dict) -> str:
 def situacao(d: dict) -> dict:
     """Em que pé está a decisão. Não diz qual foi: isso é ``acao`` e ``tom``.
 
-    ``fase`` serve ao filtro, e ``classe`` escolhe a cor, sempre junto do texto.
+    ``fase`` é o nome interno, o ``texto`` é a etiqueta e o filtro, e ``classe`` escolhe a cor, sempre junto do texto.
     O nome de quem respondeu vai separado, porque pode ser comprido.
     """
     quem = d.get("respondido_por")
@@ -81,7 +81,7 @@ def situacao(d: dict) -> dict:
     elif pessoa:
         fase, classe, texto = "aprovada", "feita", "Aprovada"
     else:
-        fase, classe, texto = "automatica", "feita", "Não precisou de aprovação"
+        fase, classe, texto = "automatica", "feita", "Automática"
     return {"fase": fase, "classe": classe, "texto": texto, "pessoa": pessoa, "motivo": d.get("motivo_da_resposta", "")}
 
 
@@ -227,8 +227,6 @@ def caso(decisoes: list[dict]) -> dict:
         "acao": acao(d),
         "valor": d["valor"],
         "situacao": situacao(d),
-        # Suspender não pede aprovação, mas pausar a venda, no mesmo caso, pede. O filtro acha pelos dois.
-        "fases": sorted({situacao(x)["fase"] for x in decisoes}),
         "motivo": d.get("justificativa", "").removeprefix("[simulado] "),
         "sinais": [CONFLITOS.get(c, c) for c in d.get("conflitos", [])],
         "sugestao": _sugestao_do_plano(d.get("plano")),

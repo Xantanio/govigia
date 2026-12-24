@@ -13,6 +13,7 @@ from motor.dados import BaseEstoque, em_unidades
 from motor.liquidacao import ESPERAR, INVESTIGAR, LIQUIDAR, MANTER, OUTRA_SAIDA, recomendar
 from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
+from validador import Limites
 from web.decisoes import acao, casos, destino, numero, plural, reais, situacao, tom
 
 DIAS_URGENTE = 7
@@ -104,6 +105,7 @@ class Painel:
             "plano": plano,
             "fora": fora,
             "parados": parados,
+            "limite_automatico": Limites().compra_sozinho,
             "recomendacoes": [
                 {"tipo": tipo, "titulo": titulo, "explicacao": explicacao} for tipo, titulo, explicacao in PARADOS.values()
             ],
@@ -264,7 +266,6 @@ def historico_junto(investigados: list[dict], historico: list[dict]) -> list[dic
     for c in historico:
         for x in c["outras"]:
             x["situacao"] = {"fase": "", "classe": "adiada", "texto": "Precisaria de aprovação", "pessoa": "", "motivo": ""}
-        c["fases"] = [c["situacao"]["fase"]]
     return sorted([*investigados, *historico], key=lambda c: not c["exemplo"])
 
 

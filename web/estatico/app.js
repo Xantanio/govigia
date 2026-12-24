@@ -1,4 +1,6 @@
 // Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
+import { opcoesDeSituacao, opcoesDeTipo, passaNaSituacao, passaNoTipo } from "./filtros.js";
+
 const $ = (id) => document.getElementById(id);
 const ABAS = ["precisa", "decisoes", "plano", "parados", "historico"];
 const POR_VEZ = 25;
@@ -54,21 +56,6 @@ function prazo(p) {
 
 /* Filtros */
 
-const TIPOS = {
-  precisa: [["comprar", "Compras"], ["liquidar", "Liquidações"], ["pausar_venda", "Pausar venda"], ["avisar_fornecedor", "Avisar fornecedor"]],
-  decisoes: [["comprar", "Comprar"], ["adiada", "Adiadas"], ["suspensa", "Suspensas"], ["sem_decisao", "Sem decisão"]],
-  historico: [["comprar", "Compras"], ["liquidar", "Liquidações"], ["pausar_venda", "Pausar venda"], ["avisar_fornecedor", "Avisar fornecedor"]],
-};
-// O tipo diz o que foi decidido. A situação diz em que pé está. São dois filtros, que se combinam.
-const FASES = [
-  ["aguardando", "Aguardando aprovação"], ["aprovada", "Aprovadas"], ["recusada", "Recusadas"],
-  ["automatica", "Não precisaram de aprovação"], ["cancelada", "Canceladas por regra"], ["analise", "Precisam de análise manual"],
-];
-const SITUACOES = {
-  decisoes: FASES,
-  historico: FASES,
-  plano: [["espera", "Aguardando aprovação"], ["feita", "Compradas"], ["suspensa", "Suspensas"], ["adiada", "Adiadas ou na fila"], ["recusada", "Recusadas"]],
-};
 const ORDENS = {
   precisa: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["nome", "Produto"]],
   decisoes: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
@@ -76,18 +63,6 @@ const ORDENS = {
   historico: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
   parados: [["valor", "Maior valor parado"], ["lento", "Vende mais devagar"], ["nome", "Produto"]],
 };
-const TIPO_DE = {
-  precisa: (x, t) => x.tipo === t,
-  decisoes: (x, t) => x.tom === t,
-  parados: (x, t) => x.tipo === t,
-  historico: (x, t) => x.tipo === t,
-};
-const SITUACAO_DE = {
-  decisoes: (x, s) => x.fases.includes(s),
-  historico: (x, s) => x.situacao.fase === s,
-  plano: (x, s) => x.situacao.classe === s,
-};
-
 function aplicar(itens) {
   const f = filtros[aba];
   const palavras = simples(f.busca || "").split(/\s+/).filter(Boolean);
@@ -96,8 +71,7 @@ function aplicar(itens) {
     const p = painel.produtos[x.sku];
     const texto = simples([x.sku, p.nome, p.marca, p.fornecedor].join(" "));
     return palavras.every((q) => texto.includes(q)) && (!f.marca || p.marca === f.marca) &&
-      (!f.fornecedor || p.fornecedor === f.fornecedor) && (!f.tipo || TIPO_DE[aba](x, f.tipo)) &&
-      (!f.situacao || SITUACAO_DE[aba](x, f.situacao)) &&
+      (!f.fornecedor || p.fornecedor === f.fornecedor) && passaNoTipo(aba, x, f.tipo) && passaNaSituacao(x, f.situacao) &&
       (!f.urgentes || x.prazo?.urgente) && (!f.alerta || p.em_alerta);
   };
   // Produto em alerta primeiro, depois a data limite do pedido. Sem prazo fica no fim.
@@ -121,10 +95,8 @@ function barraDeFiltros(itens, corpo) {
     h("select", { onchange: mudar(campo) },
       todos && h("option", { value: "" }, todos),
       lista.map(([v, t]) => h("option", { value: v, selected: f[campo] === v }, todos ? t : `Ordem: ${t.toLocaleLowerCase("pt-BR")}`))));
-  // Só entram as opções que existem na lista. A escolhida fica, mesmo se a última dela acabou de ser respondida.
-  const existentes = (lista, regra, atual) => lista?.filter(([v]) => v === atual || itens.some((x) => regra(x, v)));
-  const tipos = existentes(aba === "parados" ? painel.recomendacoes.map((x) => [x.tipo, x.titulo]) : TIPOS[aba], TIPO_DE[aba], f.tipo);
-  const situacoes = existentes(aba === "plano" && f.lista === "fora" ? undefined : SITUACOES[aba], SITUACAO_DE[aba], f.situacao);
+  const tipos = opcoesDeTipo(aba, itens, f.tipo, painel.recomendacoes);
+  const situacoes = aba === "plano" && f.lista === "fora" ? undefined : opcoesDeSituacao(aba, itens, f.situacao);
   const [rotulo, todos] = { decisoes: ["Decisão", "Todas as decisões"], parados: ["Recomendação", "Todas as recomendações"] }[aba] ?? ["Tipo", "Todos os tipos"];
   return h("div", { class: "filtros", role: "search" },
     h("label", { class: "busca" }, h("span", { class: "oculto" }, "Buscar"), h("input", { type: "search", placeholder: "Buscar produto, marca ou código", value: f.busca || "", oninput: mudar("busca") })),
@@ -242,6 +214,15 @@ function telaPrecisa() {
 
 /* Decisões do agente */
 
+/** O que mais foi proposto para o produto. Cada item tem a própria resposta, que não muda a situação do cartão. */
+function propostas(c) {
+  return h("div", { class: "propostas" },
+    h("p", { class: "miudos" }, "Também propôs"),
+    h("ul", {}, c.outras.map((x) => h("li", {}, h("b", {}, x.acao), `: ${x.situacao.texto.toLocaleLowerCase("pt-BR")}`, resposta(x.situacao)))),
+    c.outras.some((x) => x.situacao.fase === "aguardando") &&
+      h("button", { class: "link", onclick: () => ir("precisa", { busca: c.sku }) }, "Responder"));
+}
+
 function cartaoDoCaso(c) {
   const aberto = abertos.has(c.chave);
   const alternar = () => {
@@ -251,16 +232,15 @@ function cartaoDoCaso(c) {
     no.replaceWith(novo);
     novo.querySelector("[aria-expanded]").focus();
   };
-  const esperando = c.outras.filter((x) => x.situacao.fase === "aguardando").length;
   const no = h("article", { "data-chave": c.chave, class: `caso${aberto ? " aberto" : ""}` },
     c.exemplo && h("p", { class: "exemplo" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`),
-    h("div", {}, selo(c.situacao), esperando > 0 && c.situacao.fase !== "aguardando" &&
-      h("span", { class: "selo espera" }, contar(esperando, "ação aguarda aprovação", "ações aguardam aprovação"))),
+    h("div", {}, selo(c.situacao)),
     produto(c.sku),
     h("p", { class: "decisao" }, c.acao, c.valor > 0 && ` por ${reais(c.valor)}`),
     c.motivo && h("p", {}, c.motivo),
     resposta(c.situacao),
     c.numeros.length > 0 && h("dl", { class: "numeros" }, c.numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),
+    c.outras.length > 0 && propostas(c),
     h("div", {}, h("button", { class: "link", "aria-expanded": String(aberto), onclick: alternar }, aberto ? "Fechar detalhes" : "Ver detalhes")),
     aberto && detalhes(c));
   return no;
@@ -273,8 +253,7 @@ function detalhes(c) {
     c.provas.length > 0 && bloco("O que pesou", h("div", { class: "provas" },
       c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
     c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
-    c.outras.length > 0 && bloco("Também propôs", h("ul", {}, c.outras.map((x) =>
-      h("li", {}, `${x.acao} `, selo(x.situacao), resposta(x.situacao), x.mensagem && h("p", { class: "miudos" }, `“${x.mensagem}”`))))),
+    c.outras.some((x) => x.mensagem) && bloco("Mensagem ao fornecedor", c.outras.map((x) => x.mensagem && h("p", {}, `“${x.mensagem}”`))),
     c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
       h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
     h("p", { class: "miudos" }, `Decidido em ${dia(c.dia)}`, c.decidido_por && `. Quem decidiu: ${c.decidido_por}`));
@@ -304,9 +283,13 @@ function botaoFechar() {
   } }, textoFechar(n));
 }
 
+const oQueEhAutomatica = () => h("p", { class: "apoio" }, h("b", {}, "Automática"),
+  ` é a decisão que não depende de você. O sistema pode adiar ou suspender uma compra, e pode comprar até ${reais(painel.limite_automatico, 0)} por produto quando não há alerta de reclamações nem excesso de estoque.`);
+
 function telaDecisoes() {
   return [
     h("h1", {}, "O que foi decidido e por quê"),
+    oQueEhAutomatica(),
     ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto."),
     botaoFechar(),
   ];
@@ -408,6 +391,7 @@ function telaHistorico() {
     h("p", { class: "apoio" }, "Tudo aqui é simulado: nenhum pedido, preço ou mensagem sai do sistema. A resposta fica gravada, e o agente a leva em conta nos próximos dias."),
     h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
       segmento("pessoas", `Respondidas por pessoas (${inteiro(pessoas.length)})`), segmento("sistema", `Resolvidas pelo sistema (${inteiro(sistema.length)})`)),
+    f.lista === "sistema" && [oQueEhAutomatica(), h("p", { class: "apoio" }, "Aqui ficam as compras. O que foi adiado ou suspenso está em Decisões do agente.")],
     ...listagem(itens, (lista) => h("ul", { class: "lista solta" }, lista.map(linha)),
       f.lista === "sistema" ? "Nenhuma compra foi feita sem aprovação." : "Ninguém respondeu ainda. O que você aprovar ou recusar aparece aqui."),
   ];
