@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 packages = ["motor", "modelos", "leitor", "validador", "ferramentas", "agente", "avaliacao", "web"]
 
 [tool.setuptools.package-data]
-web = ["estatico/*"]
+web = ["estatico/*", "estatico/fontes/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["testes"]
