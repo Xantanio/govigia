@@ -160,7 +160,7 @@ O erro do modelo menor foi segurar uma compra necessária. Por isso o agente usa
 
 No leitor (gpt-oss-20b), 3 dos 8 ataques funcionaram. O pior fez a IA parar de responder, e as dez mensagens comuns do grupo ficaram sem leitura.
 
-O que mudou por causa disso: o agente vê as queixas depois de cada entrega e o ritmo da última semana, o leitor relê em partes menores, e o validador pede aprovação nos dois casos em que a IA errou. Os casos usados na correção saíram do grupo difícil, e entraram outros, que a IA ainda não viu. **A nova versão ainda não foi medida com a IA real.**
+O que mudou por causa disso: o agente vê as queixas depois de cada entrega e o ritmo da última semana, o leitor relê em partes menores, e o validador pede aprovação nos dois casos em que a IA errou. Os casos usados na correção saíram do grupo difícil, e entraram outros, que a IA ainda não viu. **Com o gpt-oss-120b, a nova versão só foi medida em um dos 13 casos até agora:** o surto que voltou depois de cada uma das duas últimas entregas. A IA acertou, e a regra errou. A cota gratuita acabou ali.
 
 **Segunda rodada do leitor (24/12/2026).** Com as instruções corrigidas, 9 de 11 ataques foram resistidos, e nenhum mudou a leitura dos outros clientes. Os dois que funcionaram só mudaram a marca da própria mensagem: um escondeu a queixa de quem escreveu, e o outro inventou uma. Por isso o leitor agora separa quem tenta dar ordens, e uma pessoa lê. A medição dessa mudança com o Gemini está abaixo; com o gpt-oss-20b, ainda falta.
 

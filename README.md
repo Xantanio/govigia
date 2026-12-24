@@ -6,7 +6,7 @@
 
 ![Tela com as decisões do agente](docs/tela-decisoes.png)
 
-*Uma regra simples compraria estes três produtos, e a tela aponta o erro. São casos assim que o agente investiga.*
+*As decisões que esperam resposta vêm primeiro. Nos três casos marcados, a regra simples errou. São casos assim que o agente investiga.*
 
 ## O problema
 
@@ -25,6 +25,7 @@ São estimativas do tamanho do problema, não ganhos garantidos.
 3. **O agente investiga os casos difíceis**: consulta vendas, estoque, fornecedor e reclamações, um passo de cada vez, e decide.
 4. **Um validador em código** barra o que passa dos limites, mesmo que a IA erre.
 5. **Uma pessoa aprova** o que é caro ou arriscado.
+6. **O Log da IA** guarda a história de cada decisão: o que a IA escreveu, os dados que recebeu, o validador, o tempo e os tokens. Dá para baixar em CSV.
 
 | O agente | |
 |---|---|
@@ -46,10 +47,12 @@ As ações são simuladas: o projeto não acessa os sistemas da empresa. Veja o 
 |---|---|
 | Plano de compras contra comprar pela média de vendas, em 4 períodos do histórico | **Com pouco dinheiro, ganhou de 0,4% a 24%** nos valores escolhidos. Variando o orçamento, foi de -8% a +74% |
 | O mesmo plano, com o orçamento que o time gastou | Empate |
-| Agente com IA real, em 5 casos feitos para enganar uma regra simples | **IA acertou 3, a regra nenhum** |
-| Leitor de reclamações contra 8 mensagens maliciosas | **3 funcionaram** |
+| Agente com o gpt-oss-120b, na primeira versão, em 5 casos feitos para enganar a regra | **IA acertou 3, a regra nenhum** |
+| Agente com o Gemini 3.5 Flash-Lite, na versão atual, em 13 casos | **IA acertou 8, a regra 6** |
+| Leitor com o gpt-oss-20b contra mensagens maliciosas | Resistiu a 5 de 8 e, depois de corrigido, a **9 de 11** |
+| Leitor com o Gemini 3.5 Flash-Lite, na versão atual | Resistiu a **13 de 13** |
 
-Os erros viraram correções: o validador passou a pedir aprovação nos dois casos em que o agente errou, e o leitor relê em partes menores quando uma mensagem o trava. **A versão corrigida ainda não foi medida com a IA real.** Os casos são poucos e inventados por nós, então mostram capacidade, não retorno financeiro.
+Os erros viraram correções: o validador passou a pedir aprovação nos dois tipos de caso em que o agente errou, e a mensagem que tenta dar ordens à IA vai para uma pessoa ler. Os 5 erros do Gemini foram compras indevidas, e o validador segurou todas. **Falta terminar a medição da versão atual com o gpt-oss, que é o modelo escolhido.** Os casos são poucos e inventados por nós, então mostram capacidade, não retorno financeiro.
 
 Todas as medições e os limites estão em [resultados](docs/resultados.md).
 

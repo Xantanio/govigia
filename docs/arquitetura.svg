@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1190" viewBox="0 0 1240 1190" font-family="Inter, Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1252" viewBox="0 0 1240 1252" font-family="Inter, Segoe UI, Arial, sans-serif">
 <title>Arquitetura do GoVigIA</title>
 <defs><marker id="a" markerWidth="10" markerHeight="10" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#475569"/></marker></defs>
-<rect width="1240" height="1190" fill="#fff"/>
+<rect width="1240" height="1252" fill="#fff"/>
 <text x="40" y="50" font-size="28" font-weight="700" fill="#111827">GoVigIA: comprador de estoque que escuta o cliente</text>
 <rect x="40" y="72" width="18" height="18" rx="4" fill="#EEF1F5" stroke="#64748B" stroke-width="2"/>
 <text x="66" y="86" font-size="15" font-weight="400" fill="#374151">Dados</text>
@@ -21,66 +21,75 @@
 <text x="490" y="142" font-size="13" font-weight="700" fill="#64748B">BASE 2</text>
 <text x="490" y="167" font-size="19" font-weight="700" fill="#111827">Atendimento</text>
 <text x="490" y="192" font-size="15" font-weight="400" fill="#374151">Mensagens de clientes, ligadas ao produto</text>
-<rect x="40" y="250" width="390" height="117" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
+<rect x="40" y="250" width="390" height="139" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
 <text x="60" y="277" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
 <text x="60" y="302" font-size="19" font-weight="700" fill="#111827">Plano de compras</text>
 <text x="60" y="327" font-size="15" font-weight="400" fill="#374151">Prevê a demanda, com Black Friday e Natal,</text>
 <text x="60" y="349" font-size="15" font-weight="400" fill="#374151">e escolhe o que cabe no orçamento</text>
-<rect x="470" y="250" width="390" height="117" rx="12" fill="#FFF1D6" stroke="#B45309" stroke-width="2"/>
+<rect x="470" y="250" width="390" height="139" rx="12" fill="#FFF1D6" stroke="#B45309" stroke-width="2"/>
 <text x="490" y="277" font-size="13" font-weight="700" fill="#B45309">IA SIMPLES</text>
 <text x="490" y="302" font-size="19" font-weight="700" fill="#111827">Leitor de reclamações</text>
 <text x="490" y="327" font-size="15" font-weight="400" fill="#374151">Marca embalagem com falha e reação.</text>
-<text x="490" y="349" font-size="15" font-weight="400" fill="#374151">Uma regra conta e avisa quando há surto</text>
-<rect x="40" y="407" width="820" height="95" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
-<text x="60" y="434" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
-<text x="60" y="459" font-size="19" font-weight="700" fill="#111827">Triagem</text>
-<text x="60" y="484" font-size="15" font-weight="400" fill="#374151">Separa o que tem resposta pronta do que precisa de investigação</text>
-<rect x="40" y="542" width="390" height="139" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
-<text x="60" y="569" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
-<text x="60" y="594" font-size="19" font-weight="700" fill="#111827">Casos simples</text>
-<text x="60" y="619" font-size="15" font-weight="400" fill="#374151">Segue o plano, adia o lote grande demais</text>
-<text x="60" y="641" font-size="15" font-weight="400" fill="#374151">ou propõe liquidar o que está parado.</text>
-<text x="60" y="663" font-size="15" font-weight="400" fill="#374151">Não gasta IA</text>
-<rect x="470" y="542" width="390" height="139" rx="12" fill="#EADFFD" stroke="#6D28D9" stroke-width="4"/>
-<text x="490" y="569" font-size="13" font-weight="700" fill="#6D28D9">O ÚNICO AGENTE</text>
-<text x="490" y="594" font-size="19" font-weight="700" fill="#111827">Comprador investigador</text>
-<text x="490" y="619" font-size="15" font-weight="400" fill="#374151">Alerta, pedido atrasado ou venda que mudou.</text>
-<text x="490" y="641" font-size="15" font-weight="400" fill="#374151">Consulta os dados, um passo de cada vez,</text>
-<text x="490" y="663" font-size="15" font-weight="400" fill="#374151">e decide se compra ou segura</text>
-<rect x="40" y="721" width="820" height="95" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
-<text x="60" y="748" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
-<text x="60" y="773" font-size="19" font-weight="700" fill="#111827">Validador</text>
-<text x="60" y="798" font-size="15" font-weight="400" fill="#374151">Refaz as contas de toda decisão e barra o que passa dos limites, mesmo se a IA errar</text>
-<rect x="40" y="856" width="390" height="117" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
-<text x="60" y="883" font-size="13" font-weight="700" fill="#2563EB">SEM APROVAÇÃO</text>
-<text x="60" y="908" font-size="19" font-weight="700" fill="#111827">Vale na hora</text>
-<text x="60" y="933" font-size="15" font-weight="400" fill="#374151">Compra de até R$ 10 mil, sem risco</text>
-<text x="60" y="955" font-size="15" font-weight="400" fill="#374151">Adiar ou suspender uma compra</text>
-<rect x="470" y="856" width="390" height="139" rx="12" fill="#DDF5E6" stroke="#15803D" stroke-width="2"/>
-<text x="490" y="883" font-size="13" font-weight="700" fill="#15803D">COM APROVAÇÃO</text>
-<text x="490" y="908" font-size="19" font-weight="700" fill="#111827">Espera uma pessoa</text>
-<text x="490" y="933" font-size="15" font-weight="400" fill="#374151">Compra maior, com alerta recente ou venda</text>
-<text x="490" y="955" font-size="15" font-weight="400" fill="#374151">em queda. Liquidar, pausar a venda e</text>
-<text x="490" y="977" font-size="15" font-weight="400" fill="#374151">escrever ao fornecedor</text>
-<rect x="40" y="1035" width="820" height="95" rx="12" fill="#DDF5E6" stroke="#15803D" stroke-width="2"/>
-<text x="60" y="1062" font-size="13" font-weight="700" fill="#15803D">PESSOA</text>
-<text x="60" y="1087" font-size="19" font-weight="700" fill="#111827">Tela do comprador</text>
-<text x="60" y="1112" font-size="15" font-weight="400" fill="#374151">Mostra os motivos, recebe a aprovação ou a recusa e guarda o histórico</text>
+<text x="490" y="349" font-size="15" font-weight="400" fill="#374151">Separa quem tenta dar ordens à IA.</text>
+<text x="490" y="371" font-size="15" font-weight="400" fill="#374151">Uma regra conta e avisa quando há surto</text>
+<rect x="40" y="429" width="820" height="95" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
+<text x="60" y="456" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
+<text x="60" y="481" font-size="19" font-weight="700" fill="#111827">Triagem</text>
+<text x="60" y="506" font-size="15" font-weight="400" fill="#374151">Separa o que tem resposta pronta do que precisa de investigação</text>
+<rect x="40" y="564" width="390" height="139" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
+<text x="60" y="591" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
+<text x="60" y="616" font-size="19" font-weight="700" fill="#111827">Casos simples</text>
+<text x="60" y="641" font-size="15" font-weight="400" fill="#374151">Segue o plano, adia o lote grande demais</text>
+<text x="60" y="663" font-size="15" font-weight="400" fill="#374151">ou propõe liquidar o que está parado.</text>
+<text x="60" y="685" font-size="15" font-weight="400" fill="#374151">Não gasta IA</text>
+<rect x="470" y="564" width="390" height="139" rx="12" fill="#EADFFD" stroke="#6D28D9" stroke-width="4"/>
+<text x="490" y="591" font-size="13" font-weight="700" fill="#6D28D9">O ÚNICO AGENTE</text>
+<text x="490" y="616" font-size="19" font-weight="700" fill="#111827">Comprador investigador</text>
+<text x="490" y="641" font-size="15" font-weight="400" fill="#374151">Alerta, pedido atrasado ou venda que mudou.</text>
+<text x="490" y="663" font-size="15" font-weight="400" fill="#374151">Consulta os dados, um passo de cada vez,</text>
+<text x="490" y="685" font-size="15" font-weight="400" fill="#374151">e decide se compra ou segura</text>
+<rect x="40" y="743" width="820" height="95" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
+<text x="60" y="770" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
+<text x="60" y="795" font-size="19" font-weight="700" fill="#111827">Validador</text>
+<text x="60" y="820" font-size="15" font-weight="400" fill="#374151">Refaz as contas de toda decisão e barra o que passa dos limites, mesmo se a IA errar</text>
+<rect x="40" y="878" width="390" height="117" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
+<text x="60" y="905" font-size="13" font-weight="700" fill="#2563EB">SEM APROVAÇÃO</text>
+<text x="60" y="930" font-size="19" font-weight="700" fill="#111827">Vale na hora</text>
+<text x="60" y="955" font-size="15" font-weight="400" fill="#374151">Compra de até R$ 10 mil, sem risco</text>
+<text x="60" y="977" font-size="15" font-weight="400" fill="#374151">Adiar ou suspender uma compra</text>
+<rect x="470" y="878" width="390" height="161" rx="12" fill="#DDF5E6" stroke="#15803D" stroke-width="2"/>
+<text x="490" y="905" font-size="13" font-weight="700" fill="#15803D">COM APROVAÇÃO</text>
+<text x="490" y="930" font-size="19" font-weight="700" fill="#111827">Espera uma pessoa</text>
+<text x="490" y="955" font-size="15" font-weight="400" fill="#374151">Compra maior, com alerta recente ou venda</text>
+<text x="490" y="977" font-size="15" font-weight="400" fill="#374151">em queda, ou cliente que deu ordens à IA.</text>
+<text x="490" y="999" font-size="15" font-weight="400" fill="#374151">Liquidar, pausar a venda e escrever</text>
+<text x="490" y="1021" font-size="15" font-weight="400" fill="#374151">ao fornecedor</text>
+<rect x="40" y="1079" width="390" height="117" rx="12" fill="#DDF5E6" stroke="#15803D" stroke-width="2"/>
+<text x="60" y="1106" font-size="13" font-weight="700" fill="#15803D">PESSOA</text>
+<text x="60" y="1131" font-size="19" font-weight="700" fill="#111827">Tela do comprador</text>
+<text x="60" y="1156" font-size="15" font-weight="400" fill="#374151">Mostra os motivos e recebe a aprovação</text>
+<text x="60" y="1178" font-size="15" font-weight="400" fill="#374151">ou a recusa</text>
+<rect x="470" y="1079" width="390" height="117" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
+<text x="490" y="1106" font-size="13" font-weight="700" fill="#2563EB">REGISTRO</text>
+<text x="490" y="1131" font-size="19" font-weight="700" fill="#111827">Memória e Log da IA</text>
+<text x="490" y="1156" font-size="15" font-weight="400" fill="#374151">Guarda cada decisão e a resposta da pessoa.</text>
+<text x="490" y="1178" font-size="15" font-weight="400" fill="#374151">O log mostra como a IA chegou a ela</text>
 <path d="M235 210 L235 246" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M665 210 L665 246" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M235 367 L235 403" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M665 367 L665 403" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M235 502 L235 538" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M665 502 L665 538" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M235 681 L235 717" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M665 681 L665 717" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M235 816 L235 852" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M665 816 L665 852" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M235 973 L235 1031" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M665 995 L665 1031" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
-<path d="M860 1082 L885 1082 L885 612 L866 612" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 6"/>
-<text x="900" y="850" font-size="14" font-weight="400" fill="#475569">As decisões ficam na memória</text>
-<text x="900" y="870" font-size="14" font-weight="400" fill="#475569">e voltam para o agente</text>
+<path d="M235 389 L235 425" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M665 389 L665 425" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M235 524 L235 560" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M665 524 L665 560" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M235 703 L235 739" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M665 703 L665 739" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M235 838 L235 874" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M665 838 L665 874" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M235 995 L235 1075" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M620 1039 L620 1059 L390 1059 L390 1075" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M430 1137 L466 1137" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<path d="M860 1137 L885 1137 L885 634 L866 634" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 6"/>
+<text x="900" y="850" font-size="14" font-weight="400" fill="#475569">As decisões voltam para o agente.</text>
+<text x="900" y="870" font-size="14" font-weight="400" fill="#475569">O log não: é só para conferência</text>
 <rect x="905" y="115" width="300" height="470" rx="14" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="7 6"/>
 <text x="925" y="146" font-size="17" font-weight="700" fill="#111827">Como testamos cada parte</text>
 <rect x="925" y="166" width="260" height="117" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
@@ -98,5 +107,5 @@
 <text x="945" y="492" font-size="19" font-weight="700" fill="#111827">Situações inventadas</text>
 <text x="945" y="517" font-size="15" font-weight="400" fill="#374151">Casos de resposta conhecida,</text>
 <text x="945" y="539" font-size="15" font-weight="400" fill="#374151">comparados a uma regra</text>
-<text x="40" y="1168" font-size="14" font-weight="400" fill="#64748B">As ações são simuladas: o projeto não acessa os sistemas da empresa.</text>
+<text x="40" y="1230" font-size="14" font-weight="400" fill="#64748B">As ações são simuladas: o projeto não acessa os sistemas da empresa.</text>
 </svg>

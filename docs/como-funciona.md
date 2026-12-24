@@ -1,6 +1,6 @@
 # Como funciona por dentro
 
-O resumo está no [README](../README.md). As medições estão em [resultados.md](resultados.md).
+O resumo está no [README](../README.md), e o desenho das partes, no [diagrama](arquitetura.svg). As medições estão em [resultados.md](resultados.md).
 
 ## As duas bases de dados
 
@@ -91,7 +91,7 @@ Nas cinco datas que conferimos, entre junho e setembro de 2026, isso deu de 5 a 
 
 A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos por execução são escolhas nossas, fáceis de mudar.
 
-**Memória.** Cada decisão vai para `decisoes.jsonl` com motivo, evidências, passos e quem aprovou. O agente vê as decisões anteriores do produto. Rodar duas vezes no mesmo dia não repete compras.
+**Memória.** Cada decisão vai para `decisoes.jsonl` com motivo, evidências, passos e quem respondeu. O agente vê as decisões anteriores do produto. Rodar duas vezes no mesmo dia não repete compras.
 
 ### Log da IA
 
@@ -107,10 +107,10 @@ Cada investigação guarda o modelo, a hora, a duração e os tokens de cada cha
 | Nível | Ações |
 |---|---|
 | **Faz sozinho** | Investigar, segurar compra sob suspeita, comprar até R$ 10 mil dentro do orçamento |
-| **Pede aprovação** | Comprar acima de R$ 10 mil, para mais de 180 dias de venda, depois de um alerta recente ou com a venda em queda, liquidar, pausar venda, enviar mensagem ao fornecedor |
+| **Pede aprovação** | Comprar acima de R$ 10 mil, para mais de 180 dias de venda, depois de um alerta recente, com a venda em queda ou com mensagem de cliente que tenta dar ordens à IA, liquidar, pausar venda, enviar mensagem ao fornecedor |
 | **Nunca faz** | Passar do orçamento, ignorar o lote mínimo, dar mais de 40% de desconto, comprar produto em alerta sem uma pessoa |
 
-Com esse limite, ele resolveria sozinho 100 das 169 compras do plano atual, que somam 19% do valor. As pessoas cuidam das que concentram o dinheiro. O limite pode subir conforme ele acerta.
+Olhando só o valor, 100 das 169 compras do plano ficam abaixo desse limite e somam 19% do dinheiro. As travas de risco ainda mandam parte delas para aprovação. As pessoas cuidam das que concentram o dinheiro. O limite pode subir conforme ele acerta.
 
 ## Organização do código
 
