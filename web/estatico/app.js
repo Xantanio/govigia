@@ -44,6 +44,21 @@ const selo = (s) => h("span", { class: `selo ${s.classe}` }, s.texto);
 const resposta = (s) => (s.pessoa || s.motivo) && h("p", { class: "miudos" }, [s.pessoa && `Respondida por ${s.pessoa}.`, s.motivo && `Motivo: ${s.motivo}`].filter(Boolean).join(" "));
 const sinais = (lista) => lista.map((s) => h("span", { class: "sinal" }, s));
 
+/* Um ícone com cor para cada tipo de decisão. O texto ao lado diz a mesma coisa, então o leitor de tela pula o ícone. */
+const FIGURAS = {
+  comprar: "M4 5h2l2 9h9l2-6.500H6.700M9.500 18.500h.01M16 18.500h.01", adiada: "M12 7.500V12l3 2M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",
+  suspensa: "M9 7v10M15 7v10", pausar_venda: "M9 7v10M15 7v10", liquidar: "M5 5h6l8 8-6 6-8-8zM8.500 8.500h.01",
+  avisar_fornecedor: "M4 6.500h16v11H4zM4.500 7l7.500 6 7.500-6", sem_decisao: "M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 17h.01",
+  alerta: "M12 5 4 19h16zM12 10.500v3.500M12 16.500h.01", orcamento: "M4 7.500h16v10H4zM4 11h16", parado: "M12 4l7 4v8l-7 4-7-4V8zM5 8l7 4 7-4M12 12v8", feito: "M5.500 12.500 10 17l8.500-9.500",
+};
+function figura(nome) {
+  const criar = (n, atributos) => { const no = document.createElementNS("http://www.w3.org/2000/svg", n); for (const [k, v] of Object.entries(atributos)) no.setAttribute(k, v); return no; };
+  const desenho = criar("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+  desenho.append(criar("path", { d: FIGURAS[nome] ?? FIGURAS.sem_decisao }));
+  return h("span", { class: `figura f-${nome}` }, desenho);
+}
+const comFigura = (nome, ...texto) => h("p", { class: "acao" }, figura(nome), h("span", {}, texto));
+
 function produto(sku, titulo = "h3") {
   const p = painel.produtos[sku];
   return h("div", { class: "quem" },
@@ -199,13 +214,13 @@ function paraConferir() {
 function telaPrecisa() {
   const r = painel.resumo;
   // Com zero, o número aparece, mas não há lista para abrir.
-  const atalho = (valor, texto, ao, perigo) =>
-    h(ao ? "button" : "div", { class: perigo ? "perigo" : null, onclick: ao || null, type: ao ? "button" : null }, h("b", {}, valor), h("span", {}, texto));
+  const atalho = (icone, valor, texto, ao, perigo) =>
+    h(ao ? "button" : "div", { class: perigo ? "perigo" : null, onclick: ao || null, type: ao ? "button" : null }, figura(icone), h("b", {}, valor), h("span", {}, texto));
   const doCaso = (x) => painel.casos.find((c) => c.chave === x.caso);
   const pedido = (x) => h("li", { class: "pedido", "data-id": x.id },
     produto(x.sku),
     h("div", {},
-      h("p", { class: "acao" }, x.acao),
+      comFigura(x.tipo, x.acao),
       doCaso(x)?.houve && h("p", { class: "por" }, doCaso(x).houve),
       x.tipo === "comprar" && doCaso(x)?.gabarito?.acertou === false && conferencia(doCaso(x)),
       x.motivos.map((m) => h("p", { class: "por" }, m)),
@@ -226,11 +241,11 @@ function telaPrecisa() {
     h("h1", {}, !r.aguardando ? "Tudo respondido por hoje" : primeiro ? `${contar(primeiro, "decisão", "decisões")} para responder primeiro` : "Nada urgente agora"),
     r.aguardando > 0 && h("p", { class: "apoio" }, `No total, ${contar(r.aguardando, "decisão espera", "decisões esperam")} sua aprovação, com ${reais(r.valor_aguardando, 0)} em compras.`),
     h("div", { class: "resumo" },
-      r.em_alerta == null ? atalho("?", "em alerta: reclamações não lidas")
-        : atalho(contar(r.em_alerta, "produto", "produtos"), "em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta > 0),
-      atalho(contar(r.fora_do_orcamento, "produto", "produtos"), "com compra cortada pelo orçamento", r.fora_do_orcamento && (() => ir("plano", { lista: "fora" }))),
-      atalho(reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados"))),
-      respondidas > 0 && atalho(contar(respondidas, "decisão", "decisões"), respondidas === 1 ? "já respondida, no histórico" : "já respondidas, no histórico", () => ir("historico"))),
+      r.em_alerta == null ? atalho("alerta", "?", "em alerta: reclamações não lidas")
+        : atalho("alerta", contar(r.em_alerta, "produto", "produtos"), "em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta > 0),
+      atalho("orcamento", contar(r.fora_do_orcamento, "produto", "produtos"), "com compra cortada pelo orçamento", r.fora_do_orcamento && (() => ir("plano", { lista: "fora" }))),
+      atalho("parado", reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados"))),
+      respondidas > 0 && atalho("feito", contar(respondidas, "decisão", "decisões"), respondidas === 1 ? "já respondida, no histórico" : "já respondidas, no histórico", () => ir("historico"))),
     r.sem_decisao > 0 && h("p", {}, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
       `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente`)),
     ...listagem(painel.pendentes, (itens) => lista(itens, true), "Nada espera aprovação.", (itens) => agruparPedidos(itens, lista)),
@@ -369,12 +384,13 @@ function linhaDoCaso(c) {
     h("summary", {},
       h("div", {}, h("h3", {}, painel.produtos[c.sku].nome), h("p", { class: "resumido" }, c.houve || c.motivo),
         c.exemplo && h("p", { class: "miudos" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`)),
-      h("div", {}, h("p", { class: "acao" }, c.acao), c.valor > 0 && h("p", { class: "miudos" }, reais(c.valor))),
+      h("div", {}, comFigura(c.tom, c.acao), c.valor > 0 && h("p", { class: "miudos" }, reais(c.valor))),
       h("div", {}, selo(c.situacao),
         esperando > 0 && h("p", { class: "miudos" }, contar(esperando, "outra proposta espera", "outras propostas esperam"), " resposta"),
         c.gabarito?.acertou === false && h("p", { class: "miudos errou" }, `${quemDecidiu(c)} errou este caso`))));
   const encher = () => no.children.length === 1 && no.append(detalhes(c));
   if (no.open) encher();
+  no.querySelector("summary").addEventListener("click", encher);  // antes de abrir, para deslizar já com o conteúdo
   no.addEventListener("toggle", () => {
     no.open ? abertos.add(c.chave) : abertos.delete(c.chave);
     encher();
@@ -551,7 +567,7 @@ function telaHistorico() {
   const linha = (x) => h("li", { class: "pedido respondida" },
     produto(x.sku),
     h("div", {},
-      h("p", { class: "acao" }, x.acao),
+      comFigura(x.tipo, x.acao),
       x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
       h("p", { class: "por" }, x.destino),
       x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu")),
@@ -594,12 +610,13 @@ function linhaDoLog(x) {
   const no = h("details", { class: "investigacao", open: logAbertos.has(x.chave) },
     h("summary", {},
       produto(x.sku),
-      h("div", {}, h("p", { class: "acao" }, x.acao, x.valor > 0 && ` por ${reais(x.valor)}`), x.mais.length > 0 && h("p", { class: "miudos" }, `Também: ${x.mais.join(", ").toLocaleLowerCase("pt-BR")}`)),
+      h("div", {}, comFigura(x.tom, x.acao, x.valor > 0 && ` por ${reais(x.valor)}`), x.mais.length > 0 && h("p", { class: "miudos" }, `Também: ${x.mais.join(", ").toLocaleLowerCase("pt-BR")}`)),
       h("div", {}, selo(x.situacao), tropecos && h("p", { class: "miudos" }, tropecos)),
       h("div", {}, h("p", { class: "modelo" }, x.modelo), h("p", { class: "miudos" }, x.inicio ? `Rodou em ${quandoFoi(x.inicio)}` : `Decisão do dia ${dia(x.dia)}`),
         gasto(x) ? h("p", { class: "miudos" }, gasto(x)) : !x.simulada && h("p", { class: "miudos" }, "Tempo e tokens não medidos"))));
   const encher = () => no.children.length === 1 && no.append(h("ol", { class: "etapas" }, x.etapas.map((e) => etapaDoLog(e, x.simulada))));
   if (no.open) encher();
+  no.querySelector("summary").addEventListener("click", encher);
   no.addEventListener("toggle", () => { no.open ? logAbertos.add(x.chave) : logAbertos.delete(x.chave); encher(); });
   return no;
 }
@@ -641,6 +658,16 @@ function perguntar(x, aprovar) {
   ($("pessoa").value ? (aprovar ? $("confirmar") : $("motivo")) : $("pessoa")).focus();
 }
 
+const semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
+
+/** A decisão respondida sai da lista encolhendo, para a pessoa ver o que mudou. */
+async function sair(no) {
+  if (!no || semMovimento.matches) return;
+  no.style.overflow = "hidden";
+  const alto = `${no.offsetHeight}px`;
+  await no.animate([{ height: alto, opacity: 1 }, { opacity: 0, offset: 0.5 }, { height: 0, paddingTop: 0, paddingBottom: 0, opacity: 0 }], { duration: 260, easing: "cubic-bezier(.2, 0, 0, 1)" }).finished.catch(() => {});
+}
+
 function aviso(texto, ...resto) {
   $("recado").replaceChildren(texto, ...resto);
   clearTimeout(aviso.relogio);
@@ -668,6 +695,7 @@ $("formulario").addEventListener("submit", async (e) => {
   try {
     receber(await enviar(`/api/decisoes/${pergunta.x.id}/resposta`, { aprovar: pergunta.aprovar, pessoa, motivo, estado: copia }));
     $("dialogo").close();
+    await sair(document.querySelector(`.pedido[data-id="${pergunta.x.id}"]`));
     desenhar();
     $("tela").focus({ preventScroll: true });
     recado(`${pergunta.aprovar ? "Aprovado" : "Recusado"}: ${painel.produtos[pergunta.x.sku]?.nome ?? pergunta.x.sku}`);
@@ -707,7 +735,10 @@ function desenhar() {
 function trocarDeAba() {
   const pedida = location.hash.slice(1);
   aba = ABAS.includes(pedida) ? pedida : "precisa";
-  if (painel) { desenhar(); scrollTo(0, 0); }
+  if (!painel) return;
+  desenhar();
+  scrollTo(0, 0);
+  if (!semMovimento.matches) $("tela").animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
 }
 
 /* Barra lateral: recolhe no computador e vira menu no celular */
