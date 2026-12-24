@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from avaliacao.alertas import DIVISAO, dias_em_alerta, marcar, queixas_ao_acaso, surtos_inventados
+from avaliacao.alertas import DIVISAO, dias_em_alerta, marcar, produto_com_defeito, queixas_ao_acaso, surtos_inventados
 from leitor.conversas import carregar_conversas
 
 
@@ -27,13 +27,13 @@ def queixas(base_real, pasta_real):
 def test_na_segunda_metade_so_o_defeito_claro_alerta(base_real, queixas):
     dias = pd.date_range(DIVISAO, "2026-09-30")
     alerta = dias_em_alerta(queixas, base_real.vendas, dias)
-    assert set(alerta.index.get_level_values("sku")) == {"APC-1067"}
+    assert set(alerta.index.get_level_values("sku")) == {produto_com_defeito(queixas)}
 
 
 @pytest.mark.dados_reais
 def test_surto_forte_e_achado_e_acaso_quase_nao_alarma(base_real, queixas):
     dias = pd.date_range(DIVISAO, periods=28)
-    fundo = queixas[queixas["sku"] != "APC-1067"]
+    fundo = queixas[queixas["sku"] != produto_com_defeito(queixas)]
     skus = base_real.vendas[DIVISAO:].sum().nlargest(5).index
     assert surtos_inventados(fundo, base_real.vendas, dias, skus, 0.5)["demora"].notna().all()
     assert queixas_ao_acaso(base_real.vendas, dias, 1.5e-4, 5) <= 1

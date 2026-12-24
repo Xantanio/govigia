@@ -26,7 +26,7 @@ São tamanhos do problema, não ganhos garantidos.
 
 ### Um exemplo
 
-O condicionador APC-1067 tem estoque para cerca de 7 meses, então o cálculo não vê problema. Mas 85 conversas relatam embalagem com falha: vazamento, tampa quebrada, frasco trincado ou conteúdo pela metade. O agente liga os dois fatos, segura novas compras, sugere pausar a venda das 1.584 unidades e prepara a mensagem ao fornecedor.
+Exemplo inventado: o sabonete X tem estoque para 5 meses, então o cálculo não vê problema. Mas 40 conversas relatam embalagem com falha. O agente liga os dois fatos, segura novas compras, sugere pausar a venda das 900 unidades e prepara a mensagem ao fornecedor.
 
 ## Previsão de demanda, Black Friday e Natal
 
@@ -127,11 +127,11 @@ Produto em alerta de reclamações nunca entra em liquidação: vai para investi
 3. Cada leitura fica guardada, sem o texto do cliente, para não pagar duas vezes.
 4. Uma regra decide se há surto. Ela conta pedidos diferentes em 14 dias e compara com o que seria normal para o volume que o produto vende.
 
-A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedidos em vez de conversas e considerando o volume, foram 2 em três meses: `APC-1067`, com alerta quase contínuo desde o começo de julho, e `BBS-1193`, por 9 dias. Medido já com a leitura da IA.
+A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedidos em vez de conversas e considerando o volume, foram 2 em três meses: um com alerta quase contínuo e outro por poucos dias. Medido já com a leitura da IA.
 
 **Teste em períodos separados.** A regra foi criada olhando os três meses inteiros. Por isso conferimos cada metade sozinha, até 15/08 e de 16/08 a 30/09, com queixas marcadas por busca de palavras, sem IA:
 
-- Mudar a janela (7, 14 ou 21 dias) ou o rigor da regra quase não muda quem entra em alerta. Na segunda metade, só o `APC-1067` entrou. Não surgiu nenhum defeito novo nesse período, então isso mostra poucos alarmes falsos, e não que a regra acha surtos novos.
+- Mudar a janela (7, 14 ou 21 dias) ou o rigor da regra quase não muda quem entra em alerta. Na segunda metade, só entrou o produto do alerta contínuo. Não surgiu nenhum defeito novo nesse período, então isso mostra poucos alarmes falsos, e não que a regra acha surtos novos.
 - Para isso, inventamos surtos. Com uma queixa a cada dois dias, a regra achou todos em até 4 semanas, metade deles em 8 dias ou menos. Com uma a cada quatro dias, achou 11 de 15 entre os mais vendidos e 15 de 15 entre os intermediários. Surto fraco, de uma a cada dez dias, quase sempre escapa nos mais vendidos: achou 2 de 15.
 - Sem defeito nenhum, a simulação deu 0,35 alarme falso em 46 dias.
 
@@ -224,7 +224,7 @@ São poucos casos, inventados por nós, e a nota só confere se o agente comprou
 | **Estoque** (principal) | Vendas, estoque diário, compras e produtos. Sustenta a previsão e o plano |
 | **Atendimento** (apoio) | Conversas de clientes. Mostra defeitos que os números de estoque não mostram |
 
-As duas se ligam pelo código do produto: a conversa aponta para um pedido, e o pedido aponta para o produto. Os 196 produtos GoBeauté que aparecem no atendimento existem na base de estoque. Produtos Gocase não estão na base de estoque e ficam fora.
+As duas se ligam pelo código do produto: a conversa aponta para um pedido, e o pedido aponta para o produto. Todos os produtos de beleza que aparecem no atendimento existem na base de estoque. Os outros não estão nela e ficam fora.
 
 ## O que é regra, o que é IA e o que é agente
 

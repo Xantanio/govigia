@@ -11,28 +11,42 @@ import pandas as pd
 from agente.registro import Registro
 from agente.rotina import trabalhar
 from avaliacao.agente import ModeloSimulado
+from leitor.alerta import alertas
 from web.decisoes import casos
 
 AVISO = (
     "Demonstração sem IA: as respostas do agente são simuladas por regra, e as queixas foram contadas por busca de palavras."
 )
-VOLTAR, ADIAR, SUSPENDER = "BBS-1193", "BBS-1317", "BBS-1193"  # o mesmo produto, suspenso em julho e liberado em setembro
-DIA_DO_ALERTA = pd.Timestamp("2026-07-20")  # em 30/09 o alerta deste produto já tinha acabado
+DIAS_DE_BUSCA = 90
 
 
-def preparar(base, compras, queixas, hoje, fim, arquivo: Path, suspender=SUSPENDER, dia_do_alerta=DIA_DO_ALERTA, **opcoes) -> list[dict]:
-    """Roda o dia, se ele ainda não foi rodado, e devolve o caso suspenso de outra data."""
+def alerta_encerrado(base, queixas, hoje) -> tuple[str, pd.Timestamp] | None:
+    """Um produto que já esteve em alerta e hoje não está, com o primeiro dia do alerta."""
+    ainda = set(alertas(queixas, base.vendas, hoje)["sku"])
+    for dia in pd.date_range(end=hoje, periods=DIAS_DE_BUSCA + 1)[:-1]:
+        for sku in alertas(queixas, base.vendas, dia)["sku"]:
+            if sku not in ainda:
+                return sku, dia
+    return None
+
+
+def preparar(base, compras, queixas, hoje, fim, arquivo: Path, **opcoes) -> tuple[list[dict], dict[str, str]]:
+    """Roda o dia, se ele ainda não foi rodado. Devolve o caso suspenso de outra data e os títulos dos exemplos."""
     tudo = dict(maximo_de_casos=len(base.skus), **opcoes)
     if not arquivo.exists():
         trabalhar(base, compras, hoje, fim, [ModeloSimulado()], Registro(arquivo), queixas, **tudo)
-    ate = dia_do_alerta + pd.Timedelta(days=90)
-    antes = trabalhar(base, compras, dia_do_alerta, ate, [ModeloSimulado()], Registro(), queixas, **tudo).decisoes
-    return casos([d for d in antes if d["sku"] == suspender])
-
-
-def exemplos(hoje) -> dict[str, str]:
-    return {
-        f"{hoje:%Y-%m-%d}-{VOLTAR}": "Voltar a comprar, porque as reclamações pararam",
-        f"{hoje:%Y-%m-%d}-{ADIAR}": "Adiar por excesso",
-        f"{DIA_DO_ALERTA:%Y-%m-%d}-{SUSPENDER}": "Suspender por reclamações",
-    }
+    de_hoje = casos(Registro(arquivo).itens())
+    exemplos = {}
+    if adiado := next((c for c in de_hoje if c["tom"] == "adiada"), None):
+        exemplos[adiado["chave"]] = "Adiar por excesso"
+    if not (encerrado := alerta_encerrado(base, queixas, hoje)):
+        return [], exemplos
+    sku, dia = encerrado
+    if voltou := next((c for c in de_hoje if c["sku"] == sku and c["tom"] == "comprar"), None):
+        exemplos[voltou["chave"]] = "Voltar a comprar, porque o alerta acabou"
+    antes = trabalhar(
+        base, compras, dia, dia + pd.Timedelta(days=90), [ModeloSimulado()], Registro(), queixas, **tudo
+    ).decisoes
+    historico = casos([d for d in antes if d["sku"] == sku])
+    exemplos |= {c["chave"]: "Suspender por reclamações" for c in historico if c["tom"] == "suspensa"}
+    return historico, exemplos
