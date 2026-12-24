@@ -4,8 +4,12 @@ O modelo escolhe o próximo passo. O código garante o mínimo: ninguém decide 
 investigar, toda decisão cita o que a sustenta e nada passa sem o validador.
 """
 
+import json
+import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 
 from agente.prompt import INSTRUCOES, montar_conteudo
 from agente.triagem import PEDIDO_ATRASADO, RECLAMACOES, RECLAMACOES_RECENTES, VENDA_MUDOU
@@ -14,6 +18,7 @@ from modelos import ErroDoModelo, LimiteAtingido, Modelo
 from validador import Acao, AcaoInvalida, Nivel, Veredito, conferir_conjunto
 
 MAXIMO_DE_RESPOSTAS = 8
+TAMANHO_DO_PEDIDO = 300
 # O que cada sinal obriga a consultar e citar. Sem isto, o agente pode decidir sem olhar o motivo do caso.
 OBRIGATORIAS = {
     RECLAMACOES: ("reclamacoes",), RECLAMACOES_RECENTES: ("reclamacoes",), VENDA_MUDOU: ("vendas", "estoque"),
@@ -25,7 +30,11 @@ CAMPOS = {
 
 
 class IAIndisponivel(RuntimeError):
-    """Nenhum modelo respondeu. O caso continua na fila."""
+    """Nenhum modelo respondeu. O caso continua na fila, e o que já foi feito fica para o log."""
+
+    def __init__(self, mensagem: str, passos: Sequence[dict] = (), execucao: Mapping | None = None):
+        super().__init__(mensagem)
+        self.passos, self.execucao = list(passos), dict(execucao or {})
 
 
 class DecisaoInvalida(ValueError):
@@ -39,6 +48,7 @@ class Investigacao:
     evidencias: tuple[str, ...] = ()
     passos: list[dict] = field(default_factory=list)
     modelo: str = ""
+    execucao: dict = field(default_factory=dict)  # para o log. O modelo não vê: vai fora dos passos
 
     @property
     def decidiu(self) -> bool:
@@ -50,35 +60,67 @@ class Investigador:
         self._modelos = list(modelos)
         self._maximo = maximo
 
-    def _perguntar(self, conteudo: str) -> tuple[dict, str]:
+    def _perguntar(self, conteudo: str, passos: list[dict], execucao: dict) -> tuple[dict, str]:
         """Usa o primeiro modelo que responder. Quem ficou sem cota não é chamado de novo."""
         for modelo in list(self._modelos):
             try:
-                return modelo.responder_json(INSTRUCOES, conteudo), modelo.nome
+                with _medir(modelo, len(passos) + 1, execucao):
+                    return modelo.responder_json(INSTRUCOES, conteudo), modelo.nome
             except LimiteAtingido:
                 self._modelos.remove(modelo)
             except ErroDoModelo:
                 continue
-        raise IAIndisponivel("Nenhum modelo de IA respondeu")
+        raise IAIndisponivel("Nenhum modelo de IA respondeu", passos, execucao)
 
     def investigar(
         self, caso: Mapping, ferramentas: Mapping[str, Ferramenta], validar: Callable[[Acao], Veredito]
     ) -> Investigacao:
         passos: list[dict] = []
+        execucao: dict = {"chamadas": []}
         nome = ""
         for feitos in range(self._maximo):
-            resposta, nome = self._perguntar(montar_conteudo(caso, ferramentas, passos, self._maximo - feitos))
+            resposta, nome = self._perguntar(montar_conteudo(caso, ferramentas, passos, self._maximo - feitos), passos, execucao)
             passo: dict = {"passo": len(passos) + 1, "pensamento": str(resposta.get("pensamento", ""))[:500]}
             passos.append(passo)
             try:
                 if resposta.get("decisao") is not None:
                     passo["decisao"] = resposta["decisao"]
                     acoes, justificativa, evidencias = _conferir(resposta["decisao"], caso, passos, validar)
-                    return Investigacao(acoes, justificativa, evidencias, passos, nome)
+                    return Investigacao(acoes, justificativa, evidencias, passos, nome, execucao)
                 _consultar(resposta, ferramentas, passos)
             except (DecisaoInvalida, AcaoInvalida, ErroDeFerramenta) as erro:
                 passo["erro"] = str(erro)
-        return Investigacao(passos=passos, modelo=nome)
+                if "decisao" not in passo:
+                    pedido = {c: resposta.get(c) for c in ("consulta", "argumentos")}
+                    execucao["chamadas"][-1]["pedido"] = json.dumps(pedido, ensure_ascii=False)[:TAMANHO_DO_PEDIDO]
+        return Investigacao(passos=passos, modelo=nome, execucao=execucao)
+
+
+@contextmanager
+def _medir(modelo: Modelo, passo: int, execucao: dict):
+    """Anota uma chamada: o modelo, o tempo, os tokens e a falha, se houver.
+
+    Só quem conta o uso é medido. A simulação não gasta nada, e o relógio faria cada servidor
+    do link público começar com um registro diferente.
+    """
+    chamada: dict = {"passo": passo, "modelo": modelo.nome}
+    execucao["chamadas"].append(chamada)
+    uso = getattr(modelo, "uso", None)
+    if uso:
+        execucao.setdefault("inicio", f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}")
+        antes, relogio = replace(uso), time.monotonic()
+    try:
+        yield
+    except ErroDoModelo as erro:
+        chamada["falha"] = str(erro)
+        raise
+    finally:
+        if uso:
+            chamada |= {
+                "segundos": round(time.monotonic() - relogio, 1),
+                "tokens_entrada": uso.tokens_entrada - antes.tokens_entrada,
+                "tokens_saida": uso.tokens_saida - antes.tokens_saida,
+            }
 
 
 def _consultar(resposta: dict, ferramentas: Mapping[str, Ferramenta], passos: list[dict]) -> None:
