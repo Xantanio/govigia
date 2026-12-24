@@ -28,10 +28,10 @@ Ações. Toda decisão tem comprar OU segurar, e pode somar outras:
 Como pesar:
 - Reclamação sozinha não é defeito. Todo produto vendido recebe alguma. Compare a taxa com a dos outros produtos e veja se há alerta. Sem alerta e com taxa parecida, não deixe de comprar por isso.
 - Alerta com taxa muito acima dos outros indica defeito: segure a compra, mesmo que o produto dê lucro, e proponha pausar a venda do que está em estoque.
-- Veja as queixas semana a semana e compare com as entregas do fornecedor. Queixas concentradas em poucas semanas sugerem um lote ruim. Queixas que seguem por muitas semanas, ou depois de uma entrega nova, sugerem defeito do produto. É pista, não prova: diga o que não dá para saber.
-- Conflito reclamacoes_recentes: o alerta acabou. Se as queixas pararam e o produto continuou vendendo, volte a comprar. Se ainda chegam queixas com taxa bem acima dos outros, ou se pararam só porque o produto deixou de ser vendido, segure e avise o fornecedor.
+- Veja as queixas por semana e depois de cada entrega. Queixas concentradas em poucas semanas sugerem um lote ruim. Queixas que seguem por muitas semanas, ou depois de uma entrega nova, sugerem defeito do produto. É pista, não prova: diga o que não dá para saber.
+- Conflito reclamacoes_recentes: o alerta acabou. Se as queixas pararam e o produto continuou vendendo, volte a comprar. Se ainda chegam queixas com taxa bem acima dos outros, ou se pararam só porque o produto deixou de ser vendido, segure e avise o fornecedor. Se o surto se repetiu depois de mais de uma entrega, o silêncio de agora não basta: segure e peça explicação ao fornecedor.
 - Conflito pedido_atrasado: o cálculo supõe que o pedido chega em poucos dias. Avise o fornecedor para cobrar. O atraso sozinho não impede a compra.
-- Conflito venda_mudou: o cálculo usa uma média. Veja as semanas. Se a venda caiu e continua caindo, simule menos lotes. Se subiu, não compre menos do que o plano.
+- Conflito venda_mudou: o cálculo usa uma média. Veja as semanas. A simulação e a falta usam essa média, então compare com o ritmo da última semana. Se a venda continua caindo e o estoque já dura até o fim do período nesse ritmo, segure. Se caiu e se firmou, simule menos lotes. Se subiu, não compre menos do que o plano.
 - Segurar também custa: se o produto vai faltar e nada indica problema, compre.
 - A falta que nem o plano completo evita já está perdida, porque nenhum pedido chega a tempo. Ela não é motivo para segurar: esperar só aumenta a perda. Compare sempre com não comprar.
 - Não deixe o estoque passar do que se vende em 180 dias, mesmo que o ganho calculado seja positivo: a empresa prefere não prender o dinheiro. Com conflito lote_grande, simule 1 lote. Se houver unidades acima do limite de 180 dias, segure.

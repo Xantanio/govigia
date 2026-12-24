@@ -36,6 +36,12 @@ def test_produto_em_alerta_so_com_uma_pessoa():
     assert comprar(1, Situacao(100_000, em_alerta={"B"})).nivel == Nivel.SOZINHO
 
 
+def test_alerta_recente_ou_venda_em_queda_espera_uma_pessoa():
+    for campo in ("alerta_recente", "venda_em_queda"):
+        assert comprar(1, Situacao(100_000, em_alerta=(), **{campo: {"A"}})).nivel == Nivel.APROVACAO
+        assert comprar(1, Situacao(100_000, em_alerta=(), **{campo: {"B"}})).nivel == Nivel.SOZINHO
+
+
 def test_sem_leitura_das_reclamacoes_nada_e_comprado_sozinho():
     veredito = comprar(1, Situacao(100_000))
     assert veredito.nivel == Nivel.APROVACAO

@@ -8,7 +8,7 @@ from agente.investigador import IAIndisponivel, Investigador
 from agente.registro import Registro, RegistroCorrompido
 from agente.rotina import trabalhar
 from agente.triagem import escolher_casos
-from avaliacao.agente import FIM, HOJE, INVESTIGACOES, RESERVADAS, SITUACOES, ModeloSimulado, montar_loja, notas, provar
+from avaliacao.agente import CONTROLES, CORRIGIDAS, FIM, HOJE, INVESTIGACOES, RESERVADAS, SITUACOES, ModeloSimulado, montar_loja, notas, provar
 from ferramentas import Consultas, ErroDeFerramenta, Ferramenta
 from leitor.leitura import Memoria, ler, recuperar
 from modelos import ErroDoModelo, LimiteAtingido
@@ -218,7 +218,7 @@ def test_venda_que_muda_de_ritmo_e_investigada():
 def test_alerta_encerrado_exige_ver_as_reclamacoes():
     caso = CASO | {"conflitos": ["reclamacoes_recentes"]}
     fim, _ = investigar(ESTOQUE, decidir(COMPRA), {"consulta": "reclamacoes"}, decidir(COMPRA, evidencias=[3]), caso=caso)
-    assert "consulte e cite reclamacoes" in fim.passos[1]["erro"] and fim.decidiu
+    assert "também: reclamacoes" in fim.passos[1]["erro"] and fim.decidiu
 
 
 def rodar(registro, queixas="todas", situacoes=SITUACOES, **mudancas):
@@ -411,6 +411,26 @@ def test_recupera_leituras_sem_chamar_a_ia(tmp_path):
     lidas = recuperar(["vazou", "novo"], ["m"], Memoria(tmp_path / "l.jsonl"))
     assert lidas["lida"].tolist() == [True, False]
     assert lidas["embalagem"].tolist() == [True, False]
+
+
+def test_compra_apos_alerta_recente_ou_com_venda_em_queda_espera_uma_pessoa():
+    """O simulado compra nos quatro casos. A trava é do validador, então vale para qualquer IA."""
+    situacoes = (*CORRIGIDAS, *CONTROLES, INVESTIGACOES[0])
+    compras = {d["sku"]: d for d in provar([ModeloSimulado()], situacoes=situacoes).decisoes if d["tipo"] == "comprar"}
+    assert len(compras) == 4 and {d["status"] for d in compras.values()} == {"aguardando"}
+    motivos = {s.nome: compras[s.sku]["motivos"] for s in situacoes}
+    assert "O produto teve alerta de reclamações há pouco tempo" in motivos["VOLTA"] and motivos["VOLTA"] == motivos["PASSOU"]
+    assert "A venda do produto está em queda" in motivos["QUEDA"]
+
+
+def test_consultas_mostram_o_que_a_ia_nao_viu():
+    c = consultar(CORRIGIDAS)
+    repetiu = c.reclamacoes("P-4479")["depois_de_cada_entrega"]
+    assert [e["pedidos_com_queixa_ate_a_entrega_seguinte"] for e in repetiu] == [6, 7]
+    queda = c.estoque("P-9152")
+    assert queda["venda_por_dia_na_ultima_semana"] == 1 and queda["dias_de_estoque_no_ritmo_da_ultima_semana"] == 250
+    vista = c.para("P-9152", 1e6)["simulacao"].executar(lotes=1)
+    assert vista["dias_cobertos_no_ritmo_da_ultima_semana"] == 350 > vista["dias_de_venda_normal_cobertos"]
 
 
 def test_limites_mudam_por_configuracao():

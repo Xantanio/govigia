@@ -284,7 +284,7 @@ function botaoFechar() {
 }
 
 const oQueEhAutomatica = () => h("p", { class: "apoio" }, h("b", {}, "Automática"),
-  ` é a decisão que não depende de você. O sistema pode adiar ou suspender uma compra, e pode comprar até ${reais(painel.limite_automatico, 0)} por produto quando não há alerta de reclamações nem excesso de estoque.`);
+  ` é a decisão que não depende de você. O sistema pode adiar ou suspender uma compra, e pode comprar até ${reais(painel.limite_automatico, 0)} por produto. Uma compra espera você se o produto está ou esteve em alerta de reclamações nos últimos ${painel.dias_de_alerta_recente} dias, se a venda caiu ${painel.queda_relevante}% ou mais em 4 semanas ou se sobraria estoque.`);
 
 function telaDecisoes() {
   return [

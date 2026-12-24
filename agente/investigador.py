@@ -8,12 +8,17 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from agente.prompt import INSTRUCOES, montar_conteudo
-from agente.triagem import RECLAMACOES, RECLAMACOES_RECENTES
+from agente.triagem import PEDIDO_ATRASADO, RECLAMACOES, RECLAMACOES_RECENTES, VENDA_MUDOU
 from ferramentas import ErroDeFerramenta, Ferramenta
 from modelos import ErroDoModelo, LimiteAtingido, Modelo
 from validador import Acao, AcaoInvalida, Nivel, Veredito, conferir_conjunto
 
 MAXIMO_DE_RESPOSTAS = 8
+# O que cada sinal obriga a consultar e citar. Sem isto, o agente pode decidir sem olhar o motivo do caso.
+OBRIGATORIAS = {
+    RECLAMACOES: ("reclamacoes",), RECLAMACOES_RECENTES: ("reclamacoes",), VENDA_MUDOU: ("vendas", "estoque"),
+    PEDIDO_ATRASADO: ("fornecedor",),
+}
 CAMPOS = {
     "comprar": ("lotes",), "segurar": ("dias",), "liquidar": ("unidades", "desconto"), "avisar_fornecedor": ("mensagem",),
 }
@@ -103,8 +108,9 @@ def _conferir(decisao, caso: Mapping, passos: list[dict], validar: Callable[[Aca
     if not isinstance(citadas, list) or not citadas or any(type(c) is not int or c not in consultas for c in citadas):
         raise DecisaoInvalida(f"Cite em evidencias passos com resultado. Disponíveis: {sorted(consultas) or 'nenhum ainda'}")
     usadas = [consultas[c] for c in dict.fromkeys(citadas)]
-    if {RECLAMACOES, RECLAMACOES_RECENTES} & set(caso["conflitos"]) and "reclamacoes" not in {p["consulta"] for p in usadas}:
-        raise DecisaoInvalida("O caso envolve alerta de reclamações: consulte e cite reclamacoes")
+    faltam = {c for sinal in caso["conflitos"] for c in OBRIGATORIAS.get(sinal, ())} - {p["consulta"] for p in usadas}
+    if faltam:
+        raise DecisaoInvalida(f"Pelos conflitos deste caso, consulte e cite também: {', '.join(sorted(faltam))}")
 
     acoes = [_montar_acao(a, caso["sku"]) for a in decisao["acoes"]]
     conferir_conjunto(acoes)

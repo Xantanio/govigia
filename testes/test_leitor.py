@@ -106,6 +106,12 @@ def test_segunda_chance_recupera_o_que_faltou():
     assert ler(["vazou", "tudo certo"], [modelo])["lida"].all()
 
 
+def test_modelo_fora_do_ar_nao_vira_uma_chamada_por_mensagem():
+    modelo = ModeloFalso(estragar=lambda r: [])
+    assert not ler([f"msg {i}" for i in range(POR_CHAMADA * 10)], [modelo])["lida"].any()
+    assert len(modelo.chamadas) == 30
+
+
 def test_reserva_assume_quando_a_cota_acaba():
     class SemCota:
         nome, chamadas = "principal", 0
