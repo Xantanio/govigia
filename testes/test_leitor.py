@@ -33,7 +33,7 @@ class ModeloFalso:
         ("cartão 1234567890123456", "cartão [CARTAO]"),
         ("escreve para ana.b@loja.com", "escreve para [EMAIL]"),
         ("cep 60123-456", "cep [CEP]"),
-        ("pedido GB8100010 de 12/09", "pedido [PEDIDO] de [DATA]"),
+        ("pedido GB0000001 de 12/09", "pedido [PEDIDO] de [DATA]"),
         ("cpf 12345678909", "cpf [NUMERO]"),
         ("Shampoo 300Ml, comprei 2", "Shampoo 300Ml, comprei 2"),
     ],

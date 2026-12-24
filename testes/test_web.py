@@ -218,19 +218,30 @@ def test_caso_sem_decisao_pede_analise():
     assert c["passos"][0]["fez"] == "Foi corrigido: Falta a justificativa"
 
 
-def test_demonstracao_traz_o_caso_de_outra_data_sem_pedir_resposta(tmp_path):
+def test_demonstracao_traz_o_caso_de_outra_data_sem_pedir_resposta(tmp_path, monkeypatch):
     base, compras, queixas = montar_loja()
+    monkeypatch.setattr(demo, "alerta_encerrado", lambda *_: ("P-7391", HOJE))
     arquivo = tmp_path / "demo.jsonl"
-    opcoes = dict(suspender="P-7391", dia_do_alerta=HOJE, referencias={}, p=P)
-    historico = demo.preparar(base, compras, queixas, HOJE, FIM, arquivo, **opcoes)
+    opcoes = dict(referencias={}, p=P)
+    historico, exemplos = demo.preparar(base, compras, queixas, HOJE, FIM, arquivo, **opcoes)
     gravadas = arquivo.read_bytes()
     demo.preparar(base, compras, queixas, HOJE, FIM, arquivo, **opcoes)
     assert arquivo.read_bytes() == gravadas  # não apaga as respostas já dadas
+    assert set(exemplos.values()) == {"Adiar por excesso", "Suspender por reclamações"}
     painel = Painel(base, compras, HOJE, pd.Timestamp(FIM), arquivo, queixas, parametros=P, referencias={}, avisos=[demo.AVISO], historico=historico)
     d = painel.dados()
     antigo = next(c for c in d["casos"] if c.get("historico"))
     assert antigo["outras"][0]["situacao"]["texto"] == "Precisaria de aprovação"
     assert "sem IA" in d["avisos"][0]
+
+
+def test_exemplo_suspenso_vem_de_um_alerta_que_acabou():
+    base, _, queixas = montar_loja()
+    queixas = queixas[queixas["sku"] == "P-7391"]
+    assert demo.alerta_encerrado(base, queixas, HOJE) is None  # o alerta continua
+    antigas = queixas.assign(dia=queixas["dia"] - pd.Timedelta(days=40))
+    sku, dia = demo.alerta_encerrado(base, antigas, HOJE)
+    assert sku == "P-7391" and HOJE - pd.Timedelta(days=60) < dia < HOJE - pd.Timedelta(days=20)
 
 
 def test_texto_da_ia_passa_como_texto():
