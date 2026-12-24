@@ -67,14 +67,15 @@ class Painel:
         plano = montar_plano(self.base, compras, self.hoje, self.fim, p, self.referencias, self.em_alerta)
         return plano, recomendar(self.base, plano.parados, compras, self.hoje, p, self.em_alerta)
 
-    def responder(self, id_: int, aprovar: bool, pessoa: str, motivo: str = "") -> dict:
+    def responder(self, id_: int, aprovar: bool, pessoa: str, motivo: str = "", registro: Registro | None = None) -> dict:
+        """``registro``: o de um visitante do link público. Sem ele, vale o arquivo."""
         with self._tranca:  # lê o arquivo de novo: o agente pode ter gravado algo pelo terminal
-            registro = Registro(self.registro)
+            registro = registro or Registro(self.registro)
             return registro.responder(id_, aprovar, pessoa, self.parametros.orcamento, motivo, self.em_alerta)
 
-    def dados(self) -> dict:
+    def dados(self, registro: Registro | None = None) -> dict:
         with self._tranca:
-            decisoes = Registro(self.registro).itens()
+            decisoes = (registro or Registro(self.registro)).itens()
         investigados = casos(decisoes)
         for c in investigados:
             c["exemplo"] = self.exemplos.get(c["chave"], "")

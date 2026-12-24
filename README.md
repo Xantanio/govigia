@@ -362,6 +362,15 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. São cinco abas:
 
 Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 
+**Com `--publico`**, o mesmo aplicativo vira o do link aberto, sem login:
+
+- Cada visitante mexe só na própria cópia, guardada na memória e apagada depois de 2 horas sem uso.
+- Um botão pede à IA real para investigar um caso na hora e mostra cada passo. São 2 pedidos por visitante e 10 por dia, um de cada vez.
+- A chave da IA fica só nas variáveis do servidor. Se ela faltar ou a cota acabar, as decisões prontas continuam na tela.
+- Só a loja inventada pode ser publicada: o comando recusa outra pasta de dados.
+
+O `render.yaml` descreve a publicação no plano gratuito do Render.
+
 **Com `--demo`**, a tela abre a **Casa Aurora, uma loja que não existe**: 36 produtos, 18 meses de vendas, estoque, compras e reclamações inventados por `python -m loja.gerar`. Oito produtos têm uma história para o agente investigar:
 
 | Produto | O que há para descobrir |

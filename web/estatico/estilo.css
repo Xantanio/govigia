@@ -194,3 +194,7 @@ dialog input, dialog textarea { width: 100%; resize: vertical; background: var(-
   .caso, .caso.aberto { padding: 20px; } .detalhes { padding: 18px; }
 }
 @media (prefers-reduced-motion: no-preference) { .botao, .fila > summary { transition: background .12s; } }
+
+/* Investigação ao vivo */
+.ao-vivo { background: var(--recuo); border-radius: 10px; padding: 14px 16px; }
+.ao-vivo ol { margin-top: 8px; padding-left: 20px; }

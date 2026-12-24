@@ -1,0 +1,20 @@
+# Publicação no Render, plano gratuito. A chave da IA é digitada no painel do Render e nunca entra aqui.
+services:
+  - type: web
+    name: govigia
+    runtime: python
+    plan: free
+    region: virginia
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m web --publico
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: GOVIGIA_IA_URL
+        value: https://api.groq.com/openai/v1
+      - key: GOVIGIA_IA_MODELO
+        value: openai/gpt-oss-120b
+      - key: GOVIGIA_IA_CHAVE
+        sync: false

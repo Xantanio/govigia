@@ -1,12 +1,14 @@
 """Abre a tela do comprador no navegador. Não chama a IA.
 
   python -m web --demo      a Casa Aurora, uma loja inventada, com as decisões já prontas
+  python -m web --publico   a mesma loja, para um link aberto: cada visitante tem a própria cópia
   python -m web             as decisões de decisoes.jsonl, criado por: python -m agente rodar
 
 As respostas dadas na tela ficam gravadas no registro de decisões.
 """
 
 import argparse
+import os
 import re
 import webbrowser
 from datetime import date, timedelta
@@ -20,11 +22,15 @@ import loja
 from agente.__main__ import carregar_queixas
 from avaliacao.alertas import marcar
 from leitor.conversas import carregar_conversas
+from agente.registro import Registro
+from modelos import ErroDoModelo, modelos_do_ambiente
 from motor.dados import DadosInvalidos, carregar, carregar_compras
 from motor.parametros import carregar_parametros
 from web import demo
+from web.ao_vivo import AoVivo
 from web.painel import Painel
-from web.servidor import criar_app
+from web.servidor import LOCAIS, criar_app
+from web.visitas import Visitas
 
 DADOS = Path("Desafio_AI-First_dados")
 REGISTRO_DA_DEMO = Path("dados_limpos/decisoes_da_loja.jsonl")
@@ -102,9 +108,23 @@ def montar(args, erro) -> Painel:
     return Painel(**comum, **preparar_demo(args, base, compras, hoje, comum["fim"]))
 
 
+def abrir_ao_publico(painel: Painel, porta: int) -> None:
+    """A chave da IA fica só nas variáveis do servidor. Sem ela, o link funciona com as decisões prontas."""
+    try:
+        ao_vivo = AoVivo(modelos_do_ambiente(do_agente=True))
+    except ErroDoModelo:
+        ao_vivo = None
+        print("Sem GOVIGIA_IA_*: a investigação ao vivo fica desligada.")
+    publico = [os.environ[v] for v in ("RENDER_EXTERNAL_HOSTNAME", "GOVIGIA_ENDERECO") if os.environ.get(v)]
+    app = criar_app(painel, (*LOCAIS, *publico), Visitas(Registro(painel.registro)), ao_vivo)
+    print(f"Link público na porta {porta}, para {', '.join(publico) or 'este computador'}")
+    uvicorn.run(app, host="0.0.0.0", port=porta, log_level="warning")
+
+
 def main(argumentos=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--demo", action="store_true", help="Abre a loja inventada")
+    parser.add_argument("--publico", action="store_true", help="Abre a loja inventada para um link aberto")
     parser.add_argument("--recomecar", action="store_true", help="Apaga as respostas dadas na demonstração")
     parser.add_argument("--estoque", type=Path, help="Pasta dos CSVs de estoque")
     parser.add_argument("--atendimento", type=Path, help="Pasta dos CSVs de atendimento")
@@ -112,14 +132,20 @@ def main(argumentos=None):
     parser.add_argument("--registro", type=Path, help="Onde ficam as decisões e as respostas")
     parser.add_argument("--hoje", type=ler_data, help="AAAA-MM-DD. Padrão: o dia seguinte ao último dado")
     parser.add_argument("--fim", type=ler_data, default=date(2026, 12, 29))
-    parser.add_argument("--porta", type=int, default=8000)
+    parser.add_argument("--porta", type=int, default=int(os.environ.get("PORT", 8000)))
     parser.add_argument("--sem-abrir", action="store_true", help="Não abre o navegador")
     args = parser.parse_args(argumentos)
+    if args.publico:
+        if args.estoque or args.atendimento or args.registro:
+            parser.error("--publico mostra só a loja inventada. Tire --estoque, --atendimento e --registro")
+        args.demo = args.recomecar = True
     print("Carregando os dados. Leva alguns segundos.")
     try:
         painel = montar(args, parser.error)
     except DadosInvalidos as erro:
         parser.error(str(erro))
+    if args.publico:
+        return abrir_ao_publico(painel, args.porta)
     endereco = f"http://127.0.0.1:{args.porta}"
     print(f"Tela pronta em {endereco}. Para fechar, aperte Ctrl+C aqui.")
     if not args.sem_abrir:

@@ -54,6 +54,25 @@ class Registro:
         self._itens[item["id"]] = item
         return item
 
+    def copiar(self, menos: str | None = None) -> "Registro":
+        """Uma cópia só na memória, se for preciso sem as decisões de um produto."""
+        copia = Registro()
+        copia._itens = {id_: item for id_, item in self._itens.items() if item["sku"] != menos}
+        return copia
+
+    def trocar(self, sku: str, novas: Iterable[dict]) -> bool:
+        """Põe outra investigação no lugar da anterior. Só na memória: em arquivo, o histórico não é reescrito."""
+        if self.caminho:
+            raise ValueError("Um registro em arquivo não troca decisões")
+        antigas = self.itens(sku)
+        if any(d.get("respondido_por") for d in antigas):
+            return False
+        proximo = max(self._itens, default=0) + 1
+        self._itens = {id_: item for id_, item in self._itens.items() if item["sku"] != sku} | {
+            id_: item | {"id": id_} for id_, item in enumerate(novas, proximo)
+        }
+        return True
+
     def _novo(self, dia, sku: str, **campos) -> dict:
         return self._gravar({"id": max(self._itens, default=0) + 1, "dia": f"{pd.Timestamp(dia):%Y-%m-%d}", "sku": sku, **campos})
 
