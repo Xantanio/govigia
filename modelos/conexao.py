@@ -6,6 +6,7 @@ Trocar de provedor é mudar três variáveis de ambiente, sem mexer no código.
 
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -98,7 +99,9 @@ class ModeloHTTP:
                     raise ErroDoModelo(f"O provedor recusou a chamada ({motivo})") from None
                 espera = _segundos(erro.headers.get("retry-after"), espera)
                 if erro.code == 429 and espera > ESPERA_MAXIMA:
-                    raise LimiteAtingido(f"Limite de uso de {self.nome}: libera em {espera / 60:.0f} min") from None
+                    raise LimiteAtingido(
+                        f"Limite de uso de {self.nome}{_qual_limite(corpo_do_erro)}: libera em {espera / 60:.0f} min"
+                    ) from None
             except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as erro:
                 motivo = type(erro).__name__
             if tentativa + 1 < self.tentativas:
@@ -112,6 +115,16 @@ class ModeloHTTP:
         except (KeyError, TypeError, ValueError):
             return ""
         return f": {mensagem.replace(self.chave, '[CHAVE]')[:300]}"
+
+
+def _qual_limite(corpo: bytes) -> str:
+    """Se acabaram as chamadas ou os tokens, do minuto ou do dia. O resto da mensagem cita a conta e fica de fora."""
+    achado = re.search(rb"on (tokens|requests) per (minute|day)[^:]*: Limit (\d+), Used (\d+)", corpo)
+    if not achado:
+        return ""
+    o_que, periodo, limite, usado = (parte.decode() for parte in achado.groups())
+    nomes = {"tokens": "tokens", "requests": "chamadas", "minute": "minuto", "day": "dia"}
+    return f" ({nomes[o_que]} por {nomes[periodo]}, {usado} de {limite})"
 
 
 def _segundos(valor: str | None, padrao: float) -> float:
