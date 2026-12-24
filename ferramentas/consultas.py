@@ -13,12 +13,15 @@ import pandas as pd
 
 from motor.calendario import PICOS_PASSADOS
 from motor.dados import BaseEstoque
-from motor.fornecedores import a_caminho, prazos
+from motor.fornecedores import a_caminho, atraso, prazos
 from motor.liquidacao import LIQUIDAR, cenarios
 from motor.plano import Plano
 
 JANELA_QUEIXAS = 14  # a mesma da regra de alerta
 JANELA_LONGA = 90
+SEMANAS_DE_VENDA = 8
+SEMANAS_DE_QUEIXA = 13  # a janela longa, semana a semana
+ENTREGAS_MOSTRADAS = 5
 
 
 class ErroDeFerramenta(ValueError):
@@ -34,6 +37,11 @@ class Ferramenta:
 
 def _dia(valor) -> str | None:
     return None if pd.isna(valor) else f"{valor:%Y-%m-%d}"
+
+
+def _semanas(hoje: pd.Timestamp, quantas: int) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """Blocos de 7 dias que terminam ontem, do mais antigo ao mais novo. Todos têm o mesmo tamanho."""
+    return [(hoje - pd.Timedelta(days=7 * n), hoje - pd.Timedelta(days=7 * (n - 1))) for n in range(quantas, 0, -1)]
 
 
 def _por_mil(casos: int, vendidas: float) -> float | None:
@@ -59,6 +67,7 @@ class Consultas:
         self._compras = compras[compras["data_pedido"] < self._hoje]
         self._prazos = prazos(compras, self._hoje)
         self._abertos = a_caminho(compras, self._prazos, self._hoje, plano.parametros)
+        self._atrasos = atraso(compras, self._prazos, self._hoje)
         self._queixas = queixas if queixas is None else queixas[queixas["dia"] < self._hoje]
         self._alertas = alertas
         self._parados = parados
@@ -72,14 +81,14 @@ class Consultas:
                 lambda: self.estoque(sku),
             ),
             "vendas": Ferramenta(
-                "Vendas por mês, dias sem estoque e como o produto se saiu em picos passados.", lambda: self.vendas(sku)
+                "Vendas por mês e por semana, dias sem estoque e como o produto se saiu em picos passados.", lambda: self.vendas(sku)
             ),
             "fornecedor": Ferramenta(
-                "Prazo comum e prazo seguro do fornecedor, e os pedidos ainda abertos deste produto.",
+                "Prazos do fornecedor, últimas entregas deste produto e pedidos ainda abertos, com o atraso.",
                 lambda: self.fornecedor(sku),
             ),
             "reclamacoes": Ferramenta(
-                "Quantos pedidos tiveram queixa de embalagem ou reação, comparado aos outros produtos, e se há alerta.",
+                "Pedidos com queixa de embalagem ou reação, comparados aos outros produtos e semana a semana, e se há alerta.",
                 lambda: self.reclamacoes(sku),
             ),
             "simulacao": Ferramenta(
@@ -126,8 +135,15 @@ class Consultas:
             if pico.fim < self._hoje:
                 media = self._base.demanda_observada[sku].reindex(pico.dias).mean()
                 picos[pico.nome] = None if pd.isna(media) else round(float(media), 1)
+        semanas = []
+        for inicio, fim in _semanas(self._hoje, SEMANAS_DE_VENDA):
+            dias = (vendas.index >= inicio) & (vendas.index < fim)
+            semanas.append(
+                {"inicio": _dia(inicio), "vendidas": int(vendas[dias].sum()), "dias_sem_estoque": int((estoque[dias] == 0).sum())}
+            )
         return {
             "meses": meses,
+            "semanas": semanas,
             "venda_por_dia_em_picos": picos,
             "a_venda_desde": _dia(estoque.first_valid_index()),
         }
@@ -135,13 +151,22 @@ class Consultas:
     def fornecedor(self, sku: str) -> dict:
         codigo = self._plano.itens.loc[sku, "fornecedor"]
         abertos = self._abertos[self._abertos["sku"] == sku]
+        dias_de_atraso = self._atrasos["dias_de_atraso"]  # mesmo índice dos abertos
+        do_produto = self._compras[(self._compras["sku"] == sku) & (self._compras["data_recebimento"] < self._hoje)]
         return {
             "fornecedor": codigo,
             "prazo_comum_dias": int(self._prazos.loc[codigo, "prazo_comum"]),
             "prazo_seguro_dias": int(self._prazos.loc[codigo, "prazo_seguro"]),
             "pedidos_no_historico": int((self._compras["fornecedor"] == codigo).sum()),
+            "ultimas_entregas": [
+                {"pedido_em": _dia(e.data_pedido), "chegou_em": _dia(e.data_recebimento), "unidades": int(e.unidades)}
+                for e in do_produto.sort_values("data_recebimento").tail(ENTREGAS_MOSTRADAS).itertuples()
+            ],
             "abertos": [
-                {"pedido_em": _dia(a.data_pedido), "unidades": int(a.unidades), "chegada_estimada": _dia(a.chegada)}
+                {
+                    "pedido_em": _dia(a.data_pedido), "unidades": int(a.unidades), "chegada_estimada": _dia(a.chegada),
+                    "dias_alem_do_prazo_seguro": max(int(dias_de_atraso[a.Index]), 0),
+                }
                 for a in abertos.itertuples()
             ],
         }
@@ -167,9 +192,25 @@ class Consultas:
                     "por_mil_vendidas_nos_outros_produtos": _por_mil(outros, vendidas.sum() - vendidas[sku]),
                 }
             resposta[nome] = quadro
+        resposta["por_semana"] = self._queixas_por_semana(sku)
         alerta = self._alertas[self._alertas["sku"] == sku] if self._alertas is not None else pd.DataFrame()
         resposta["em_alerta_por"] = [] if alerta.empty else alerta["tipo"].tolist()
         return resposta
+
+    def _queixas_por_semana(self, sku: str) -> list[dict]:
+        """Mostra se as queixas pararam, e se pararam porque o produto deixou de ser vendido."""
+        queixas = self._queixas[(self._queixas["sku"] == sku) & (self._queixas["embalagem"] | self._queixas["reacao"])]
+        # O pedido entra uma vez só, na semana da primeira queixa.
+        dias = queixas.sort_values("dia").drop_duplicates("order_id")["dia"]
+        vendas = self._base.vendas[sku]
+        return [
+            {
+                "inicio": _dia(inicio),
+                "pedidos_com_queixa": int(((dias >= inicio) & (dias < fim)).sum()),
+                "vendidas": int(vendas[(vendas.index >= inicio) & (vendas.index < fim)].sum()),
+            }
+            for inicio, fim in _semanas(self._hoje, SEMANAS_DE_QUEIXA)
+        ]
 
     def liquidacao(self, sku: str) -> dict:
         produto = self._parados.loc[[sku]].join(self._base.skus[["preco_venda", "custo_unitario"]])
