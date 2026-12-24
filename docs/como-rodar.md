@@ -15,7 +15,7 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. A barra da esquerda leva à
 
 | Seção | O que mostra |
 |---|---|
-| **Precisa de você** | O que responder primeiro (em alerta ou para pedir em até 7 dias). O resto fica em grupos fechados, pela data limite do pedido |
+| **Precisa de você** | O que responder primeiro (em alerta ou para pedir em até 7 dias). O resto fica em grupos fechados, pela data limite do pedido. No fim, as mensagens de clientes que tentam dar ordens à IA, para uma pessoa ler |
 | **Decisões do agente** | O que o agente investigou e o que uma regra adiou, com o que espera resposta primeiro. Ao abrir uma linha, aparecem o motivo e os números que pesaram. Cada linha tem uma situação, a da etiqueta, e é por ela que o filtro procura |
 | **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
 | **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
