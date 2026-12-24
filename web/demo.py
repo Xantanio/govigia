@@ -15,7 +15,7 @@ from avaliacao.agente import ModeloSimulado
 from leitor.alerta import alertas
 from web.decisoes import casos
 
-AVISO = "Demonstração sem IA: as respostas do agente são simuladas por regra."
+AVISO = "Decisões simuladas por regra, sem IA."
 AVISO_GRAVADAS = "As decisões do agente vieram de uma IA real e foram gravadas."
 DIAS_DE_BUSCA = 90
 

@@ -64,7 +64,7 @@ def nomes_dos_fornecedores(pasta: Path) -> dict[str, str]:
 
 
 def preparar_demo(args, base, compras, hoje, fim) -> dict:
-    """As queixas, as decisões e os avisos da demonstração, com a loja inventada ou com outra pasta."""
+    """As queixas, as decisões e o rodapé da demonstração, com a loja inventada ou com outra pasta."""
     da_loja = args.atendimento == loja.DADOS / "atendimento"
     if da_loja:
         queixas, lidas_pela_ia = loja.queixas()
@@ -81,10 +81,9 @@ def preparar_demo(args, base, compras, hoje, fim) -> dict:
         p=carregar_parametros(args.estoque),
     )
     aviso = demo.AVISO_GRAVADAS if gravadas else demo.AVISO
-    avisos = [aviso]
     if da_loja:  # cada caso da loja já tem título e resposta certa
-        return {"queixas": queixas, "avisos": avisos, "gabarito": loja.CASOS, "loja": {"nome": loja.NOME, "sobre": loja.SOBRE}}
-    return {"queixas": queixas, "avisos": avisos, "exemplos": exemplos, "historico": historico}
+        return {"queixas": queixas, "rodape": f"Loja e dados fictícios. {aviso}", "gabarito": loja.CASOS, "loja": {"nome": loja.NOME}}
+    return {"queixas": queixas, "rodape": aviso, "exemplos": exemplos, "historico": historico}
 
 
 def montar(args, erro) -> Painel:

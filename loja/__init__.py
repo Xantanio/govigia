@@ -9,7 +9,6 @@ from leitor.conversas import carregar_conversas
 from leitor.leitura import Memoria, recuperar
 
 NOME = "Casa Aurora"
-SOBRE = "vende itens de banho, cozinha, tecidos, aromas e presentes. É uma empresa inventada: produtos, vendas e clientes não existem."
 DADOS = Path(__file__).parent / "dados"
 HOJE = "2026-10-15"
 FIM = "2026-12-29"

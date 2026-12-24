@@ -25,7 +25,7 @@ def test_a_demonstracao_abre_sem_dados_de_fora_e_traz_as_historias(tmp_path, mon
     d = abrir(tmp_path, monkeypatch)
     casos = {c["sku"]: c for c in d["casos"] if not c["por_regra"]}
     assert set(casos) == set(loja.CASOS)
-    assert d["loja"]["nome"] == "Casa Aurora" and "inventada" in d["loja"]["sobre"] and "sem IA" in d["avisos"][0]
+    assert d["loja"]["nome"] == "Casa Aurora" and "fictícios" in d["rodape"] and "sem IA" in d["rodape"] and not d["avisos"]
     assert "Aurora Casa" not in {p["marca"] for p in d["produtos"].values()}  # confundia com o nome da loja
     assert d["fora"] and {x["tipo"] for x in d["parados"]} >= {"liquidar", "esperar"}
     assert d["resumo"]["em_alerta"] == 1 and casos["BAN-101"]["tom"] == "suspensa"
@@ -114,7 +114,7 @@ def test_gravacao_continua_de_onde_parou_e_a_tela_passa_a_usar(tmp_path, monkeyp
     assert not loja.DECISOES.exists()
     assert "Pronto" in gravar.gravar([Leitor()], [ModeloSimulado()])
     d = abrir(tmp_path / "tela", monkeypatch)
-    assert "IA real" in d["avisos"][0] and {c["sku"] for c in d["casos"] if not c["por_regra"]} == set(loja.CASOS)
+    assert "IA real" in d["rodape"] and {c["sku"] for c in d["casos"] if not c["por_regra"]} == set(loja.CASOS)
 
 
 def _ler_certo(textos, memoria, certo):
