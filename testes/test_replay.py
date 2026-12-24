@@ -4,6 +4,7 @@ import pytest
 from avaliacao.replay import FORMAS, Cenario, comparar_compra_unica, montar_cenario, procura_real, rodar
 from avaliacao.servico import por_produto
 from motor.dados import BaseEstoque, carregar_compras, montar_base
+from motor.parametros import carregar_parametros
 from motor.plano import montar_plano
 from testes.conftest import serie
 
@@ -64,7 +65,7 @@ def test_replay_nao_ve_o_futuro(pasta_real):
 
 @pytest.mark.dados_reais
 def test_servico_por_produto(base_real, pasta_real):
-    plano = montar_plano(base_real, carregar_compras(pasta_real), "2026-09-30", "2026-12-29")
+    plano = montar_plano(base_real, carregar_compras(pasta_real), "2026-09-30", "2026-12-29", carregar_parametros(pasta_real))
     s = por_produto(plano, base_real.skus["custo_unitario"])
     assert (s["com_plano"] >= s["sem_comprar"] - 1e-9).all()
     assert (s["com_plano"] <= s["maximo_possivel"] + 1e-9).all()

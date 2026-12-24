@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from motor.dados import BaseEstoque, carregar, carregar_compras
+from motor.parametros import carregar_parametros
 from motor.plano import Plano, montar_plano
 
 
@@ -51,5 +52,5 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     base = carregar(sys.argv[1])
     inicio = base.ultimo_dia + pd.Timedelta(days=1)
-    plano = montar_plano(base, carregar_compras(sys.argv[1]), inicio, "2026-12-29")
+    plano = montar_plano(base, carregar_compras(sys.argv[1]), inicio, "2026-12-29", carregar_parametros(sys.argv[1]))
     print(comparar(base, plano, 91).to_string(index=False, float_format="{:,.0f}".format))

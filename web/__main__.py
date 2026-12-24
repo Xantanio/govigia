@@ -1,6 +1,6 @@
 """Abre a tela do comprador no navegador. Não chama a IA.
 
-  python -m web --demo      um dia do histórico, com respostas simuladas por regra
+  python -m web --demo      a Casa Aurora, uma loja inventada, com as decisões já prontas
   python -m web             as decisões de decisoes.jsonl, criado por: python -m agente rodar
 
 As respostas dadas na tela ficam gravadas no registro de decisões.
@@ -16,16 +16,18 @@ from threading import Timer
 import pandas as pd
 import uvicorn
 
+import loja
 from agente.__main__ import carregar_queixas
 from avaliacao.alertas import marcar
 from leitor.conversas import carregar_conversas
 from motor.dados import DadosInvalidos, carregar, carregar_compras
+from motor.parametros import carregar_parametros
 from web import demo
 from web.painel import Painel
 from web.servidor import criar_app
 
 DADOS = Path("Desafio_AI-First_dados")
-REGISTRO_DA_DEMO = Path("dados_limpos/decisoes_demo.jsonl")
+REGISTRO_DA_DEMO = Path("dados_limpos/decisoes_da_loja.jsonl")
 FOLGA_DIAS = 7  # depois disso, o último estoque conhecido já está velho demais para o plano
 
 
@@ -58,7 +60,32 @@ def nomes_dos_fornecedores(pasta: Path) -> dict[str, str]:
     return dict(pd.read_csv(arquivo)[["fornecedor", "nome_fornecedor"]].values) if arquivo.exists() else {}
 
 
+def preparar_demo(args, base, compras, hoje, fim) -> dict:
+    """As queixas, as decisões e os avisos da demonstração, com a loja inventada ou com outra pasta."""
+    da_loja = args.atendimento == loja.DADOS / "atendimento"
+    if da_loja:
+        queixas, lidas_pela_ia = loja.queixas()
+    else:
+        conversas = carregar_conversas(args.atendimento)
+        queixas, lidas_pela_ia = marcar(conversas[conversas["sku"].isin(base.skus.index)]).assign(lida=True), False
+    gravadas = loja.DECISOES if lidas_pela_ia and loja.DECISOES.exists() else None
+    if args.recomecar:
+        args.registro.unlink(missing_ok=True)
+    args.registro.parent.mkdir(parents=True, exist_ok=True)
+    historico, exemplos = demo.preparar(
+        base, compras, queixas, hoje, fim, args.registro, gravadas,
+        outra_data=not da_loja,  # a loja inventada já tem um alerta no dia
+        p=carregar_parametros(args.estoque),
+    )
+    aviso = demo.AVISO_GRAVADAS if gravadas else demo.AVISO
+    avisos = [f"{demo.AVISO_LOJA} {aviso}" if da_loja else aviso]
+    return {"queixas": queixas, "avisos": avisos, "exemplos": exemplos, "historico": historico}
+
+
 def montar(args, erro) -> Painel:
+    padrao = (loja.DADOS / "estoque", loja.DADOS / "atendimento") if args.demo else (DADOS / "case_estoque", DADOS / "case_atendimento")
+    args.estoque, args.atendimento = args.estoque or padrao[0], args.atendimento or padrao[1]
+    args.registro = args.registro or (REGISTRO_DA_DEMO if args.demo else Path("decisoes.jsonl"))
     base, compras = carregar(args.estoque), carregar_compras(args.estoque)
     hoje = pd.Timestamp(args.hoje) if args.hoje else base.ultimo_dia + pd.Timedelta(days=1)
     problema = conferir_periodo(hoje.date(), args.fim, base.vendas.index[0].date(), base.ultimo_dia.date())
@@ -66,30 +93,23 @@ def montar(args, erro) -> Painel:
         erro(problema)
     comum = {
         "base": base, "compras": compras, "hoje": hoje, "fim": pd.Timestamp(args.fim),
-        "fornecedores": nomes_dos_fornecedores(args.estoque),
+        "fornecedores": nomes_dos_fornecedores(args.estoque), "parametros": carregar_parametros(args.estoque),
+        "registro": args.registro,
     }
     if not args.demo:
         queixas = carregar_queixas(args.atendimento, args.leituras, base.skus.index) if args.leituras.exists() else None
-        return Painel(**comum, registro=args.registro, queixas=queixas)
-    conversas = carregar_conversas(args.atendimento)
-    queixas = marcar(conversas[conversas["sku"].isin(base.skus.index)]).assign(lida=True)
-    if args.recomecar:
-        REGISTRO_DA_DEMO.unlink(missing_ok=True)
-    REGISTRO_DA_DEMO.parent.mkdir(parents=True, exist_ok=True)
-    historico, exemplos = demo.preparar(base, compras, queixas, hoje, comum["fim"], REGISTRO_DA_DEMO)
-    return Painel(
-        **comum, registro=REGISTRO_DA_DEMO, queixas=queixas, avisos=[demo.AVISO], exemplos=exemplos, historico=historico
-    )
+        return Painel(**comum, queixas=queixas)
+    return Painel(**comum, **preparar_demo(args, base, compras, hoje, comum["fim"]))
 
 
 def main(argumentos=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--demo", action="store_true", help="Usa respostas simuladas por regra")
+    parser.add_argument("--demo", action="store_true", help="Abre a loja inventada")
     parser.add_argument("--recomecar", action="store_true", help="Apaga as respostas dadas na demonstração")
-    parser.add_argument("--estoque", type=Path, default=DADOS / "case_estoque")
-    parser.add_argument("--atendimento", type=Path, default=DADOS / "case_atendimento")
+    parser.add_argument("--estoque", type=Path, help="Pasta dos CSVs de estoque")
+    parser.add_argument("--atendimento", type=Path, help="Pasta dos CSVs de atendimento")
     parser.add_argument("--leituras", type=Path, default=Path("leituras.jsonl"))
-    parser.add_argument("--registro", type=Path, default=Path("decisoes.jsonl"))
+    parser.add_argument("--registro", type=Path, help="Onde ficam as decisões e as respostas")
     parser.add_argument("--hoje", type=ler_data, help="AAAA-MM-DD. Padrão: o dia seguinte ao último dado")
     parser.add_argument("--fim", type=ler_data, default=date(2026, 12, 29))
     parser.add_argument("--porta", type=int, default=8000)

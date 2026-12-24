@@ -13,10 +13,11 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["motor", "modelos", "leitor", "validador", "ferramentas", "agente", "avaliacao", "web"]
+packages = ["motor", "modelos", "leitor", "validador", "ferramentas", "agente", "avaliacao", "loja", "web"]
 
 [tool.setuptools.package-data]
 web = ["estatico/*", "estatico/fontes/*"]
+loja = ["dados/*", "dados/*/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["testes"]

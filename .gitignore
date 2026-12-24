@@ -16,6 +16,8 @@ dados_limpos.zip
 teste-leitura/teste.csv
 leituras*.jsonl
 decisoes*.jsonl
+!loja/dados/leituras.jsonl
+!loja/dados/decisoes.jsonl
 
 # Python
 __pycache__/

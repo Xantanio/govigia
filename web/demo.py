@@ -1,9 +1,10 @@
-"""Prepara a demonstração: um dia do histórico, com respostas simuladas por regra.
+"""Prepara a demonstração: um dia da loja, com as decisões do agente já gravadas ou simuladas por regra.
 
-Nenhuma IA é chamada. As queixas são contadas por busca de palavras. A tela mostra
-dados do desafio: não publique.
+Nenhuma IA é chamada aqui. Se ``python -m loja.gravar`` já gravou as decisões da IA real, são elas que
+aparecem. Sem elas, as respostas são simuladas por regra, e a tela avisa.
 """
 
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -14,9 +15,9 @@ from avaliacao.agente import ModeloSimulado
 from leitor.alerta import alertas
 from web.decisoes import casos
 
-AVISO = (
-    "Demonstração sem IA: as respostas do agente são simuladas por regra, e as queixas foram contadas por busca de palavras."
-)
+AVISO = "Demonstração sem IA: as respostas do agente são simuladas por regra."
+AVISO_LOJA = "A Casa Aurora não existe: produtos, vendas e clientes são inventados."
+AVISO_GRAVADAS = "As decisões do agente vieram de uma IA real e foram gravadas."
 DIAS_DE_BUSCA = 90
 
 
@@ -30,15 +31,23 @@ def alerta_encerrado(base, queixas, hoje) -> tuple[str, pd.Timestamp] | None:
     return None
 
 
-def preparar(base, compras, queixas, hoje, fim, arquivo: Path, **opcoes) -> tuple[list[dict], dict[str, str]]:
-    """Roda o dia, se ele ainda não foi rodado. Devolve o caso suspenso de outra data e os títulos dos exemplos."""
+def preparar(base, compras, queixas, hoje, fim, arquivo: Path, gravadas: Path | None = None, outra_data: bool = True, **opcoes) -> tuple[list[dict], dict[str, str]]:
+    """Roda o dia, se ele ainda não foi rodado. Devolve o caso suspenso de outra data e os títulos dos exemplos.
+
+    ``gravadas``: decisões da IA real, usadas no lugar da simulação. ``outra_data``: se busca no passado um exemplo de compra suspensa.
+    """
     tudo = dict(maximo_de_casos=len(base.skus), **opcoes)
-    if not arquivo.exists():
+    if gravadas and not arquivo.exists():
+        shutil.copyfile(gravadas, arquivo)
+    elif not arquivo.exists():
         trabalhar(base, compras, hoje, fim, [ModeloSimulado()], Registro(arquivo), queixas, **tudo)
     de_hoje = casos(Registro(arquivo).itens())
     exemplos = {}
     if adiado := next((c for c in de_hoje if c["tom"] == "adiada"), None):
         exemplos[adiado["chave"]] = "Adiar por excesso"
+    if not outra_data:
+        suspenso = next((c for c in de_hoje if c["tom"] == "suspensa"), None)
+        return [], exemplos | ({suspenso["chave"]: "Suspender por reclamações"} if suspenso else {})
     if not (encerrado := alerta_encerrado(base, queixas, hoje)):
         return [], exemplos
     sku, dia = encerrado

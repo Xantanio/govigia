@@ -22,7 +22,7 @@ from leitor.conversas import carregar_conversas
 from leitor.leitura import Memoria, recuperar
 from modelos import ErroDoModelo, modelos_do_ambiente
 from motor.dados import carregar, carregar_compras
-from motor.parametros import Parametros
+from motor.parametros import carregar_parametros
 
 
 def reais(valor: float) -> str:
@@ -72,7 +72,7 @@ def rodar(args) -> None:
     if args.atendimento:
         queixas = carregar_queixas(args.atendimento, args.leituras, base.skus.index)
     r = trabalhar(
-        base, carregar_compras(args.pasta), hoje, args.fim, modelos, Registro(args.registro), queixas,
+        base, carregar_compras(args.pasta), hoje, args.fim, modelos, Registro(args.registro), queixas, carregar_parametros(args.pasta),
         maximo_de_casos=args.casos, maximo_de_liquidacoes=args.liquidacoes,
     )
     regra = [d for d in r.decisoes if d["origem"] == "regra" and d["tipo"] == "comprar"]
@@ -120,6 +120,7 @@ def main(argumentos: list[str]) -> None:
     for nome in ("aprovar", "recusar"):
         c = comandos.add_parser(nome)
         c.add_argument("id", type=int)
+        c.add_argument("--estoque", type=Path, default=Path("Desafio_AI-First_dados/case_estoque"), help="Pasta com o orçamento, em parametros.json")
         c.add_argument("--por", required=True, help="Quem está respondendo")
         c.add_argument("--motivo", default="", help="Por que aprovou ou recusou")
         outros.append(c)
@@ -135,7 +136,7 @@ def main(argumentos: list[str]) -> None:
             print(descrever(d))
         return None
     try:
-        print(descrever(registro.responder(args.id, args.comando == "aprovar", args.por, Parametros().orcamento, args.motivo)))
+        print(descrever(registro.responder(args.id, args.comando == "aprovar", args.por, carregar_parametros(args.estoque).orcamento, args.motivo)))
     except ValueError as erro:
         sys.exit(str(erro))
 

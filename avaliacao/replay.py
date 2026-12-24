@@ -22,7 +22,7 @@ from avaliacao.plano import comprar_em_ordem
 from motor.calendario import BLACK_FRIDAY_2025, MAIO_2025, MAIO_2026, NATAL_2025
 from motor.dados import BaseEstoque, carregar, carregar_compras, em_unidades
 from motor.demanda import demanda_diaria
-from motor.parametros import Parametros
+from motor.parametros import Parametros, carregar_parametros
 from motor.plano import montar_plano
 
 HORIZONTE = 90
@@ -195,6 +195,7 @@ def comparar_compra_unica(c: Cenario, valor: float) -> dict:
 if __name__ == "__main__":
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    SEM_CORRECAO = replace(carregar_parametros(sys.argv[1]), correcao_previsao=1.0)
     if sys.argv[2:] == ["--unica"]:
         for inicio, fim, valor in COMPRAS_UNICAS:
             cenario = montar_cenario(sys.argv[1], inicio, fim)

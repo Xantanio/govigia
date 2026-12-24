@@ -1,0 +1,37 @@
+sku,marca,descricao,categoria,status,custo_unitario,preco_venda,fornecedor,unidade_compra,moq
+BAN-101,Aurora Banho,Sabonete líquido lavanda 300 ml,Banho,ativo,9.8,34.9,SAB,un,200
+ARO-204,Aurora Aromas,Difusor de varetas capim-limão 250 ml,Aromas,ativo,17.5,69.9,ESS,cx 12 un,10
+BAN-112,Aurora Banho,Creme para mãos karité 75 g,Banho,ativo,7.4,32.9,SAB,un,250
+ARO-209,Aurora Aromas,Spray de ambiente alecrim 200 ml,Aromas,ativo,11.2,45.9,ESS,un,150
+ARO-215,Aurora Aromas,Vela perfumada figo 180 g,Aromas,ativo,14.3,59.9,ESS,un,120
+COZ-303,Aurora Cozinha,Garrafa térmica 750 ml areia,Cozinha,ativo,31.0,109.9,INO,un,60
+COZ-307,Aurora Cozinha,Chaleira de bico fino 1 litro,Cozinha,ativo,58.0,189.9,INO,un,40
+CAS-410,Aurora Casa,Manta de algodão mostarda,Têxteis,ativo,44.0,149.9,TEX,un,30
+CAS-421,Aurora Casa,Toalha de rosto avulsa cru,Têxteis,ativo,12.2,38.5,TEX,un,1500
+PRE-520,Aurora Presentes,Caixa de presente grande,Presentes,ativo,3.6,16.9,PAP,un,2000
+BAN-140,Aurora Banho,Kit banho folhas de Natal,Kits,ativo,39.0,119.9,SAB,un,100
+ARO-230,Aurora Aromas,Vela âmbar pote grande 400 g,Aromas,ativo,29.0,99.9,ESS,un,100
+COZ-333,Aurora Cozinha,Jarra de cerâmica canelada,Cozinha,descontinuado,36.0,129.9,CER,un,50
+PRE-533,Aurora Presentes,Agenda de mesa 2026,Presentes,descontinuado,12.0,49.9,PAP,un,100
+CAS-444,Aurora Casa,Cortina de linho natural,Têxteis,ativo,82.0,259.9,TEX,un,20
+BAN-103,Aurora Banho,Sabonete líquido erva-doce 300 ml,Banho,ativo,9.8,34.9,SAB,un,200
+BAN-105,Aurora Banho,Sabonete em barra argila rosa,Banho,ativo,4.1,18.9,SAB,cx 12 un,20
+BAN-108,Aurora Banho,Esfoliante de café 200 g,Banho,ativo,10.6,42.9,SAB,un,120
+BAN-117,Aurora Banho,Óleo de banho amêndoas 150 ml,Banho,ativo,12.9,52.9,SAB,un,120
+BAN-121,Aurora Banho,Sais de banho eucalipto 350 g,Banho,ativo,8.3,38.9,SAB,un,100
+ARO-202,Aurora Aromas,Difusor de varetas bambu 250 ml,Aromas,ativo,17.5,69.9,ESS,cx 12 un,10
+ARO-206,Aurora Aromas,Refil de difusor bambu 500 ml,Aromas,ativo,19.8,64.9,ESS,un,100
+ARO-211,Aurora Aromas,Spray de ambiente flor de algodão 200 ml,Aromas,ativo,11.2,45.9,ESS,un,150
+ARO-217,Aurora Aromas,Vela perfumada baunilha 180 g,Aromas,ativo,14.3,59.9,ESS,un,120
+ARO-222,Aurora Aromas,Incensário de latão,Aromas,ativo,21.0,74.9,INO,un,50
+COZ-301,Aurora Cozinha,Caneca de cerâmica rajada 350 ml,Cozinha,ativo,13.4,49.9,CER,cx 12 un,8
+COZ-305,Aurora Cozinha,Tigela de cerâmica funda,Cozinha,ativo,16.2,57.9,CER,un,80
+COZ-309,Aurora Cozinha,Coador de café em inox,Cozinha,ativo,27.5,94.9,INO,un,50
+COZ-312,Aurora Cozinha,Pote hermético de vidro 1 litro,Cozinha,ativo,15.8,54.9,CER,cx 12 un,6
+COZ-318,Aurora Cozinha,Colher de pau curva,Cozinha,ativo,5.9,24.9,CER,un,200
+CAS-403,Aurora Casa,"Jogo americano de algodão, 2 peças",Têxteis,ativo,18.6,64.9,TEX,un,60
+CAS-406,Aurora Casa,"Pano de prato bordado, 3 peças",Têxteis,ativo,13.2,44.9,TEX,un,100
+CAS-415,Aurora Casa,Capa de almofada listrada,Têxteis,ativo,19.4,69.9,TEX,un,60
+PRE-501,Aurora Presentes,Cartão de presente com envelope,Presentes,ativo,1.3,7.9,PAP,un,500
+PRE-507,Aurora Presentes,Caderno pontilhado A5,Presentes,ativo,10.9,42.9,PAP,un,100
+PRE-512,Aurora Presentes,Planner semanal de mesa,Presentes,ativo,9.7,39.9,PAP,un,100

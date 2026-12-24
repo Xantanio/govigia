@@ -10,7 +10,7 @@ Alguns produtos faltam enquanto outros ficam parados. Pela análise dos dados:
 
 - A falta de produto custou cerca de **R$ 650 mil de margem em 12 meses** (estimativa), e quase três quartos disso na Black Friday e no Natal.
 - Há cerca de **R$ 1,2 milhão** em estoque acima de 180 dias de venda, sem contar lançamentos.
-- Sem limite de dinheiro, valeria a pena comprar **R$ 4,2 milhões** até 29/12, contra um orçamento de **R$ 1,97 milhão**. É preciso escolher.
+- Sem limite de dinheiro, valeria a pena comprar **R$ 4,2 milhões** até 29/12, mais que o dobro do orçamento. É preciso escolher.
 
 São tamanhos do problema, não ganhos garantidos.
 
@@ -59,8 +59,8 @@ Comparação com formas mais simples de gastar o mesmo orçamento:
 | Forma de comprar | Gasto | Margem salva (estimativa, não medida) |
 |---|---|---|
 | Média de vendas, sem considerar o pico | R$ 1,70 milhão | R$ 3,8 milhões |
-| Com o pico, mais vendidos primeiro | R$ 1,97 milhão | R$ 4,4 milhões |
-| **Plano do GoVigIA** | **R$ 1,97 milhão** | **R$ 5,6 milhões** |
+| Com o pico, mais vendidos primeiro | todo o orçamento | R$ 4,4 milhões |
+| **Plano do GoVigIA** | **todo o orçamento** | **R$ 5,6 milhões** |
 
 A margem salva é medida contra não comprar nada, e as três linhas usam a nossa previsão. Ou seja, os R$ 5,6 milhões são uma estimativa para os próximos meses, não um retorno comprovado. O que já foi medido está logo abaixo.
 
@@ -330,6 +330,7 @@ agente/         investigação, decisão, memória e rotina do dia
 modelos/        conexão com cada provedor de IA
 validador/      limites e níveis de autonomia
 avaliacao/      medições, situações de resposta conhecida e notas
+loja/           a loja inventada da demonstração e o gerador dela
 web/            tela do usuário
 testes/         testes automáticos
 ```
@@ -361,13 +362,26 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. São cinco abas:
 
 Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 
-**Com `--demo`**, as respostas do agente são **simuladas por regra** e as queixas são contadas por busca de palavras. Serve para ver a tela, não para medir a IA. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
+**Com `--demo`**, a tela abre a **Casa Aurora, uma loja que não existe**: 36 produtos, 18 meses de vendas, estoque, compras e reclamações inventados por `python -m loja.gerar`. Oito produtos têm uma história para o agente investigar:
 
-Os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela mostra os dados do desafio e só responde no próprio computador.
+| Produto | O que há para descobrir |
+|---|---|
+| Sabonete líquido lavanda | Um lote está vazando agora |
+| Difusor capim-limão | O defeito era do lote antigo, e o novo vende sem queixas |
+| Creme para mãos karité | A irritação volta depois de cada entrega |
+| Spray de ambiente alecrim | As queixas pararam porque o estoque acabou |
+| Vela perfumada figo | A venda cai toda semana, e a média ainda não mostra |
+| Manta de algodão mostarda | A venda caiu uma vez e firmou |
+| Garrafa térmica | A venda subiu de patamar |
+| Chaleira de bico fino | Um pedido passou muito do prazo |
+
+Por enquanto, as respostas do agente nessa loja são **simuladas por regra**: servem para ver a tela, não para medir a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
+
+Sem `--demo`, os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela só responde no próprio computador.
 
 As cores se inspiram nas da Gocase, mas este não é um produto oficial da marca. A fonte Lato vem junto, com a licença em `web/estatico/fontes`. O visual usa só HTML, CSS e JavaScript do navegador, sem nada a mais para instalar.
 
-Requer Python 3.12 ou mais novo. Os dados não estão no repositório.
+Requer Python 3.12 ou mais novo. Os dados do desafio não estão no repositório. O orçamento e os custos de cada empresa ficam em `parametros.json`, na pasta dos CSVs de estoque; sem ele, valem os padrões inventados de `motor/parametros.py`. O arquivo tem três campos: `orcamento`, `custo_capital_ano` e `custo_armazenagem_mes`.
 
 ```
 pip install -r requirements.txt
