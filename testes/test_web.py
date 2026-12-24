@@ -1,12 +1,15 @@
 import argparse
 import json
+import shutil
+import subprocess
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from agente.registro import Registro
+from agente.registro import AGUARDANDO, Registro
 from agente.rotina import trabalhar
 from avaliacao.agente import FIM, HOJE, SITUACOES, ModeloSimulado, montar_loja
 from motor.parametros import Parametros
@@ -65,7 +68,7 @@ def test_cada_decisao_traz_motivo_numeros_e_provas(abrir):
     assert defeito["acao"] == "Suspender a compra e rever em 14 dias"
     assert defeito["numeros"][0] == {"rotulo": "Pedidos com queixa em 14 dias", "valor": "9"}
     assert defeito["sugestao"].startswith("O cálculo sugeria comprar")
-    assert [x["acao"] for x in defeito["outras"]] == ["Pausar a venda", "Avisar o fornecedor"] and "aguardando" in defeito["fases"]
+    assert [x["acao"] for x in defeito["outras"]] == ["Pausar a venda", "Avisar o fornecedor"]
     assert lote["acao"] == "Adiar a compra e rever em 30 dias"
     assert any("além do que se vende em 180 dias" in f for p in lote["provas"] for f in p["fatos"])
     assert lote["decidido_por"] == "Regra, sem IA (simulação)"
@@ -76,8 +79,58 @@ def test_situacao_nao_se_mistura_com_o_tipo_de_decisao(abrir):
     d = cliente.get("/api/painel").json()
     defeito = next(c for c in d["casos"] if c["sku"] == "P-7391")
     assert defeito["tom"] == "suspensa" and defeito["situacao"]["fase"] == "automatica"
-    assert defeito["fases"] == ["aguardando", "automatica"]  # pausar a venda ainda espera uma pessoa
+    assert {x["situacao"]["fase"] for x in defeito["outras"]} == {"aguardando"}  # pausar a venda espera uma pessoa
     assert next(x for x in d["plano"] if x["sku"] == "P-7391")["situacao"]["texto"] == "Compra suspensa"
+
+
+CONFERE_FILTROS = """
+const { opcoesDeTipo, opcoesDeSituacao, passaNoTipo, passaNaSituacao } = await import(process.argv[1]);
+let dados = "";
+for await (const parte of process.stdin) dados += parte;
+const d = JSON.parse(dados), saida = {};
+for (const [aba, itens] of Object.entries({ decisoes: d.casos, plano: d.plano, historico: d.respondidas })) {
+  saida[aba] = opcoesDeSituacao(aba, itens).flatMap(([situacao, rotulo]) => [[undefined], ...(opcoesDeTipo(aba, itens) ?? [])].map(([tipo]) => ({
+    tipo: tipo ?? null, rotulo, itens: itens.filter((x) => passaNoTipo(aba, x, tipo) && passaNaSituacao(x, situacao)),
+  })));
+}
+console.log(JSON.stringify(saida));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="precisa do Node para rodar o filtro da tela")
+def test_filtro_e_etiqueta_sempre_concordam(abrir):
+    """O caso que confundia: a compra suspensa é automática, e as propostas do mesmo produto foram respondidas."""
+    cliente, painel = abrir()
+    pendentes = cliente.get("/api/painel").json()["pendentes"]
+    defeito = {d["tipo"]: d["id"] for d in pendentes if d["sku"] == "P-7391"}
+    responder(cliente, defeito["pausar_venda"], aprovar=True)
+    responder(cliente, defeito["avisar_fornecedor"], aprovar=False)
+    responder(cliente, next(d["id"] for d in pendentes if d["tipo"] == "comprar"), aprovar=True)
+    d = cliente.get("/api/painel").json()
+    # Os estados que esta loja não produz, copiados de um item que existe.
+    extra = next(i for i in Registro(painel.registro).itens() if i["sku"] != "P-7391") | {"status": "sem_decisao"}
+    d["casos"] += [caso([extra])] + [caso([extra | {"status": s, "respondido_por": q}]) for s, q in (
+        ("recusada", "Ana"), ("recusada", "regra"), (AGUARDANDO, None),
+    )]
+    assert {c["situacao"]["fase"] for c in d["casos"]} == {"aguardando", "aprovada", "recusada", "automatica", "analise", "cancelada"}
+
+    modulo = (Path(__file__).parents[1] / "web/estatico/filtros.js").as_uri()
+    fim = subprocess.run(
+        ["node", "--input-type=module", "-e", CONFERE_FILTROS, modulo], input=json.dumps(d), capture_output=True, text=True, encoding="utf-8"
+    )
+    assert fim.returncode == 0, fim.stderr
+    abas = json.loads(fim.stdout)
+    for aba, lista in (("decisoes", d["casos"]), ("plano", d["plano"]), ("historico", d["respondidas"])):
+        for escolha in abas[aba]:
+            assert all(x["situacao"]["texto"] == escolha["rotulo"] for x in escolha["itens"])
+        # Cada item aparece em uma situação, e só em uma. O mesmo vale quando se combina com o tipo.
+        assert sum(len(e["itens"]) for e in abas[aba] if e["tipo"] is None) == len(lista)
+        if aba != "plano":
+            assert sum(len(e["itens"]) for e in abas[aba] if e["tipo"]) == len(lista)
+    achados = {e["rotulo"] for e in abas["decisoes"] if any(x["sku"] == "P-7391" for x in e["itens"])}
+    assert achados == {"Automática"}
+    propostas = {e["rotulo"]: e["tipo"] for e in abas["historico"] if e["tipo"] and any(x["sku"] == "P-7391" for x in e["itens"])}
+    assert propostas == {"Aprovada": "pausar_venda", "Recusada": "avisar_fornecedor"}
 
 
 def test_aprovar_e_recusar_ficam_gravados(abrir):
@@ -161,7 +214,7 @@ def test_caso_sem_decisao_pede_analise():
     registro = Registro()
     registro.anotar_sem_decisao(HOJE, "A", origem="agente", conflitos=[], passos=[{"passo": 1, "erro": "Falta a justificativa"}])
     c = casos(registro.itens())[0]
-    assert c["tom"] == "sem_decisao" and c["fases"] == ["analise"]
+    assert c["tom"] == "sem_decisao" and c["situacao"]["fase"] == "analise"
     assert c["passos"][0]["fez"] == "Foi corrigido: Falta a justificativa"
 
 
@@ -176,7 +229,7 @@ def test_demonstracao_traz_o_caso_de_outra_data_sem_pedir_resposta(tmp_path):
     painel = Painel(base, compras, HOJE, pd.Timestamp(FIM), arquivo, queixas, parametros=P, referencias={}, avisos=[demo.AVISO], historico=historico)
     d = painel.dados()
     antigo = next(c for c in d["casos"] if c.get("historico"))
-    assert "aguardando" not in antigo["fases"] and antigo["outras"][0]["situacao"]["texto"] == "Precisaria de aprovação"
+    assert antigo["outras"][0]["situacao"]["texto"] == "Precisaria de aprovação"
     assert "sem IA" in d["avisos"][0]
 
 
