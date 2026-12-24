@@ -65,10 +65,19 @@ def test_cada_decisao_traz_motivo_numeros_e_provas(abrir):
     assert defeito["acao"] == "Suspender a compra e rever em 14 dias"
     assert defeito["numeros"][0] == {"rotulo": "Pedidos com queixa em 14 dias", "valor": "9"}
     assert defeito["sugestao"].startswith("O cálculo sugeria comprar")
-    assert [x["acao"] for x in defeito["outras"]] == ["Pausar a venda", "Avisar o fornecedor"] and defeito["espera"]
+    assert [x["acao"] for x in defeito["outras"]] == ["Pausar a venda", "Avisar o fornecedor"] and "aguardando" in defeito["fases"]
     assert lote["acao"] == "Adiar a compra e rever em 30 dias"
     assert any("além do que se vende em 180 dias" in f for p in lote["provas"] for f in p["fatos"])
     assert lote["decidido_por"] == "Regra do sistema" and defeito["decidido_por"] == "Regra, sem IA (simulação)"
+
+
+def test_situacao_nao_se_mistura_com_o_tipo_de_decisao(abrir):
+    cliente, _ = abrir()
+    d = cliente.get("/api/painel").json()
+    defeito = next(c for c in d["casos"] if c["sku"] == "P-7391")
+    assert defeito["tom"] == "suspensa" and defeito["situacao"]["fase"] == "automatica"
+    assert defeito["fases"] == ["aguardando", "automatica"]  # pausar a venda ainda espera uma pessoa
+    assert next(x for x in d["plano"] if x["sku"] == "P-7391")["situacao"]["texto"] == "Compra suspensa"
 
 
 def test_aprovar_e_recusar_ficam_gravados(abrir):
@@ -81,10 +90,10 @@ def test_aprovar_e_recusar_ficam_gravados(abrir):
     gravado = {i["id"]: i for i in Registro(painel.registro).itens()}
     assert gravado[primeiro]["status"] == "executada" and gravado[primeiro]["respondido_por"] == "Ana"
     assert gravado[segundo]["motivo_da_resposta"] == "Preço vai cair"
-    assert situacao(gravado[segundo])["texto"] == "Recusada por Rui"
+    assert situacao(gravado[segundo])["texto"] == "Recusada" and situacao(gravado[segundo])["pessoa"] == "Rui"
     historico = {x["id"]: x for x in d["respondidas"]}
     assert historico[primeiro]["pessoa"] == "Ana" and historico[primeiro]["quando"].endswith("Z")
-    assert historico[segundo]["resultado"] == "recusada" and historico[segundo]["situacao"]["motivo"] == "Preço vai cair"
+    assert historico[segundo]["situacao"]["fase"] == "recusada" and historico[segundo]["situacao"]["motivo"] == "Preço vai cair"
     assert all(x["destino"] for x in d["respondidas"])
     assert not set(historico) & {x["id"] for x in d["pendentes"]}
     repetida = responder(cliente, primeiro)
@@ -152,7 +161,7 @@ def test_caso_sem_decisao_pede_analise():
     registro = Registro()
     registro.anotar_sem_decisao(HOJE, "A", origem="agente", conflitos=[], passos=[{"passo": 1, "erro": "Falta a justificativa"}])
     c = casos(registro.itens())[0]
-    assert c["tom"] == "sem_decisao" and c["espera"]
+    assert c["tom"] == "sem_decisao" and c["fases"] == ["analise"]
     assert c["passos"][0]["fez"] == "Foi corrigido: Falta a justificativa"
 
 
@@ -167,7 +176,7 @@ def test_demonstracao_traz_o_caso_de_outra_data_sem_pedir_resposta(tmp_path):
     painel = Painel(base, compras, HOJE, pd.Timestamp(FIM), arquivo, queixas, parametros=P, referencias={}, avisos=[demo.AVISO], historico=historico)
     d = painel.dados()
     antigo = next(c for c in d["casos"] if c.get("historico"))
-    assert not antigo["espera"] and antigo["outras"][0]["situacao"]["texto"] == "Precisaria de aprovação"
+    assert "aguardando" not in antigo["fases"] and antigo["outras"][0]["situacao"]["texto"] == "Precisaria de aprovação"
     assert "sem IA" in d["avisos"][0]
 
 

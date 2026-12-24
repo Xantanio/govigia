@@ -36,6 +36,7 @@ const simples = (t) => t.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p
 const contar = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 
 const selo = (s) => h("span", { class: `selo ${s.classe}` }, s.texto);
+const resposta = (s) => (s.pessoa || s.motivo) && h("p", { class: "miudos" }, [s.pessoa && `Respondida por ${s.pessoa}.`, s.motivo && `Motivo: ${s.motivo}`].filter(Boolean).join(" "));
 const sinais = (lista) => lista.map((s) => h("span", { class: "sinal" }, s));
 
 function produto(sku, titulo = "h3") {
@@ -55,10 +56,18 @@ function prazo(p) {
 
 const TIPOS = {
   precisa: [["comprar", "Compras"], ["liquidar", "Liquidações"], ["pausar_venda", "Pausar venda"], ["avisar_fornecedor", "Avisar fornecedor"]],
-  decisoes: [["comprar", "Comprar"], ["adiada", "Adiadas"], ["suspensa", "Suspensas"], ["sem_decisao", "Sem decisão"], ["espera", "Aguardando aprovação"]],
-  plano: [["espera", "Aguardando aprovação"], ["feita", "Feitas"], ["suspensa", "Suspensas"], ["adiada", "Adiadas ou na fila"], ["recusada", "Recusadas"]],
-  parados: [],
-  historico: [["aprovada", "Aprovadas ou feitas"], ["recusada", "Recusadas ou canceladas"]],
+  decisoes: [["comprar", "Comprar"], ["adiada", "Adiadas"], ["suspensa", "Suspensas"], ["sem_decisao", "Sem decisão"]],
+  historico: [["comprar", "Compras"], ["liquidar", "Liquidações"], ["pausar_venda", "Pausar venda"], ["avisar_fornecedor", "Avisar fornecedor"]],
+};
+// O tipo diz o que foi decidido. A situação diz em que pé está. São dois filtros, que se combinam.
+const FASES = [
+  ["aguardando", "Aguardando aprovação"], ["aprovada", "Aprovadas"], ["recusada", "Recusadas"],
+  ["automatica", "Não precisaram de aprovação"], ["cancelada", "Canceladas por regra"], ["analise", "Precisam de análise manual"],
+];
+const SITUACOES = {
+  decisoes: FASES,
+  historico: FASES,
+  plano: [["espera", "Aguardando aprovação"], ["feita", "Compradas"], ["suspensa", "Suspensas"], ["adiada", "Adiadas ou na fila"], ["recusada", "Recusadas"]],
 };
 const ORDENS = {
   precisa: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["nome", "Produto"]],
@@ -69,10 +78,14 @@ const ORDENS = {
 };
 const TIPO_DE = {
   precisa: (x, t) => x.tipo === t,
-  decisoes: (x, t) => (t === "espera" ? x.espera : x.tom === t),
-  plano: (x, t) => x.situacao.classe === t,
+  decisoes: (x, t) => x.tom === t,
   parados: (x, t) => x.tipo === t,
-  historico: (x, t) => x.resultado === t,
+  historico: (x, t) => x.tipo === t,
+};
+const SITUACAO_DE = {
+  decisoes: (x, s) => x.fases.includes(s),
+  historico: (x, s) => x.situacao.fase === s,
+  plano: (x, s) => x.situacao.classe === s,
 };
 
 function aplicar(itens) {
@@ -84,6 +97,7 @@ function aplicar(itens) {
     const texto = simples([x.sku, p.nome, p.marca, p.fornecedor].join(" "));
     return palavras.every((q) => texto.includes(q)) && (!f.marca || p.marca === f.marca) &&
       (!f.fornecedor || p.fornecedor === f.fornecedor) && (!f.tipo || TIPO_DE[aba](x, f.tipo)) &&
+      (!f.situacao || SITUACAO_DE[aba](x, f.situacao)) &&
       (!f.urgentes || x.prazo?.urgente) && (!f.alerta || p.em_alerta);
   };
   // Produto em alerta primeiro, depois a data limite do pedido. Sem prazo fica no fim.
@@ -107,13 +121,17 @@ function barraDeFiltros(itens, corpo) {
     h("select", { onchange: mudar(campo) },
       todos && h("option", { value: "" }, todos),
       lista.map(([v, t]) => h("option", { value: v, selected: f[campo] === v }, todos ? t : `Ordem: ${t.toLocaleLowerCase("pt-BR")}`))));
-  const tipos = aba === "parados" ? painel.recomendacoes.map((x) => [x.tipo, x.titulo]) : TIPOS[aba];
-  const [rotulo, todos] = { precisa: ["Tipo", "Todos os tipos"], parados: ["Recomendação", "Todas as recomendações"] }[aba] ?? ["Situação", "Todas as situações"];
+  // Só entram as opções que existem na lista. A escolhida fica, mesmo se a última dela acabou de ser respondida.
+  const existentes = (lista, regra, atual) => lista?.filter(([v]) => v === atual || itens.some((x) => regra(x, v)));
+  const tipos = existentes(aba === "parados" ? painel.recomendacoes.map((x) => [x.tipo, x.titulo]) : TIPOS[aba], TIPO_DE[aba], f.tipo);
+  const situacoes = existentes(aba === "plano" && f.lista === "fora" ? undefined : SITUACOES[aba], SITUACAO_DE[aba], f.situacao);
+  const [rotulo, todos] = { decisoes: ["Decisão", "Todas as decisões"], parados: ["Recomendação", "Todas as recomendações"] }[aba] ?? ["Tipo", "Todos os tipos"];
   return h("div", { class: "filtros", role: "search" },
     h("label", { class: "busca" }, h("span", { class: "oculto" }, "Buscar"), h("input", { type: "search", placeholder: "Buscar produto, marca ou código", value: f.busca || "", oninput: mudar("busca") })),
     escolha("Marca", "marca", opcoes("marca"), "Todas as marcas"),
     escolha("Fornecedor", "fornecedor", opcoes("fornecedor"), "Todos os fornecedores"),
-    !(aba === "plano" && f.lista === "fora") && escolha(rotulo, "tipo", tipos, todos),
+    tipos && escolha(rotulo, "tipo", tipos, todos),
+    situacoes && escolha("Situação", "situacao", situacoes, "Todas as situações"),
     escolha("Ordenar por", "ordem", ORDENS[aba]));
 }
 
@@ -129,7 +147,7 @@ function listagem(itens, mostrar, vazio, agrupar) {
   const corpo = () => {
     const f = filtros[aba];
     const achados = aplicar(itens);
-    const filtrado = f.busca || f.marca || f.fornecedor || f.tipo || f.urgentes || f.alerta;
+    const filtrado = f.busca || f.marca || f.fornecedor || f.tipo || f.situacao || f.urgentes || f.alerta;
     if (agrupar && !filtrado && achados.length) return lugar.replaceChildren(...agrupar(achados));
     lugar.replaceChildren(
       h("p", { class: "achados", role: "status" },
@@ -233,12 +251,15 @@ function cartaoDoCaso(c) {
     no.replaceWith(novo);
     novo.querySelector("[aria-expanded]").focus();
   };
+  const esperando = c.outras.filter((x) => x.situacao.fase === "aguardando").length;
   const no = h("article", { "data-chave": c.chave, class: `caso${aberto ? " aberto" : ""}` },
     c.exemplo && h("p", { class: "exemplo" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`),
-    h("div", { class: "linha" }, produto(c.sku), selo(c.situacao)),
+    h("div", {}, selo(c.situacao), esperando > 0 && c.situacao.fase !== "aguardando" &&
+      h("span", { class: "selo espera" }, contar(esperando, "ação aguarda aprovação", "ações aguardam aprovação"))),
+    produto(c.sku),
     h("p", { class: "decisao" }, c.acao, c.valor > 0 && ` por ${reais(c.valor)}`),
     c.motivo && h("p", {}, c.motivo),
-    c.situacao.motivo && h("p", { class: "miudos" }, `Motivo: ${c.situacao.motivo}`),
+    resposta(c.situacao),
     c.numeros.length > 0 && h("dl", { class: "numeros" }, c.numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),
     h("div", {}, h("button", { class: "link", "aria-expanded": String(aberto), onclick: alternar }, aberto ? "Fechar detalhes" : "Ver detalhes")),
     aberto && detalhes(c));
@@ -253,7 +274,7 @@ function detalhes(c) {
       c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
     c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
     c.outras.length > 0 && bloco("Também propôs", h("ul", {}, c.outras.map((x) =>
-      h("li", {}, `${x.acao} `, selo(x.situacao), x.mensagem && h("p", { class: "miudos" }, `“${x.mensagem}”`))))),
+      h("li", {}, `${x.acao} `, selo(x.situacao), resposta(x.situacao), x.mensagem && h("p", { class: "miudos" }, `“${x.mensagem}”`))))),
     c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
       h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
     h("p", { class: "miudos" }, `Decidido em ${dia(c.dia)}`, c.decidido_por && `. Quem decidiu: ${c.decidido_por}`));
@@ -310,7 +331,7 @@ function telaPlano() {
     h("td", { class: "numero" }, reais(x.valor)),
     h("td", { class: "numero" }, reais(x.ganho, 0)),
     h("td", {}, sinais(x.sinais)),
-    h("td", {}, selo(x.situacao)));
+    h("td", {}, selo(x.situacao), resposta(x.situacao)));
   const tabela = (lista) => h("div", { class: "tabela" }, h("table", {},
     h("thead", {}, h("tr", {}, h("th", {}, "Produto"), h("th", {}, "Prazo"),
       h("th", { class: "numero" }, fora ? "Faltariam (un.)" : "Unidades"), h("th", { class: "numero" }, fora ? "Custaria mais" : "Valor"),
@@ -344,7 +365,7 @@ function telaParados() {
     h("td", { class: "numero" }, reais(x.custo_por_mes)),
     h("td", { class: "quebra" }, h("b", {}, x.recomendacao, x.desconto && ` de ${inteiro(100 * x.desconto)}%`),
       x.ganho && h("p", { class: "miudos" }, `Ganho suposto: ${reais(x.ganho[0], 0)} a ${reais(x.ganho[1], 0)}`),
-      x.situacao && h("p", {}, selo(x.situacao)),
+      x.situacao && h("p", {}, selo(x.situacao)), x.situacao && resposta(x.situacao),
       x.situacao?.classe === "espera" && h("button", { class: "link", onclick: () => ir("precisa", { tipo: "liquidar", busca: x.sku }) }, "Responder")));
   const tabela = (lista) => h("div", { class: "tabela" }, h("table", {},
     h("thead", {}, h("tr", {}, h("th", {}, "Produto"), h("th", { class: "numero" }, "Em excesso (un.)"), h("th", { class: "numero" }, "Vende por dia"),
@@ -379,8 +400,8 @@ function telaHistorico() {
       h("p", { class: "por" }, x.destino),
       x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu")),
     h("div", {}, selo(x.situacao),
-      x.situacao.motivo && h("p", { class: "por" }, `Motivo: ${x.situacao.motivo}`),
-      h("p", { class: "miudos" }, quando(x) ? `Respondida em ${quando(x)}` : `Decisão do dia ${dia(x.dia)}`)),
+      resposta(x.situacao),
+      h("p", { class: "miudos" }, quando(x) ? `Em ${quando(x)}` : `Decisão do dia ${dia(x.dia)}`)),
     h("div", { class: "valor" }, x.valor ? reais(x.valor) : ""));
   return [
     h("h1", {}, "O que já foi resolvido"),

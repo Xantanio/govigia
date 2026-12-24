@@ -65,23 +65,24 @@ def tom(d: dict) -> str:
 
 
 def situacao(d: dict) -> dict:
-    """Quem decidiu e em que pé está. ``classe`` escolhe a cor, sempre junto do texto."""
+    """Em que pé está a decisão. Não diz qual foi: isso é ``acao`` e ``tom``.
+
+    ``fase`` serve ao filtro, e ``classe`` escolhe a cor, sempre junto do texto.
+    O nome de quem respondeu vai separado, porque pode ser comprido.
+    """
     quem = d.get("respondido_por")
+    pessoa = "" if quem in (None, "regra") else quem
     if d["status"] == RECUSADA:
-        por_regra = quem == "regra"
-        texto = "Cancelada por regra" if por_regra else f"Recusada por {quem}"
-        return {"classe": "recusada", "texto": texto, "motivo": d.get("motivo_da_resposta", "")}
-    if d["status"] == AGUARDANDO:
-        return {"classe": "espera", "texto": "Aguardando aprovação", "motivo": ""}
-    if d["status"] == SEM_DECISAO:
-        return {"classe": "espera", "texto": "Precisa de análise manual", "motivo": ""}
-    if d["status"] == EXECUTADA and quem:
-        return {"classe": "feita", "texto": f"Aprovada por {quem}", "motivo": d.get("motivo_da_resposta", "")}
-    if tom(d) == "suspensa":
-        return {"classe": "suspensa", "texto": "Compra suspensa", "motivo": ""}
-    return {"classe": "adiada", "texto": "Compra adiada", "motivo": ""} if tom(d) == "adiada" else {
-        "classe": "feita", "texto": "Feita dentro dos limites", "motivo": ""
-    }
+        fase, classe, texto = ("recusada", "recusada", "Recusada") if pessoa else ("cancelada", "recusada", "Cancelada por regra")
+    elif d["status"] == AGUARDANDO:
+        fase, classe, texto = "aguardando", "espera", "Aguardando aprovação"
+    elif d["status"] == SEM_DECISAO:
+        fase, classe, texto = "analise", "espera", "Precisa de análise manual"
+    elif pessoa:
+        fase, classe, texto = "aprovada", "feita", "Aprovada"
+    else:
+        fase, classe, texto = "automatica", "feita", "Não precisou de aprovação"
+    return {"fase": fase, "classe": classe, "texto": texto, "pessoa": pessoa, "motivo": d.get("motivo_da_resposta", "")}
 
 
 def destino(d: dict) -> str:
@@ -226,7 +227,8 @@ def caso(decisoes: list[dict]) -> dict:
         "acao": acao(d),
         "valor": d["valor"],
         "situacao": situacao(d),
-        "espera": any(x["status"] in (AGUARDANDO, SEM_DECISAO) for x in decisoes),
+        # Suspender não pede aprovação, mas pausar a venda, no mesmo caso, pede. O filtro acha pelos dois.
+        "fases": sorted({situacao(x)["fase"] for x in decisoes}),
         "motivo": d.get("justificativa", "").removeprefix("[simulado] "),
         "sinais": [CONFLITOS.get(c, c) for c in d.get("conflitos", [])],
         "sugestao": _sugestao_do_plano(d.get("plano")),

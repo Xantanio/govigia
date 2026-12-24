@@ -55,8 +55,8 @@ main { max-width: 1240px; margin: auto; padding: 36px 32px 88px; }
 
 /* Filtros */
 .filtros { display: flex; flex-wrap: wrap; gap: 10px; margin: 36px 0 18px; }
-.filtros input, .filtros select { background: var(--folha); color: var(--tinta); border: 0; border-radius: 9px; height: 44px; padding: 0 14px; font-size: 15px; box-shadow: 0 1px 2px #20265c26; }
-.filtros input { width: 270px; } .filtros select { max-width: 230px; }
+.filtros input, .filtros select { background: var(--folha); color: var(--tinta); border: 0; border-radius: 9px; height: 44px; padding: 0 10px; font-size: 14px; box-shadow: 0 1px 2px #20265c26; }
+.filtros input { width: 240px; } .filtros select { max-width: 195px; }
 .filtros input::placeholder { color: var(--suave); }
 .achados { color: var(--suave); font-size: 15px; margin: 0 0 14px; display: flex; gap: 14px; }
 .link { background: none; border: 0; padding: 0; color: var(--acao); font-weight: 700; text-align: left; }
@@ -71,6 +71,8 @@ main { max-width: 1240px; margin: auto; padding: 36px 32px 88px; }
 .selo.espera { background: var(--amarelo-fundo); color: var(--amarelo); }
 .selo.suspensa { background: var(--coral-fundo); color: var(--coral); }
 .sinal { display: inline-block; background: var(--apoio); border-radius: 6px; padding: 2px 9px; font-size: 13px; margin: 2px 4px 2px 0; white-space: nowrap; }
+p, h2, h3, li, td b { overflow-wrap: anywhere; }
+.pedido > *, .caso > * { min-width: 0; }
 .miudos { font-size: 14px; color: var(--suave); }
 .codigo { color: var(--suave); font-size: 13px; }
 .atrasado { color: var(--coral); font-weight: 700; }
@@ -117,8 +119,7 @@ main { max-width: 1240px; margin: auto; padding: 36px 32px 88px; }
 .casos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 24px; align-items: start; }
 .caso { background: var(--folha); border-radius: 14px; box-shadow: var(--sombra); padding: 24px; display: grid; gap: 14px; }
 .caso.aberto { grid-column: 1 / -1; padding: 32px; }
-.caso .linha { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
-.caso .selo { flex: none; }
+.caso .selo { margin: 0 8px 4px 0; }
 .caso { scroll-margin-top: 130px; }
 .flutua { position: sticky; bottom: 24px; display: block; margin: 24px 0 0 auto; background: var(--marinho); color: #fff; box-shadow: var(--sombra-alta); padding: 12px 22px; }
 .flutua:hover { background: var(--acao-escuro); }
