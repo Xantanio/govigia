@@ -5,7 +5,7 @@ mesmo id, e a última vale. Assim o histórico nunca é reescrito.
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path
 
 import pandas as pd
@@ -13,6 +13,13 @@ import pandas as pd
 from validador import Acao, Nivel, Veredito
 
 EXECUTADA, AGUARDANDO, RECUSADA, SEM_DECISAO = "executada", "aguardando", "recusada", "sem_decisao"
+
+
+def alerta_novo(decisao: dict, em_alerta: Collection[str]) -> bool:
+    """A decisão põe o produto na rua, mas foi tomada antes de ele entrar em alerta."""
+    if decisao["tipo"] not in ("comprar", "liquidar") or decisao["sku"] not in em_alerta:
+        return False
+    return "reclamacoes" not in decisao.get("conflitos", [])
 
 
 class RegistroCorrompido(RuntimeError):
@@ -63,8 +70,10 @@ class Registro:
     def anotar_sem_decisao(self, dia, sku: str, **contexto) -> dict:
         return self._novo(dia, sku, tipo="investigar", parametros={}, valor=0.0, status=SEM_DECISAO, motivos=[], **contexto)
 
-    def responder(self, id_: int, aprovar: bool, pessoa: str, orcamento: float) -> dict:
-        """A resposta de uma pessoa. O orçamento é conferido de novo na hora de aprovar uma compra."""
+    def responder(
+        self, id_: int, aprovar: bool, pessoa: str, orcamento: float, motivo: str = "", em_alerta: Collection[str] = ()
+    ) -> dict:
+        """A resposta de uma pessoa. Na hora de aprovar, o orçamento e os alertas são conferidos de novo."""
         item = self._itens.get(id_)
         if item is None or item["status"] != AGUARDANDO:
             raise ValueError(f"A decisão {id_} não está aguardando aprovação")
@@ -72,17 +81,23 @@ class Registro:
             raise ValueError("Informe quem está respondendo")
         if aprovar and item["tipo"] == "comprar" and self.comprometido() > orcamento + 0.005:
             raise ValueError("O orçamento atual não cobre as compras já comprometidas")
-        return self._gravar(item | {"status": EXECUTADA if aprovar else RECUSADA, "respondido_por": pessoa.strip()})
+        if aprovar and alerta_novo(item, em_alerta):
+            raise ValueError("O produto entrou em alerta de reclamações depois desta proposta. Investigue antes de aprovar")
+        resposta = {"status": EXECUTADA if aprovar else RECUSADA, "respondido_por": pessoa.strip()}
+        if motivo.strip():
+            resposta["motivo_da_resposta"] = motivo.strip()
+        return self._gravar(item | resposta)
 
     def itens(self, sku: str | None = None, status: Iterable[str] | None = None) -> list[dict]:
         return [i for i in self._itens.values() if sku in (None, i["sku"]) and (status is None or i["status"] in status)]
 
-    def _compras_vivas(self) -> list[dict]:
-        return [i for i in self.itens(status=(EXECUTADA, AGUARDANDO)) if i["tipo"] == "comprar"]
+    def _compras_vivas(self, antes_de=None) -> list[dict]:
+        vivas = [i for i in self.itens(status=(EXECUTADA, AGUARDANDO)) if i["tipo"] == "comprar"]
+        return vivas if antes_de is None else [i for i in vivas if pd.Timestamp(i["dia"]) < pd.Timestamp(antes_de)]
 
-    def comprometido(self) -> float:
+    def comprometido(self, antes_de=None) -> float:
         """Compras feitas e as que esperam aprovação: o dinheiro delas já tem dono."""
-        return sum(i["valor"] for i in self._compras_vivas())
+        return sum(i["valor"] for i in self._compras_vivas(antes_de))
 
     def comprado_desde(self, dia) -> dict[str, float]:
         total: dict[str, float] = {}
@@ -91,7 +106,7 @@ class Registro:
                 total[i["sku"]] = total.get(i["sku"], 0.0) + i["valor"]
         return total
 
-    def como_compras(self, unidades_por_lote: pd.Series, fornecedor: pd.Series) -> pd.DataFrame:
+    def como_compras(self, unidades_por_lote: pd.Series, fornecedor: pd.Series, antes_de=None) -> pd.DataFrame:
         """As compras no formato da base, para o plano contar com elas.
 
         Inclui as que esperam aprovação: o dinheiro delas já está separado, e sem
@@ -102,6 +117,6 @@ class Registro:
                 "sku": i["sku"], "fornecedor": fornecedor[i["sku"]], "data_pedido": pd.Timestamp(i["dia"]),
                 "data_recebimento": pd.NaT, "unidades": i["parametros"]["lotes"] * int(unidades_por_lote[i["sku"]]),
             }
-            for i in self._compras_vivas()
+            for i in self._compras_vivas(antes_de)
         ]
         return pd.DataFrame(linhas, columns=["sku", "fornecedor", "data_pedido", "data_recebimento", "unidades"])
