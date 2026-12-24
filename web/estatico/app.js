@@ -215,37 +215,90 @@ function telaPrecisa() {
   ];
 }
 
-/* Investigação ao vivo, só no link público */
+/* Link público: a cópia do visitante fica no navegador, nesta aba. O servidor não guarda nada. */
 
-async function pedir(caminho) {
+const guardado = (chave) => { try { return sessionStorage.getItem(chave); } catch { return null; } };
+function guardar(chave, valor) {
   try {
-    painel = await buscar(caminho, { method: "POST" });
+    if (valor == null) sessionStorage.removeItem(chave);
+    else sessionStorage.setItem(chave, valor);
+  } catch { /* navegador sem armazenamento: vale só até recarregar a página */ }
+}
+let copia = guardado("govigia-visita");
+let aoVivo = null;  // a investigação em andamento: sku e passos
+
+function receber(novo) {
+  painel = novo;
+  if (painel.visita) guardar("govigia-visita", copia = painel.visita.estado);
+}
+
+const enviar = (caminho, corpo) => buscar(caminho, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+
+async function recomecar() {
+  try {
+    const novo = await buscar("/api/painel");
+    receber(novo);
     desenhar();
-    acompanhar();
   } catch (erro) {
-    aviso(erro instanceof TypeError ? "Sem resposta do servidor. Tente de novo." : erro.message);
+    aviso(semResposta(erro));
   }
 }
 
-/** Pergunta de tempos em tempos como vai a investigação, e troca só o cartão dela. */
-function acompanhar() {
-  clearTimeout(acompanhar.relogio);
-  if (painel.visita?.ao_vivo?.andamento?.estado !== "rodando") return;
-  acompanhar.relogio = setTimeout(async () => {
-    try {
-      const { andamento } = await buscar("/api/andamento");
-      if (andamento?.estado === "rodando") {
-        painel.visita.ao_vivo.andamento = andamento;
-        document.querySelector("[data-andamento]")?.replaceWith(passosAoVivo(andamento));
-      } else {
-        painel = await buscar("/api/painel");
-        if (andamento?.estado === "pronto") abertos.add(painel.casos.find((c) => c.sku === andamento.sku && !c.historico)?.chave);
-        desenhar();
-        aviso(andamento?.mensagem ?? "A visita terminou. Recarregue a página.");
+const semResposta = (erro) => erro instanceof TypeError ? "Sem resposta do servidor. Tente de novo." : erro.message;
+
+/* Investigação ao vivo, só no link público */
+
+const FALHOU = "A conexão caiu antes de a IA terminar. A decisão anterior continua valendo.";
+const pedidosFeitos = () => Number(guardado("govigia-pedidos-a-ia")) || 0;
+const restamPedidos = (v) => Math.max(Math.min(v.restam, v.por_visita - pedidosFeitos()), 0);
+
+/** Entrega cada linha da resposta assim que chega. */
+async function* linhas(resposta) {
+  const leitor = resposta.body.getReader(), texto = new TextDecoder();
+  let resto = "";
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) return;
+    const partes = (resto + texto.decode(value, { stream: true })).split("\n");
+    resto = partes.pop();
+    for (const p of partes) if (p) yield JSON.parse(p);
+  }
+}
+
+async function investigar(sku) {
+  aoVivo = { sku, passos: [] };
+  desenhar();
+  let fim = null;
+  try {
+    const resposta = await fetch(`/api/casos/${encodeURIComponent(sku)}/investigar`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estado: copia }),
+    });
+    if (!resposta.ok) throw new Error((await resposta.json().catch(() => ({}))).detail || "A IA não pôde começar agora.");
+    guardar("govigia-pedidos-a-ia", pedidosFeitos() + 1);
+    for await (const novidade of linhas(resposta)) {
+      if (novidade.fim) fim = novidade;
+      else if (novidade.passo) {
+        aoVivo.passos.push(novidade.passo);
+        document.querySelector("[data-andamento]")?.replaceWith(passosAoVivo(aoVivo));
       }
-    } catch { /* uma falha de rede não interrompe: pergunta de novo */ }
-    acompanhar();
-  }, 2500);
+    }
+    if (!fim) throw new Error(FALHOU);
+    let texto = fim.mensagem;
+    // Pede a tela de novo com a cópia de agora: a pessoa pode ter respondido outros casos enquanto a IA trabalhava.
+    const novo = await enviar("/api/visita", { estado: copia, troca: fim.troca ?? null });
+    receber(novo);
+    if (fim.fim === "pronto") {
+      texto = novo.trocou ? "A IA terminou. O cartão mostra a decisão nova."
+        : novo.trocou === false ? "Você respondeu este caso enquanto a IA investigava. Sua resposta continua valendo." : FALHOU;
+      if (novo.trocou) abertos.add(painel.casos.find((c) => c.sku === sku && !c.historico)?.chave);
+    }
+    aviso(texto);
+  } catch (erro) {
+    aviso(erro instanceof TypeError ? FALHOU : erro.message);
+  } finally {
+    aoVivo = null;
+    desenhar();
+  }
 }
 
 const passosAoVivo = (a) => h("div", { class: "ao-vivo", "data-andamento": true, role: "status" },
@@ -255,17 +308,18 @@ const passosAoVivo = (a) => h("div", { class: "ao-vivo", "data-andamento": true,
 function investigarAgora(c) {
   const v = painel.visita?.ao_vivo;
   if (!v || c.por_regra || c.historico) return null;
-  if (v.andamento?.estado === "rodando") return v.andamento.sku === c.sku ? passosAoVivo(v.andamento) : null;
-  if (!v.restam || [c.situacao, ...c.outras.map((x) => x.situacao)].some((s) => s.pessoa)) return null;
-  return h("div", {}, h("button", { class: "botao", onclick: () => pedir(`/api/casos/${encodeURIComponent(c.sku)}/investigar`) }, "Investigar agora com a IA"));
+  if (aoVivo) return aoVivo.sku === c.sku ? passosAoVivo(aoVivo) : null;
+  if (!restamPedidos(v) || [c.situacao, ...c.outras.map((x) => x.situacao)].some((s) => s.pessoa)) return null;
+  return h("div", {}, h("button", { class: "botao", onclick: () => investigar(c.sku) }, "Investigar agora com a IA"));
 }
 
 function usoDaIA() {
   const v = painel.visita?.ao_vivo;
   if (!v) return null;
-  return h("p", { class: "apoio" }, v.restam
-    ? `Você pode pedir à IA real para investigar um caso agora. Restam ${contar(v.restam, "pedido", "pedidos")}, porque a cota é gratuita.`
-    : "Os pedidos à IA ao vivo acabaram por hoje. As decisões gravadas continuam aqui.");
+  const restam = restamPedidos(v);
+  return h("p", { class: "apoio" }, v.restam == null ? "A IA ao vivo não está disponível agora. As decisões gravadas continuam aqui." : restam
+    ? `Você pode pedir à IA real para investigar um caso agora. Restam ${contar(restam, "pedido", "pedidos")}, porque a cota é gratuita.`
+    : `${v.restam ? "Você já usou os seus pedidos à IA ao vivo." : "Os pedidos à IA ao vivo acabaram por hoje."} As decisões gravadas continuam aqui.`);
 }
 
 /* Decisões do agente */
@@ -510,7 +564,7 @@ const recado = (texto) => aviso(texto, h("button", { onclick: () => { $("recado"
 async function buscar(caminho, opcoes) {
   const resposta = await fetch(caminho, opcoes);
   const corpo = await resposta.json().catch(() => ({}));
-  if (!resposta.ok) throw new Error(typeof corpo.detail === "string" ? corpo.detail : "Não deu para concluir. Confira os campos.");
+  if (!resposta.ok) throw Object.assign(new Error(typeof corpo.detail === "string" ? corpo.detail : "Não deu para concluir. Confira os campos."), { status: resposta.status });
   return corpo;
 }
 
@@ -524,9 +578,7 @@ $("formulario").addEventListener("submit", async (e) => {
   localStorage.setItem("govigia-pessoa", pessoa);
   $("confirmar").disabled = true;
   try {
-    painel = await buscar(`/api/decisoes/${pergunta.x.id}/resposta`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aprovar: pergunta.aprovar, pessoa, motivo }),
-    });
+    receber(await enviar(`/api/decisoes/${pergunta.x.id}/resposta`, { aprovar: pergunta.aprovar, pessoa, motivo, estado: copia }));
     $("dialogo").close();
     desenhar();
     $("tela").focus({ preventScroll: true });
@@ -545,8 +597,8 @@ function desenhar() {
   $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
   $("loja").hidden = !painel.loja;
   $("loja").textContent = painel.loja?.nome ?? "";
-  $("avisos").replaceChildren(...(painel.loja ? [h("p", { class: "apresentacao" }, h("strong", {}, `A ${painel.loja.nome}`), ` ${painel.loja.sobre}`)] : []), ...painel.avisos.map((a) => h("p", {}, a)), ...(painel.visita ? [h("p", {}, `O que você responder aqui só aparece para você e some depois de ${painel.visita.horas} horas sem uso. `,
-    painel.visita.iniciada && h("button", { class: "link", onclick: () => pedir("/api/recomecar") }, "Recomeçar"))] : []));
+  $("avisos").replaceChildren(...(painel.loja ? [h("p", { class: "apresentacao" }, h("strong", {}, `A ${painel.loja.nome}`), ` ${painel.loja.sobre}`)] : []), ...painel.avisos.map((a) => h("p", {}, a)), ...(painel.visita ? [h("p", {}, "O que você responder aqui fica só no seu navegador e some quando você fecha esta aba. ",
+    painel.visita.estado && !aoVivo && h("button", { class: "link", onclick: recomecar }, "Recomeçar"))] : []));
   $("conta-precisa").textContent = painel.resumo.aguardando || "";
   for (const nome of ABAS) {
     $(`aba-${nome}`).setAttribute("aria-selected", String(nome === aba));
@@ -581,9 +633,20 @@ for (const nome of ABAS) {
 }
 addEventListener("hashchange", trocarDeAba);
 
-try {
-  painel = await buscar("/api/painel");
-} catch {
-  $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. O servidor parece fechado. No terminal, abra a tela de novo com o mesmo comando e recarregue a página."));
+async function carregar() {
+  if (!copia) return receber(await buscar("/api/painel"));
+  try {
+    receber(await enviar("/api/visita", { estado: copia }));
+  } catch (erro) {
+    if (erro.status !== 410) throw erro;
+    receber(await buscar("/api/painel"));
+    aviso("A demonstração foi atualizada, então começou de novo.");
+  }
 }
-if (painel) { trocarDeAba(); acompanhar(); }
+
+try {
+  await carregar();
+} catch {
+  $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. Recarregue a página em alguns segundos. Se você abriu a tela pelo terminal, confira se o comando ainda está rodando."));
+}
+if (painel) trocarDeAba();

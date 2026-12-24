@@ -364,12 +364,12 @@ Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto
 
 **Com `--publico`**, o mesmo aplicativo vira o do link aberto, sem login:
 
-- Cada visitante mexe só na própria cópia, guardada na memória e apagada depois de 2 horas sem uso.
-- Um botão pede à IA real para investigar um caso na hora e mostra cada passo. São 2 pedidos por visitante e 10 por dia, um de cada vez.
+- Cada visitante mexe só na própria cópia, que fica no navegador dele e some quando a aba é fechada. O servidor não guarda nada. A cópia leva um selo que só o servidor sabe fazer: se alguém mudar o conteúdo, ela é recusada.
+- Um botão pede à IA real para investigar um caso na hora e mostra cada passo. São 10 pedidos por dia, um de cada vez. A tela oferece 2 por visitante, mas isso é só uma cortesia: o limite que o servidor garante é o do dia.
 - A chave da IA fica só nas variáveis do servidor. Se ela faltar ou a cota acabar, as decisões prontas continuam na tela.
 - Só a loja inventada pode ser publicada: o comando recusa outra pasta de dados.
 
-O `render.yaml` descreve a publicação no plano gratuito do Render.
+A publicação é no Vercel, a partir de `app.py` e `vercel.json`. Lá, cada pedido pode cair em um servidor diferente, então a conta do dia fica em um Redis (Upstash). Sem ele, a IA ao vivo fica desligada e o resto funciona. O passo a passo está em [docs/publicar-no-vercel.md](docs/publicar-no-vercel.md).
 
 **Com `--demo`**, a tela abre a **Casa Aurora, uma loja que não existe**: 36 produtos, 18 meses de vendas, estoque, compras e reclamações inventados por `python -m loja.gerar`. Oito produtos têm uma história para o agente investigar:
 

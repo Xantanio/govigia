@@ -22,15 +22,12 @@ import loja
 from agente.__main__ import carregar_queixas
 from avaliacao.alertas import marcar
 from leitor.conversas import carregar_conversas
-from agente.registro import Registro
-from modelos import ErroDoModelo, modelos_do_ambiente
 from motor.dados import DadosInvalidos, carregar, carregar_compras
 from motor.parametros import carregar_parametros
 from web import demo
-from web.ao_vivo import AoVivo
 from web.painel import Painel
-from web.servidor import LOCAIS, criar_app
-from web.visitas import Visitas
+from web.publico import criar_publico
+from web.servidor import criar_app
 
 DADOS = Path("Desafio_AI-First_dados")
 REGISTRO_DA_DEMO = Path("dados_limpos/decisoes_da_loja.jsonl")
@@ -110,20 +107,7 @@ def montar(args, erro) -> Painel:
     return Painel(**comum, **preparar_demo(args, base, compras, hoje, comum["fim"]))
 
 
-def abrir_ao_publico(painel: Painel, porta: int) -> None:
-    """A chave da IA fica só nas variáveis do servidor. Sem ela, o link funciona com as decisões prontas."""
-    try:
-        ao_vivo = AoVivo(modelos_do_ambiente(do_agente=True))
-    except ErroDoModelo:
-        ao_vivo = None
-        print("Sem GOVIGIA_IA_*: a investigação ao vivo fica desligada.")
-    publico = [os.environ[v] for v in ("RENDER_EXTERNAL_HOSTNAME", "GOVIGIA_ENDERECO") if os.environ.get(v)]
-    app = criar_app(painel, (*LOCAIS, *publico), Visitas(Registro(painel.registro)), ao_vivo)
-    print(f"Link público na porta {porta}, para {', '.join(publico) or 'este computador'}")
-    uvicorn.run(app, host="0.0.0.0", port=porta, log_level="warning")
-
-
-def main(argumentos=None):
+def leitor_de_argumentos() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--demo", action="store_true", help="Abre a loja inventada")
     parser.add_argument("--publico", action="store_true", help="Abre a loja inventada para um link aberto")
@@ -136,6 +120,11 @@ def main(argumentos=None):
     parser.add_argument("--fim", type=ler_data, default=date(2026, 12, 29))
     parser.add_argument("--porta", type=int, default=int(os.environ.get("PORT", 8000)))
     parser.add_argument("--sem-abrir", action="store_true", help="Não abre o navegador")
+    return parser
+
+
+def main(argumentos=None):
+    parser = leitor_de_argumentos()
     args = parser.parse_args(argumentos)
     if args.publico:
         if args.estoque or args.atendimento or args.registro:
@@ -147,7 +136,8 @@ def main(argumentos=None):
     except DadosInvalidos as erro:
         parser.error(str(erro))
     if args.publico:
-        return abrir_ao_publico(painel, args.porta)
+        print(f"Link público na porta {args.porta}")
+        return uvicorn.run(criar_publico(painel), host="0.0.0.0", port=args.porta, log_level="warning")
     endereco = f"http://127.0.0.1:{args.porta}"
     print(f"Tela pronta em {endereco}. Para fechar, aperte Ctrl+C aqui.")
     if not args.sem_abrir:

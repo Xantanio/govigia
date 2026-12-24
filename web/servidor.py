@@ -1,24 +1,26 @@
 """O aplicativo web: entrega a tela, os dados e recebe as respostas."""
 
+import json
 import mimetypes
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from web.ao_vivo import AoVivo, NaoPode
+from agente.registro import Registro
+from web.ao_vivo import POR_VISITA, AoVivo
+from web.cota import NaoPode
 from web.painel import Painel
-from web.visitas import HORAS, MuitasVisitas, Visita, Visitas
+from web.visitas import TAMANHO_MAXIMO, SemSegredo, Visitas
 
 ESTATICO = Path(__file__).parent / "estatico"
 # No Windows, o registro do sistema pode dizer que .js é texto, e o navegador recusaria a tela.
 for tipo, final in (("text/javascript", ".js"), ("text/css", ".css"), ("image/svg+xml", ".svg")):
     mimetypes.add_type(tipo, final)
 LOCAIS = ("127.0.0.1", "localhost")
-COOKIE = "visita"
 SEGURANCA = {
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
@@ -27,10 +29,18 @@ SEGURANCA = {
 }
 
 
+class Visita(BaseModel):
+    """O que o navegador do visitante guarda. Só vale com o selo do servidor."""
+
+    estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
+    troca: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
+
+
 class Resposta(BaseModel):
     aprovar: bool
     pessoa: str = Field(min_length=1, max_length=80)
     motivo: str = Field(default="", max_length=500)
+    estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
 
 
 def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, ao_vivo: AoVivo | None = None) -> FastAPI:
@@ -48,70 +58,69 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
         resposta.headers.update(SEGURANCA)
         return resposta
 
+    @app.exception_handler(SemSegredo)
+    def sem_segredo(_: Request, erro: SemSegredo):
+        return JSONResponse({"detail": str(erro)}, status_code=503)
+
     @app.get("/")
     def inicio():
         return FileResponse(ESTATICO / "index.html")
 
-    def abrir(pedido: Request) -> Visita | None:
-        return visitas.abrir(pedido.cookies.get(COOKIE)) if visitas else None
-
-    def abrir_ou_criar(pedido: Request, resposta: Response) -> Visita | None:
-        visita = abrir(pedido)
-        if visitas and not visita:
-            try:
-                visita = visitas.criar()
-            except MuitasVisitas as erro:
-                raise HTTPException(429, str(erro)) from erro
-            seguro = pedido.url.hostname not in LOCAIS
-            resposta.set_cookie(COOKIE, visita.id, max_age=HORAS * 3600, httponly=True, secure=seguro, samesite="strict")
-        return visita
-
     # Quem ainda não respondeu nada vê sempre o mesmo: calcular uma vez basta.
     parado = painel.dados(visitas.inicial) if visitas else None
 
-    def montar(visita: Visita | None) -> dict:
+    def montar(registro: Registro | None = None) -> dict:
         if not visitas:
             return painel.dados()
-        d = painel.dados(visita.registro) if visita else parado
-        uso = {"restam": ao_vivo.restam(visita), "andamento": visita and visita.andamento} if ao_vivo else None
-        return d | {"visita": {"iniciada": visita is not None, "horas": HORAS, "ao_vivo": uso}}
+        estado = visitas.fechar(registro) if registro else None
+        uso = {"restam": ao_vivo.cota.restam(), "por_visita": POR_VISITA} if ao_vivo else None
+        return (painel.dados(registro) if estado else parado) | {"visita": {"estado": estado, "ao_vivo": uso}}
+
+    def abrir(estado: str | None) -> Registro:
+        registro = visitas.abrir(estado)
+        if registro is None:
+            raise HTTPException(410, "A demonstração mudou desde a sua última resposta. Recomece para continuar.")
+        return registro
 
     @app.get("/api/painel")
-    def dados(pedido: Request):
-        return montar(abrir(pedido))
+    def dados():
+        return montar()
 
     @app.post("/api/decisoes/{id_}/resposta")
-    def responder(id_: int, r: Resposta, pedido: Request, resposta: Response):
-        visita = abrir_ou_criar(pedido, resposta)
+    def responder(id_: int, r: Resposta):
+        registro = abrir(r.estado) if visitas else None
         try:
-            painel.responder(id_, r.aprovar, r.pessoa, r.motivo, visita and visita.registro)
+            painel.responder(id_, r.aprovar, r.pessoa, r.motivo, registro)
         except ValueError as erro:
             raise HTTPException(409, str(erro)) from erro
-        return montar(visita)
+        return montar(registro)
 
     if visitas:
-        @app.post("/api/recomecar")
-        def recomecar(pedido: Request):
-            if visita := abrir(pedido):
-                if visita.andamento and visita.andamento["estado"] == "rodando":
-                    raise HTTPException(409, "Espere a IA terminar o caso antes de recomeçar.")
-                visitas.recomecar(visita)
-            return montar(visita)
+        @app.post("/api/visita")
+        def visita(v: Visita):
+            """A tela do visitante, depois de recarregar a página ou de a IA terminar um caso."""
+            registro = abrir(v.estado)
+            trocou = visitas.trocar(registro, v.troca) if v.troca else None
+            return montar(registro) | ({"trocou": trocou} if v.troca else {})
 
     if visitas and ao_vivo:
         @app.post("/api/casos/{sku}/investigar")
-        def investigar(sku: str, pedido: Request, resposta: Response):
-            visita = abrir_ou_criar(pedido, resposta)
+        def investigar(sku: str, v: Visita):
+            """Uma linha de JSON por novidade, até a IA terminar."""
+            registro = abrir(v.estado)
+            visitas.selar_troca(sku, [])  # sem o segredo, para antes de gastar a cota
             try:
-                ao_vivo.iniciar(painel, visita, sku)
+                novidades = ao_vivo.investigar(painel, registro, sku)
             except NaoPode as erro:
                 raise HTTPException(409, str(erro)) from erro
-            return montar(visita)
 
-        @app.get("/api/andamento")
-        def andamento(pedido: Request):
-            visita = abrir(pedido)
-            return {"andamento": visita and visita.andamento}
+            def linhas():
+                for n in novidades:
+                    if n.get("fim") == "pronto":
+                        n = {"fim": "pronto", "troca": visitas.selar_troca(sku, n["decisoes"])}
+                    yield json.dumps(n, ensure_ascii=False) + "\n"
+
+            return StreamingResponse(linhas(), media_type="application/x-ndjson")
 
     app.mount("/estatico", StaticFiles(directory=ESTATICO), name="estatico")
     return app

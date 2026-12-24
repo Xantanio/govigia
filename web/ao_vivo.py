@@ -1,34 +1,40 @@
 """A investigação ao vivo no link público: a IA real, com limite de uso e a chave só no servidor.
 
-Se a IA não responder, a decisão gravada continua valendo, e a tela diz o que houve.
+Tudo acontece dentro de um único pedido, que vai contando os passos: no Vercel, o servidor pode
+desligar assim que a resposta termina. Se a IA não responder, a decisão anterior continua valendo.
 """
 
 import time
-from collections.abc import Callable, Sequence
-from datetime import UTC, date, datetime
-from threading import Lock, Thread
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
+from queue import Empty, Queue
+from threading import Thread
 
+from agente.registro import Registro
 from agente.rotina import trabalhar
-from modelos import LimiteAtingido, Modelo
+from modelos import LimiteAtingido, Modelo, ModeloHTTP
+from web.cota import CotaLocal, CotaRedis, NaoPode
 from web.decisoes import CONSULTAS
 from web.painel import Painel
-from web.visitas import Visita
 
-POR_DIA = 10  # cada caso usa até 8 chamadas, e o plano gratuito do Groq dá 100 por dia
-POR_VISITA = 2
-TEMPO_MAXIMO = 300  # segundos
+POR_VISITA = 2  # contado no navegador: é uma cortesia entre visitantes. O limite que vale é o do dia
+TEMPO_MAXIMO = 220  # segundos; o Vercel corta em 300, e a última chamada pode levar mais 60
+PULSO = 10  # segundos sem novidade até mandar um sinal de vida
 GRAVADA = "A decisão anterior continua valendo."
 
 
-class NaoPode(RuntimeError):
-    """O pedido não pode ser atendido agora. O texto vai para a tela."""
-
-
 class _Narrado:
-    """Repassa as perguntas ao modelo e anota cada passo para a tela."""
+    """Repassa as perguntas ao modelo e conta cada passo para a tela."""
 
-    def __init__(self, modelo: Modelo, passos: list[str], prazo: float):
-        self.nome, self._modelo, self._passos, self._prazo = modelo.nome, modelo, passos, prazo
+    def __init__(self, modelo: Modelo, contar: Callable[[str], None], prazo: float):
+        # Sem isto, a espera entre tentativas passaria do tempo do servidor.
+        self._modelo = replace(modelo, esperar=self._esperar) if isinstance(modelo, ModeloHTTP) else modelo
+        self.nome, self._contar, self._prazo = modelo.nome, contar, prazo
+
+    def _esperar(self, segundos: float) -> None:
+        if time.monotonic() + segundos > self._prazo:
+            raise LimiteAtingido("A investigação passou do tempo")
+        time.sleep(segundos)
 
     def responder_json(self, instrucoes: str, conteudo: str) -> dict:
         if time.monotonic() > self._prazo:
@@ -36,63 +42,56 @@ class _Narrado:
         r = self._modelo.responder_json(instrucoes, conteudo)
         consulta = r.get("consulta")
         if r.get("decisao") is not None:
-            self._passos.append("Propôs uma decisão")
+            self._contar("Propôs uma decisão")
         elif isinstance(consulta, str) and consulta in CONSULTAS:
-            self._passos.append(f"Consultou: {CONSULTAS[consulta]}")
+            self._contar(f"Consultou: {CONSULTAS[consulta]}")
         return r
 
 
 class AoVivo:
-    def __init__(self, modelos: Sequence[Modelo], por_dia: int = POR_DIA, por_visita: int = POR_VISITA, hoje: Callable[[], date] = lambda: datetime.now(UTC).date()):
-        self._modelos, self._por_dia, self._por_visita, self._hoje = list(modelos), por_dia, por_visita, hoje
-        self._dia, self._usadas = hoje(), 0
-        self._ocupado = False
-        self._tranca = Lock()
+    def __init__(self, modelos: Sequence[Modelo], cota: CotaLocal | CotaRedis, pulso: float = PULSO):
+        self._modelos, self.cota, self._pulso = list(modelos), cota, pulso
 
-    def restam(self, visita: Visita | None) -> int:
-        if self._hoje() != self._dia:
-            self._dia, self._usadas = self._hoje(), 0
-        return max(min(self._por_dia - self._usadas, self._por_visita - (visita.investigacoes if visita else 0)), 0)
-
-    def iniciar(self, painel: Painel, visita: Visita, sku: str) -> Thread:
-        do_caso = [d for d in visita.registro.itens(sku) if d.get("origem") == "agente"]
+    def investigar(self, painel: Painel, registro: Registro, sku: str) -> Iterator[dict]:
+        """Confere na hora se pode. Depois conta: ``passo``, sinais de vida vazios e, no fim, ``fim`` com as decisões."""
+        do_caso = [d for d in registro.itens(sku) if d.get("origem") == "agente"]
         if not do_caso:
             raise NaoPode("Este produto não é um caso do agente")
         if any(d.get("respondido_por") for d in do_caso):
             raise NaoPode("Você já respondeu este caso. Recomece a demonstração para investigar de novo.")
-        with self._tranca:
-            if not self.restam(visita):
-                raise NaoPode("O limite de uso da IA acabou por hoje. As decisões gravadas continuam aqui.")
-            if self._ocupado:
-                raise NaoPode("A IA está com outro caso agora. Tente de novo em dois minutos.")
-            self._ocupado = True
-            self._usadas += 1
-            visita.investigacoes += 1
-            visita.andamento = {"sku": sku, "estado": "rodando", "passos": []}
-        tarefa = Thread(target=self._investigar, args=(painel, visita, sku, visita.andamento), daemon=True)
-        tarefa.start()
-        return tarefa
+        ficha = self.cota.reservar()
+        fila: Queue[dict] = Queue()
 
-    def _investigar(self, painel: Painel, visita: Visita, sku: str, andamento: dict) -> None:
+        def trabalho() -> None:
+            try:
+                fim = self._investigar(painel, registro, sku, lambda passo: fila.put({"passo": passo}))
+            except Exception as erro:  # sem isto, a tela ficaria esperando para sempre
+                print(f"Investigação ao vivo falhou: {type(erro).__name__}")
+                fim = {"fim": "falhou", "mensagem": f"A investigação falhou. {GRAVADA}"}
+            self.cota.soltar(ficha)
+            fila.put(fim)
+
+        Thread(target=trabalho, daemon=True).start()
+        return self._contar(fila)
+
+    def _contar(self, fila: Queue) -> Iterator[dict]:
+        while True:
+            try:
+                novidade = fila.get(timeout=self._pulso)
+            except Empty:
+                novidade = {}
+            yield novidade
+            if "fim" in novidade:
+                return
+
+    def _investigar(self, painel: Painel, registro: Registro, sku: str, contar: Callable[[str], None]) -> dict:
         prazo = time.monotonic() + TEMPO_MAXIMO
-        modelos = [_Narrado(m, andamento["passos"], prazo) for m in self._modelos]
-        original = visita.registro
-        try:
-            r = trabalhar(
-                painel.base, painel.compras, painel.hoje, painel.fim, modelos, original.copiar(menos=sku), painel.queixas,
-                painel.parametros, referencias=painel.referencias, refazer=sku,
-            )
-            if r.na_fila:
-                fim = "falhou", f"A cota gratuita da IA acabou ou ela não respondeu. {GRAVADA}"
-            elif not r.decisoes or r.decisoes[0]["status"] == "sem_decisao":
-                fim = "falhou", f"A IA não chegou a uma decisão que passasse nas regras. {GRAVADA}"
-            elif not original.trocar(sku, r.decisoes):
-                fim = "falhou", "Você respondeu este caso enquanto a IA investigava. Sua resposta continua valendo."
-            else:
-                fim = "pronto", "A IA terminou. O cartão mostra a decisão nova."
-        except Exception as erro:  # sem isto, a tela ficaria esperando para sempre
-            print(f"Investigação ao vivo falhou: {type(erro).__name__}")
-            fim = "falhou", f"A investigação falhou. {GRAVADA}"
-        finally:
-            self._ocupado = False
-        andamento["estado"], andamento["mensagem"] = fim
+        r = trabalhar(
+            painel.base, painel.compras, painel.hoje, painel.fim, [_Narrado(m, contar, prazo) for m in self._modelos],
+            registro.copiar(menos=sku), painel.queixas, painel.parametros, referencias=painel.referencias, refazer=sku,
+        )
+        if r.na_fila:
+            return {"fim": "falhou", "mensagem": f"A cota gratuita da IA acabou ou ela não respondeu. {GRAVADA}"}
+        if not r.decisoes or r.decisoes[0]["status"] == "sem_decisao":
+            return {"fim": "falhou", "mensagem": f"A IA não chegou a uma decisão que passasse nas regras. {GRAVADA}"}
+        return {"fim": "pronto", "decisoes": r.decisoes}

@@ -1,0 +1,47 @@
+# Publicar no Vercel
+
+O link abre a Casa Aurora, a loja inventada. O plano gratuito (Hobby) basta e é para uso pessoal, não comercial.
+
+## 1. Criar o projeto
+
+1. O repositório precisa estar público. No plano gratuito, o Vercel não publica commits de outras pessoas em repositório privado.
+2. Abra <https://vercel.com/new>, entre com a conta do GitHub dona do repositório e importe `govigia`.
+3. Não mude o que o Vercel detectar (FastAPI).
+4. Em **Environment Variables**, crie `GOVIGIA_SEGREDO`. O valor é um texto sorteado por este comando:
+
+   ```
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   Ele protege as respostas dos visitantes. Se mudar, quem estiver com a tela aberta recomeça.
+5. Clique em **Deploy** e abra o endereço em uma janela anônima. Se ele pedir login, desligue **Vercel Authentication** em **Settings, Deployment Protection**.
+
+O link já funciona assim, com as decisões prontas e sem gastar IA.
+
+## 2. Ligar a IA ao vivo (opcional)
+
+1. Instale o [Upstash Redis](https://vercel.com/marketplace/upstash/upstash-kv), escolha o plano gratuito e conecte ao projeto. Ele cria `KV_REST_API_URL` e `KV_REST_API_TOKEN` sozinho.
+2. Em **Settings, Environment Variables**, crie:
+
+   | Nome | Valor |
+   |---|---|
+   | `GOVIGIA_IA_URL` | `https://api.groq.com/openai/v1` |
+   | `GOVIGIA_IA_MODELO` | `openai/gpt-oss-120b` |
+   | `GOVIGIA_IA_CHAVE` | a chave do Groq, marcada como **Sensitive** |
+
+3. Em **Deployments**, use **Redeploy** na publicação mais recente. As variáveis novas só valem depois disso.
+
+A chave nunca vai para o navegador nem para o repositório.
+
+## Limites que importam
+
+| O que | Limite do plano gratuito | Neste projeto |
+|---|---|---|
+| Tamanho do pacote Python | 500 MB | cerca de 190 MB |
+| Memória | 2 GB | cerca de 115 MB |
+| Tempo de cada pedido | 300 segundos | a investigação para em 220, mais a última chamada |
+| Upstash Redis | 500 mil comandos por mês | poucos por visita |
+
+Depois de um tempo sem visitas, a primeira abertura demora alguns segundos a mais, porque o servidor liga e calcula o plano do dia.
+
+Com um domínio próprio, crie também `GOVIGIA_ENDERECO` com o endereço, sem `https://`.
