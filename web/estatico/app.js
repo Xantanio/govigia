@@ -1,0 +1,388 @@
+// Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
+const $ = (id) => document.getElementById(id);
+const ABAS = ["precisa", "decisoes", "plano", "parados"];
+const POR_VEZ = 25;
+
+let painel = null;
+let aba = "precisa";
+let abertos = new Set();
+const filtros = {
+  precisa: { ordem: "urgencia", limite: POR_VEZ },
+  decisoes: { ordem: "padrao", limite: POR_VEZ },
+  plano: { ordem: "urgencia", limite: POR_VEZ, lista: "plano" },
+  parados: { ordem: "valor", limite: POR_VEZ },
+};
+
+function h(nome, atributos = {}, ...filhos) {
+  const no = document.createElement(nome);
+  for (const [chave, valor] of Object.entries(atributos)) {
+    if (chave.startsWith("on")) no.addEventListener(chave.slice(2), valor);
+    else if (valor === true) no.setAttribute(chave, "");
+    else if (valor !== false && valor != null) no.setAttribute(chave, valor);
+  }
+  no.append(...filhos.flat(Infinity).filter((f) => f != null && f !== false && f !== ""));
+  return no;
+}
+
+const reais = (v, casas = 2) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: casas, maximumFractionDigits: casas });
+const inteiro = (v) => Math.round(v).toLocaleString("pt-BR");
+const dia = (texto) => texto.split("-").reverse().join("/");
+const simples = (t) => t.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{M}/gu, "");
+const contar = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
+
+const selo = (s) => h("span", { class: `selo ${s.classe}` }, s.texto);
+const sinais = (lista) => lista.map((s) => h("span", { class: "sinal" }, s));
+
+function produto(sku, titulo = "h3") {
+  const p = painel.produtos[sku];
+  return h("div", { class: "quem" },
+    h(titulo, {}, p.nome),
+    h("p", { class: "miudos" }, [p.marca, p.fornecedor].filter(Boolean).join(" · ")),
+    h("p", { class: "codigo" }, sku, p.em_alerta && " · ", p.em_alerta && h("span", { class: "atrasado" }, "em alerta de reclamações")));
+}
+
+function prazo(p) {
+  if (!p) return h("div", { class: "prazo" });
+  return h("div", { class: "prazo" }, h("b", { class: p.urgente ? "atrasado" : "" }, p.texto), p.falta);
+}
+
+/* Filtros */
+
+const TIPOS = {
+  precisa: [["comprar", "Compras"], ["liquidar", "Liquidações"], ["pausar_venda", "Pausar venda"], ["avisar_fornecedor", "Avisar fornecedor"]],
+  decisoes: [["comprar", "Comprar"], ["adiada", "Adiadas"], ["suspensa", "Suspensas"], ["sem_decisao", "Sem decisão"], ["espera", "Aguardando aprovação"]],
+  plano: [["espera", "Aguardando aprovação"], ["feita", "Feitas"], ["suspensa", "Suspensas"], ["adiada", "Adiadas ou na fila"], ["recusada", "Recusadas"]],
+  parados: [],
+};
+const ORDENS = {
+  precisa: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["nome", "Produto"]],
+  decisoes: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
+  plano: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["ganho", "Maior ganho"], ["nome", "Produto"]],
+  parados: [["valor", "Maior valor parado"], ["lento", "Vende mais devagar"], ["nome", "Produto"]],
+};
+const TIPO_DE = {
+  precisa: (x, t) => x.tipo === t,
+  decisoes: (x, t) => (t === "espera" ? x.espera : x.tom === t),
+  plano: (x, t) => x.situacao.classe === t,
+  parados: (x, t) => x.tipo === t,
+};
+
+function aplicar(itens) {
+  const f = filtros[aba];
+  const palavras = simples(f.busca || "").split(/\s+/).filter(Boolean);
+  const nome = (x) => painel.produtos[x.sku].nome;
+  const passa = (x) => {
+    const p = painel.produtos[x.sku];
+    const texto = simples([x.sku, p.nome, p.marca, p.fornecedor].join(" "));
+    return palavras.every((q) => texto.includes(q)) && (!f.marca || p.marca === f.marca) &&
+      (!f.fornecedor || p.fornecedor === f.fornecedor) && (!f.tipo || TIPO_DE[aba](x, f.tipo)) &&
+      (!f.urgentes || x.prazo?.urgente) && (!f.alerta || p.em_alerta);
+  };
+  // Produto em alerta primeiro, depois a data limite do pedido. Sem prazo fica no fim.
+  const urgencia = (x) => (x.prazo ? `${x.prazo.data}${x.prazo.primeira_falta}` : painel.produtos[x.sku].em_alerta ? "0" : "9999");
+  const ordens = {
+    padrao: () => 0,
+    urgencia: (a, b) => urgencia(a).localeCompare(urgencia(b)) || b.valor - a.valor,
+    valor: (a, b) => b.valor - a.valor,
+    ganho: (a, b) => b.ganho - a.ganho,
+    lento: (a, b) => a.por_dia - b.por_dia || b.valor - a.valor,
+    nome: (a, b) => nome(a).localeCompare(nome(b), "pt-BR"),
+  };
+  return itens.filter(passa).sort(ordens[f.ordem]);
+}
+
+function barraDeFiltros(itens, corpo) {
+  const f = filtros[aba];
+  const opcoes = (campo) => [...new Set(itens.map((x) => painel.produtos[x.sku][campo]).filter(Boolean))].sort().map((v) => [v, v]);
+  const mudar = (campo) => (e) => { f[campo] = e.target.value; f.limite = POR_VEZ; corpo(); };
+  const escolha = (rotulo, campo, lista, todos) => h("label", {}, rotulo,
+    h("select", { onchange: mudar(campo) },
+      todos && h("option", { value: "" }, todos),
+      lista.map(([v, t]) => h("option", { value: v, selected: f[campo] === v }, t))));
+  const tipos = aba === "parados" ? painel.recomendacoes.map((x) => [x.tipo, x.titulo]) : TIPOS[aba];
+  const [rotulo, todos] = { precisa: ["Tipo", "Todos"], parados: ["Recomendação", "Todas"] }[aba] ?? ["Situação", "Todas"];
+  return h("div", { class: "filtros", role: "search" },
+    h("label", { class: "busca" }, "Buscar", h("input", { type: "search", placeholder: "Produto, marca ou código", value: f.busca || "", oninput: mudar("busca") })),
+    escolha("Marca", "marca", opcoes("marca"), "Todas"),
+    escolha("Fornecedor", "fornecedor", opcoes("fornecedor"), "Todos"),
+    !(aba === "plano" && f.lista === "fora") && escolha(rotulo, "tipo", tipos, todos),
+    escolha("Ordenar por", "ordem", ORDENS[aba]));
+}
+
+function limparFiltros() {
+  const { ordem, lista } = filtros[aba];
+  filtros[aba] = { ordem, lista, limite: POR_VEZ };
+  desenhar();
+}
+
+/** Desenha os filtros uma vez e refaz só a lista, para a busca não perder o foco. */
+function listagem(itens, mostrar, vazio) {
+  const lugar = h("div");
+  const corpo = () => {
+    const f = filtros[aba];
+    const achados = aplicar(itens);
+    const filtrado = f.busca || f.marca || f.fornecedor || f.tipo || f.urgentes || f.alerta;
+    lugar.replaceChildren(
+      h("p", { class: "achados", role: "status" },
+        `${inteiro(achados.length)} de ${inteiro(itens.length)}`,
+        f.urgentes && " · só urgentes", f.alerta && " · só em alerta",
+        filtrado && h("button", { class: "link", onclick: limparFiltros }, "Limpar filtros")),
+      achados.length ? mostrar(achados.slice(0, f.limite)) : h("p", { class: "vazio" }, itens.length ? "Nenhum produto com esses filtros." : vazio));
+    if (achados.length > f.limite) {
+      lugar.append(h("button", { class: "botao mais", onclick: () => { f.limite += POR_VEZ * 2; corpo(); } }, `Mostrar mais (${inteiro(achados.length - f.limite)})`));
+    }
+  };
+  corpo();
+  return [barraDeFiltros(itens, corpo), lugar];
+}
+
+function ir(destino, mudancas = {}) {
+  filtros[destino] = { ordem: ORDENS[destino][0][0], lista: "plano", limite: POR_VEZ, ...mudancas };
+  if (location.hash === `#${destino}`) desenhar();
+  else location.hash = destino;
+}
+
+/* Precisa de você */
+
+function telaPrecisa() {
+  const r = painel.resumo;
+  const cartao = (valor, texto, ao, classe) =>
+    h(ao ? "button" : "div", { class: classe, onclick: ao, type: ao && "button" }, h("b", {}, valor), h("span", {}, texto));
+  const pedido = (x) => h("li", { class: "pedido", "data-id": x.id },
+    produto(x.sku),
+    h("div", {},
+      h("p", { class: "acao" }, x.acao),
+      x.motivos.map((m) => h("p", { class: "por" }, m)),
+      x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
+      x.bloqueio && h("p", { class: "bloqueio" }, x.bloqueio),
+      x.numeros.length > 0 && h("p", { class: "miudos" }, x.numeros.map((n) => `${n.rotulo}: ${n.valor}`).join(" · ")),
+      x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu")),
+    prazo(x.prazo),
+    h("div", { class: "valor" }, x.valor ? reais(x.valor) : ""),
+    h("div", { class: "botoes" },
+      h("button", { class: "botao sim", disabled: Boolean(x.bloqueio), onclick: () => perguntar(x, true), "aria-label": `Aprovar: ${x.acao}, ${painel.produtos[x.sku].nome}` }, "Aprovar"),
+      h("button", { class: "botao", onclick: () => perguntar(x, false), "aria-label": `Recusar: ${x.acao}, ${painel.produtos[x.sku].nome}` }, "Recusar")));
+  return [
+    h("h1", {}, r.aguardando ? `${contar(r.aguardando, "decisão espera", "decisões esperam")} sua aprovação` : "Tudo respondido por hoje"),
+    h("div", { class: "resumo" },
+      cartao(inteiro(r.urgentes), r.urgentes === 1 ? "compra para pedir em até 7 dias" : "compras para pedir em até 7 dias", r.urgentes && (() => ir("precisa", { urgentes: true, tipo: "comprar" })), r.urgentes && "perigo"),
+      cartao(reais(r.valor_aguardando, 0), "em compras aguardando aprovação"),
+      r.em_alerta == null ? cartao("?", "produtos em alerta: reclamações não lidas")
+        : cartao(inteiro(r.em_alerta), r.em_alerta === 1 ? "produto em alerta de reclamações" : "produtos em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta && "perigo"),
+      cartao(inteiro(r.fora_do_orcamento), "produtos com compra cortada pelo orçamento", r.fora_do_orcamento && (() => ir("plano", { lista: "fora" }))),
+      cartao(reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados")))),
+    r.sem_decisao > 0 && h("p", {}, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
+      `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente`)),
+    ...listagem(painel.pendentes, (lista) => h("ul", { class: "lista" }, lista.map(pedido)), "Nada espera aprovação."),
+  ];
+}
+
+/* Decisões do agente */
+
+function cartaoDoCaso(c) {
+  const aberto = abertos.has(c.chave);
+  const alternar = () => {
+    aberto ? abertos.delete(c.chave) : abertos.add(c.chave);
+    const novo = cartaoDoCaso(c);
+    no.replaceWith(novo);
+    novo.querySelector("[aria-expanded]").focus();
+  };
+  const no = h("article", { class: `caso${aberto ? " aberto" : ""}` },
+    c.exemplo && h("p", { class: "exemplo" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`),
+    h("div", { class: "linha" }, produto(c.sku), selo(c.situacao)),
+    h("p", { class: "decisao" }, c.acao, c.valor > 0 && ` por ${reais(c.valor)}`),
+    c.motivo && h("p", {}, c.motivo),
+    c.situacao.motivo && h("p", { class: "miudos" }, `Motivo: ${c.situacao.motivo}`),
+    c.numeros.length > 0 && h("dl", { class: "numeros" }, c.numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),
+    h("div", {}, h("button", { class: "link", "aria-expanded": String(aberto), onclick: alternar }, aberto ? "Fechar detalhes" : "Ver detalhes")),
+    aberto && detalhes(c));
+  return no;
+}
+
+function detalhes(c) {
+  const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
+  return h("div", { class: "detalhes" },
+    c.sinais.length > 0 && bloco("Por que foi investigado", sinais(c.sinais), h("p", {}, c.sugestao)),
+    c.provas.length > 0 && bloco("O que pesou", h("div", { class: "provas" },
+      c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
+    c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
+    c.outras.length > 0 && bloco("Também propôs", h("ul", {}, c.outras.map((x) =>
+      h("li", {}, `${x.acao} `, selo(x.situacao), x.mensagem && h("p", { class: "miudos" }, `“${x.mensagem}”`))))),
+    c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
+      h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
+    h("p", { class: "miudos" }, `Decidido em ${dia(c.dia)}`, c.decidido_por && `. Quem decidiu: ${c.decidido_por}`));
+}
+
+function telaDecisoes() {
+  return [
+    h("h1", {}, "O que o agente decidiu e por quê"),
+    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto."),
+  ];
+}
+
+/* Plano de compras */
+
+function telaPlano() {
+  const f = filtros.plano, o = painel.orcamento, fora = f.lista === "fora";
+  const parte = (v) => `width:${o.total ? (100 * v) / o.total : 0}%`;
+  const barra = h("div", { class: "barra", role: "img", "aria-label": `Orçamento de ${reais(o.total)}` },
+    ["feito", "reservado"].map((nome) => { const i = h("i", { class: nome }); i.style.cssText = parte(o[nome]); return i; }));
+  const legenda = (classe, texto, valor) => h("span", {}, h("i", { class: classe }), `${texto}: `, h("b", {}, reais(valor, 0)));
+  const segmento = (lista, texto) => h("button", { "aria-pressed": String(f.lista === lista), onclick: () => ir("plano", { lista }) }, texto);
+  const linha = (x) => h("tr", {},
+    h("td", { class: "nome" }, produto(x.sku, "b")),
+    h("td", { class: "data" }, prazo(x.prazo)),
+    fora ? h("td", { class: "numero" }, inteiro(x.falta)) : h("td", { class: "numero" }, inteiro(x.unidades), h("p", { class: "miudos" }, contar(x.lotes, "lote", "lotes"))),
+    h("td", { class: "numero" }, reais(x.valor)),
+    h("td", { class: "numero" }, reais(x.ganho, 0)),
+    h("td", {}, sinais(x.sinais)),
+    h("td", {}, selo(x.situacao)));
+  const tabela = (lista) => h("div", { class: "tabela" }, h("table", {},
+    h("thead", {}, h("tr", {}, h("th", {}, "Produto"), h("th", {}, "Prazo"),
+      h("th", { class: "numero" }, fora ? "Faltariam (un.)" : "Unidades"), h("th", { class: "numero" }, fora ? "Custaria mais" : "Valor"),
+      h("th", { class: "numero" }, fora ? "Ganho perdido" : "Ganho estimado"), h("th", {}, "Sinais"), h("th", {}, "Situação"))),
+    h("tbody", {}, lista.map(linha))));
+  const itens = fora ? painel.fora : painel.plano;
+  return [
+    h("h1", {}, "Plano de compras"),
+    h("p", { class: "miudos" }, `De ${dia(painel.hoje)} a ${dia(painel.fim)}. Os ganhos são estimativas.`),
+    barra,
+    h("p", { class: "legenda" }, legenda("feito", "Comprado", o.feito), legenda("reservado", "Aguardando aprovação", o.reservado),
+      legenda("", "Livre", o.livre), h("span", {}, "Orçamento: ", h("b", {}, reais(o.total, 0)))),
+    h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
+      segmento("plano", `No plano (${inteiro(painel.plano.length)})`), segmento("fora", `Fora do orçamento (${inteiro(painel.fora.length)})`)),
+    fora && h("p", { class: "miudos" }, "O que valeria comprar a mais se houvesse orçamento. Um produto pode ter entrado só em parte."),
+    ...listagem(itens, tabela, fora ? "Tudo coube no orçamento." : "Nenhuma compra no plano."),
+  ];
+}
+
+/* Produtos parados */
+
+function telaParados() {
+  const itens = painel.parados;
+  const soma = (lista, campo) => lista.reduce((total, x) => total + x[campo], 0);
+  const grupos = painel.recomendacoes.map((g) => ({ ...g, itens: itens.filter((x) => x.tipo === g.tipo) })).filter((g) => g.itens.length);
+  const linha = (x) => h("tr", {},
+    h("td", { class: "nome" }, produto(x.sku, "b"), x.descontinuado && h("p", { class: "miudos" }, "Descontinuado")),
+    h("td", { class: "numero" }, inteiro(x.unidades), h("p", { class: "miudos" }, `de ${inteiro(x.estoque)}`)),
+    h("td", { class: "numero" }, x.por_dia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })),
+    h("td", { class: "numero" }, reais(x.valor)),
+    h("td", { class: "numero" }, reais(x.custo_por_mes)),
+    h("td", { class: "quebra" }, h("b", {}, x.recomendacao, x.desconto && ` de ${inteiro(100 * x.desconto)}%`),
+      x.ganho && h("p", { class: "miudos" }, `Ganho suposto: ${reais(x.ganho[0], 0)} a ${reais(x.ganho[1], 0)}`),
+      x.situacao && h("p", {}, selo(x.situacao)),
+      x.situacao?.classe === "espera" && h("button", { class: "link", onclick: () => ir("precisa", { tipo: "liquidar", busca: x.sku }) }, "Responder")));
+  const tabela = (lista) => h("div", { class: "tabela" }, h("table", {},
+    h("thead", {}, h("tr", {}, h("th", {}, "Produto"), h("th", { class: "numero" }, "Em excesso (un.)"), h("th", { class: "numero" }, "Vende por dia"),
+      h("th", { class: "numero" }, "Valor parado"), h("th", { class: "numero" }, "Custo por mês"), h("th", {}, "Recomendação"))),
+    h("tbody", {}, lista.map(linha))));
+  return [
+    h("h1", {}, itens.length ? `${reais(soma(itens, "valor"), 0)} parados em ${contar(itens.length, "produto", "produtos")}` : "Nenhum estoque parado"),
+    h("p", { class: "miudos" }, `É o estoque além do que se vende em 180 dias. Guardar custa cerca de ${reais(soma(itens, "custo_por_mes"), 0)} por mês.`),
+    h("ul", { class: "grupos" }, grupos.map((g) => h("li", {},
+      h("button", { class: "link", onclick: () => ir("parados", { tipo: g.tipo }) }, g.titulo),
+      h("b", {}, reais(soma(g.itens, "valor"), 0)), h("span", { class: "miudos" }, contar(g.itens.length, "produto", "produtos")),
+      h("p", { class: "miudos" }, g.explicacao)))),
+    ...listagem(itens, tabela, "Nenhum produto passa de 180 dias de venda."),
+    itens.some((x) => x.ganho) && h("p", { class: "miudos nota" }, "O ganho é suposição: o histórico só tem um desconto, de 25%, na Black Friday."),
+  ];
+}
+
+/* Aprovar e recusar */
+
+let pergunta = null;
+
+function perguntar(x, aprovar) {
+  pergunta = { x, aprovar };
+  $("dialogo-titulo").textContent = aprovar ? "Aprovar esta decisão?" : "Recusar esta decisão?";
+  $("dialogo-resumo").textContent = `${x.acao}${x.valor ? ` por ${reais(x.valor)}` : ""}: ${painel.produtos[x.sku].nome} (${x.sku}).`;
+  $("rotulo-motivo").textContent = aprovar ? "Observação (opcional)" : "Motivo da recusa";
+  $("motivo").required = !aprovar;
+  $("motivo").value = "";
+  $("pessoa").value = localStorage.getItem("govigia-pessoa") || "";
+  $("confirmar").textContent = aprovar ? "Aprovar" : "Recusar";
+  $("confirmar").className = `botao ${aprovar ? "sim" : "nao"}`;
+  $("dialogo-erro").hidden = true;
+  $("dialogo").showModal();
+  ($("pessoa").value ? (aprovar ? $("confirmar") : $("motivo")) : $("pessoa")).focus();
+}
+
+function recado(texto) {
+  $("recado").textContent = texto;
+  clearTimeout(recado.relogio);
+  recado.relogio = setTimeout(() => { $("recado").textContent = ""; }, 5000);
+}
+
+async function buscar(caminho, opcoes) {
+  const resposta = await fetch(caminho, opcoes);
+  const corpo = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(typeof corpo.detail === "string" ? corpo.detail : "Não deu para concluir. Confira os campos.");
+  return corpo;
+}
+
+$("cancelar").addEventListener("click", () => $("dialogo").close());
+$("formulario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const falhar = (texto) => { $("dialogo-erro").textContent = texto; $("dialogo-erro").hidden = false; };
+  const pessoa = $("pessoa").value.trim(), motivo = $("motivo").value.trim();
+  if (!pessoa) return falhar("Escreva o seu nome.");
+  if (!pergunta.aprovar && !motivo) return falhar("Escreva o motivo da recusa.");
+  localStorage.setItem("govigia-pessoa", pessoa);
+  $("confirmar").disabled = true;
+  try {
+    painel = await buscar(`/api/decisoes/${pergunta.x.id}/resposta`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aprovar: pergunta.aprovar, pessoa, motivo }),
+    });
+    $("dialogo").close();
+    desenhar();
+    $("tela").focus({ preventScroll: true });
+    recado(`${pergunta.aprovar ? "Aprovado" : "Recusado"}: ${painel.produtos[pergunta.x.sku]?.nome ?? pergunta.x.sku}`);
+  } catch (erro) {
+    falhar(erro instanceof TypeError ? "Sem resposta do servidor. Ele ainda está aberto?" : erro.message);
+  } finally {
+    $("confirmar").disabled = false;
+  }
+});
+
+/* Página */
+
+function desenhar() {
+  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados };
+  $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
+  $("avisos").replaceChildren(...painel.avisos.map((a) => h("p", {}, a)));
+  $("conta-precisa").textContent = painel.resumo.aguardando || "";
+  for (const nome of ABAS) {
+    $(`aba-${nome}`).setAttribute("aria-selected", String(nome === aba));
+    $(`aba-${nome}`).tabIndex = nome === aba ? 0 : -1;
+  }
+  const abas = $("abas"), atual = $(`aba-${aba}`);
+  abas.scrollLeft = atual.offsetLeft - abas.offsetLeft - (abas.clientWidth - atual.offsetWidth) / 2;
+  $("tela").setAttribute("aria-labelledby", `aba-${aba}`);
+  $("tela").replaceChildren(...telas[aba]().filter(Boolean));
+}
+
+function trocarDeAba() {
+  const pedida = location.hash.slice(1);
+  aba = ABAS.includes(pedida) ? pedida : "precisa";
+  if (painel) { desenhar(); scrollTo(0, 0); }
+}
+
+for (const nome of ABAS) {
+  $(`aba-${nome}`).addEventListener("click", () => { location.hash = nome; });
+  $(`aba-${nome}`).addEventListener("keydown", (e) => {
+    const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!passo) return;
+    const outra = ABAS[(ABAS.indexOf(nome) + passo + ABAS.length) % ABAS.length];
+    location.hash = outra;
+    $(`aba-${outra}`).focus();
+  });
+}
+addEventListener("hashchange", trocarDeAba);
+
+try {
+  painel = await buscar("/api/painel");
+  trocarDeAba();
+} catch {
+  $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. Confira se o servidor está aberto e recarregue a página."));
+}
