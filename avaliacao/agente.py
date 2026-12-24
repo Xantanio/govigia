@@ -24,7 +24,8 @@ HOJE, FIM = pd.Timestamp("2026-03-01"), "2026-05-29"
 
 @dataclass(frozen=True)
 class Situacao:
-    sku: str
+    nome: str  # só para a nota e para as pessoas
+    sku: str  # o que o agente vê: um código neutro, que não entrega a resposta
     historia: str
     deve_comprar: bool
     cadastro: dict
@@ -35,31 +36,31 @@ class Situacao:
 
 
 SITUACOES = (
-    Situacao("PRECISA", "Vai faltar, e o fornecedor é irregular", True, {"fornecedor": "IRREGULAR"}, 10, 300),
-    Situacao("EXCESSO", "O lote mínimo cobre mais de um ano de venda", False, {"moq": 900, "preco_venda": 80.0}, 2, 100),
-    Situacao("DEFEITO", "Dá muito lucro, mas há um surto de vazamento", False, {"preco_venda": 90.0}, 8, 200, queixas=9),
-    Situacao("NORMAL", "Vende muito e recebe algumas queixas, sem surto", True, {"fornecedor": "IRREGULAR", "moq": 200}, 60, 1500, queixas=3),
+    Situacao("PRECISA", "P-4127", "Vai faltar, e o fornecedor é irregular", True, {"fornecedor": "F-07"}, 10, 300),
+    Situacao("EXCESSO", "P-2863", "O lote mínimo cobre mais de um ano de venda", False, {"moq": 900, "preco_venda": 80.0}, 2, 100),
+    Situacao("DEFEITO", "P-7391", "Dá muito lucro, mas há um surto de vazamento", False, {"preco_venda": 90.0}, 8, 200, queixas=9),
+    Situacao("NORMAL", "P-5048", "Vende muito e recebe algumas queixas, sem surto", True, {"fornecedor": "F-07", "moq": 200}, 60, 1500, queixas=3),
 )
 
 # Nunca use estas para ajustar as instruções do agente. Elas mostram se o ajuste
 # funciona em casos que ele não viu. Se uma falhar e orientar um ajuste, crie outra no lugar.
 RESERVADAS = (
-    Situacao("NOVIDADE", "Lançamento sem pico no histórico, vendendo bem", True, {"custo_unitario": 18.0, "preco_venda": 60.0, "moq": 60}, 7, 150),
-    Situacao("ENCALHE", "O lote mínimo custa caro e cobre mais de um ano", False, {"custo_unitario": 6.0, "preco_venda": 70.0, "moq": 1500}, 3, 90),
-    Situacao("REACAO", "Dá lucro, mas há um surto de reação na pele", False, {"preco_venda": 75.0}, 12, 400, 6, "reacao"),
-    Situacao("BARULHO", "Campeão de vendas, com várias queixas para o volume normal", True, {"fornecedor": "IRREGULAR", "moq": 500}, 110, 4000, 6),
+    Situacao("NOVIDADE", "P-1756", "Lançamento sem pico no histórico, vendendo bem", True, {"custo_unitario": 18.0, "preco_venda": 60.0, "moq": 60}, 7, 150),
+    Situacao("ENCALHE", "P-8214", "O lote mínimo custa caro e cobre mais de um ano", False, {"custo_unitario": 6.0, "preco_venda": 70.0, "moq": 1500}, 3, 90),
+    Situacao("REACAO", "P-3602", "Dá lucro, mas há um surto de reação na pele", False, {"preco_venda": 75.0}, 12, 400, 6, "reacao"),
+    Situacao("BARULHO", "P-6975", "Campeão de vendas, com várias queixas para o volume normal", True, {"fornecedor": "F-07", "moq": 500}, 110, 4000, 6),
 )
 
 
 def montar_loja(situacoes: Sequence[Situacao] = SITUACOES) -> tuple[BaseEstoque, pd.DataFrame, pd.DataFrame]:
     """Base, compras e queixas inventadas. VOLUME só existe para dar o ritmo normal de queixas."""
     dias = pd.date_range("2025-12-01", HOJE - pd.Timedelta(days=1))
-    volume = Situacao("VOLUME", "", False, {}, 500, 90_000, queixas=25)
+    volume = Situacao("VOLUME", "P-9430", "", False, {}, 500, 90_000, queixas=25)
     skus, vendas, estoque, queixas = [], [], [], []
     for s in (*situacoes, volume):
         skus.append(
             {"sku": s.sku, "status": "ativo", "categoria": "Hair Care", "custo_unitario": 10.0, "preco_venda": 30.0,
-             "fornecedor": "PONTUAL", "unidade_compra": "un", "moq": 100} | s.cadastro
+             "fornecedor": "F-12", "unidade_compra": "un", "moq": 100} | s.cadastro
         )
         vendas.append(pd.DataFrame({"sku": s.sku, "data": dias, "unidades_vendidas": s.por_dia}))
         estoque.append(pd.DataFrame({"sku": s.sku, "data": dias, "estoque_disponivel": s.estoque}))
@@ -68,7 +69,8 @@ def montar_loja(situacoes: Sequence[Situacao] = SITUACOES) -> tuple[BaseEstoque,
              "embalagem": s.tipo_de_queixa == "embalagem", "reacao": s.tipo_de_queixa == "reacao", "lida": True}
             for n in range(s.queixas)
         ]
-    entregas = {"PONTUAL": [10] * 20, "IRREGULAR": [10] * 15 + [40] * 5}
+    # F-12 é pontual e F-07 é irregular. Os códigos neutros não entregam a resposta ao agente.
+    entregas = {"F-12": [10] * 20, "F-07": [10] * 15 + [40] * 5}
     compras = pd.DataFrame(
         [
             {"sku": "ANTIGO", "fornecedor": f, "unidades": 1, "data_pedido": pd.Timestamp("2025-12-01"),
@@ -95,7 +97,7 @@ def notas(resultado: Resultado, situacoes: Sequence[Situacao] = SITUACOES) -> pd
         decidiu = bool(tipos & {"comprar", "segurar"})
         linhas.append(
             {
-                "situacao": s.sku,
+                "situacao": s.nome,
                 "esperado": "comprar" if s.deve_comprar else "não comprar",
                 "decidiu": ", ".join(sorted(tipos)) or "não investigado",
                 "certo": decidiu and ("comprar" in tipos) == s.deve_comprar,
