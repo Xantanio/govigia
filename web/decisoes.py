@@ -1,0 +1,233 @@
+"""Traduz o registro de decisões para o que a tela mostra, em frases e números prontos.
+
+Os textos do agente vêm de uma IA. Aqui eles passam como texto puro, e a tela
+nunca os interpreta como código.
+"""
+
+import pandas as pd
+
+from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, SEM_DECISAO
+
+CONFLITOS = {
+    "reclamacoes": "Reclamações",
+    "fornecedor_irregular": "Prazo do fornecedor",
+    "sem_historico_de_pico": "Histórico limitado",
+    "lote_grande": "Lote grande",
+}
+CONSULTAS = {
+    "estoque": "Estoque", "vendas": "Vendas", "fornecedor": "Fornecedor", "reclamacoes": "Reclamações",
+    "simulacao": "Simulação da compra", "liquidacao": "Cenários de desconto",
+}
+
+
+def numero(valor, casas=0) -> str:
+    return f"{float(valor):,.{casas}f}".translate(str.maketrans(",.", ".,"))
+
+
+def reais(valor) -> str:
+    return f"R$ {numero(valor, 2)}"
+
+
+def data(valor) -> str:
+    return f"{pd.Timestamp(valor):%d/%m/%Y}"
+
+
+def plural(quantos: int, um: str, varios: str) -> str:
+    return f"{numero(quantos)} {um if quantos == 1 else varios}"
+
+
+def acao(d: dict) -> str:
+    """A ação em uma frase curta, sem termos do código."""
+    p = d["parametros"]
+    match d["tipo"]:
+        case "comprar":
+            return f"Comprar {plural(p['lotes'], 'lote', 'lotes')}"
+        case "segurar":
+            volta = f"rever em {plural(p['dias'], 'dia', 'dias')}"
+            return {"suspensa": f"Suspender a compra e {volta}", "adiada": f"Adiar a compra e {volta}"}[tom(d)]
+        case "pausar_venda":
+            return "Pausar a venda"
+        case "liquidar":
+            return f"Liquidar {plural(p['unidades'], 'unidade', 'unidades')} com {numero(100 * p['desconto'])}% de desconto"
+        case "avisar_fornecedor":
+            return "Avisar o fornecedor"
+    return "Sem decisão do agente"
+
+
+def tom(d: dict) -> str:
+    """O tipo de decisão, para a cor e o filtro."""
+    if d["tipo"] == "segurar":
+        return "suspensa" if "reclamacoes" in d.get("conflitos", []) else "adiada"
+    return "sem_decisao" if d["status"] == SEM_DECISAO else "comprar"
+
+
+def situacao(d: dict) -> dict:
+    """Em que pé está a decisão. Não diz qual foi: isso é ``acao`` e ``tom``.
+
+    ``fase`` é o nome interno, o ``texto`` é a etiqueta e o filtro, e ``classe`` escolhe a cor, sempre junto do texto.
+    O nome de quem respondeu vai separado, porque pode ser comprido.
+    """
+    quem = d.get("respondido_por")
+    pessoa = "" if quem in (None, "regra") else quem
+    if d["status"] == RECUSADA:
+        fase, classe, texto = ("recusada", "recusada", "Recusada") if pessoa else ("cancelada", "recusada", "Cancelada por regra")
+    elif d["status"] == AGUARDANDO:
+        fase, classe, texto = "aguardando", "espera", "Aguardando aprovação"
+    elif d["status"] == SEM_DECISAO:
+        fase, classe, texto = "analise", "espera", "Precisa de análise manual"
+    elif pessoa:
+        fase, classe, texto = "aprovada", "feita", "Aprovada"
+    else:
+        fase, classe, texto = "automatica", "feita", "Automática"
+    return {"fase": fase, "classe": classe, "texto": texto, "pessoa": pessoa, "motivo": d.get("motivo_da_resposta", "")}
+
+
+def destino(d: dict) -> str:
+    """O que muda depois da resposta. Nenhuma ação sai do sistema: tudo é simulado."""
+    aprovada, valor = d["status"] == EXECUTADA, reais(d["valor"])
+    if d["tipo"] == "comprar":
+        if aprovada:
+            return f"Usa {valor} do orçamento. Nos próximos dias, o plano conta com ela como pedido a caminho."
+        return f"{valor} voltam para o orçamento. O agente pode propor de novo em outro dia."
+    if d["tipo"] == "liquidar":
+        return ("O desconto fica autorizado." if aprovada else "O preço continua o mesmo.") + " O agente não propõe de novo por 30 dias."
+    if d["tipo"] == "pausar_venda":
+        return "A ordem de pausar a venda fica registrada." if aprovada else "O produto continua à venda."
+    if d["tipo"] == "avisar_fornecedor":
+        return "A mensagem está pronta, mas o sistema ainda não envia. Copie e mande ao fornecedor." if aprovada else "A mensagem foi descartada."
+    return ""
+
+
+def fatos(nome: str, r: dict) -> list[str]:
+    """O resultado de uma consulta em frases. Campo ausente some, em vez de virar zero."""
+    frases = []
+
+    def se(campo, frase, mostrar=numero):
+        if r.get(campo) is not None:
+            frases.append(frase.format(mostrar(r[campo])))
+
+    if nome == "estoque":
+        se("estoque", "{} unidades em estoque")
+        se("a_caminho", "{} unidades a caminho")
+        se("venda_por_dia_normal", "Vende {} por dia", lambda v: numero(v, 1))
+        se("falta_sem_comprar", "Sem comprar, faltariam {} unidades no período")
+        se("primeira_falta", "Começa a faltar em {}", data)
+    elif nome == "fornecedor":
+        se("prazo_comum_dias", "Costuma entregar em {} dias")
+        se("prazo_seguro_dias", "1 em cada 10 pedidos passa de {} dias")
+        if "abertos" in r:
+            frases.append(plural(len(r["abertos"]), "pedido aberto", "pedidos abertos"))
+    elif nome == "reclamacoes":
+        if not r.get("disponivel"):
+            return ["As reclamações não foram lidas. Isso não quer dizer que não existam."]
+        recentes = r.get("ultimos_14_dias", {})
+        for tipo, texto in (("embalagem", "problema na embalagem"), ("reacao", "reação ao produto")):
+            q = recentes.get(tipo)
+            if not q or not q["pedidos_com_queixa"]:
+                continue
+            frases.append(f"{plural(q['pedidos_com_queixa'], 'pedido', 'pedidos')} com {texto} em 14 dias")
+            taxas = q.get("por_mil_vendidas"), q.get("por_mil_vendidas_nos_outros_produtos")
+            if None not in taxas:
+                frases.append(f"{numero(taxas[0], 1)} a cada mil vendidas, contra {numero(taxas[1], 1)} nos outros produtos")
+        if recentes and not frases:
+            frases.append("Nenhum pedido com queixa em 14 dias")
+        frases.append("Em alerta" if r.get("em_alerta_por") else "Sem alerta")
+        if r.get("conversas_nao_lidas"):
+            frases.append(plural(r["conversas_nao_lidas"], "conversa não foi lida", "conversas não foram lidas"))
+    elif nome == "simulacao":
+        se("lotes", "Compra testada: {}", lambda v: plural(v, "lote", "lotes"))
+        se("valor", "Custaria {}", reais)
+        se("ganho_esperado", "Ganho calculado de {}", reais)
+        if r.get("falta_sem_comprar") is not None and r.get("falta_comprando") is not None:
+            frases.append(f"A falta iria de {numero(r['falta_sem_comprar'])} para {numero(r['falta_comprando'])} unidades")
+        se("dias_de_venda_normal_cobertos", "Estoque para {} dias de venda normal")
+        if r.get("unidades_acima_do_limite_de_180_dias"):
+            frases.append(f"{numero(r['unidades_acima_do_limite_de_180_dias'])} unidades além do que se vende em 180 dias")
+    elif nome == "vendas":
+        frases += [f"{m['mes'][5:]}/{m['mes'][:4]}: {numero(m['vendidas'])} vendidas" for m in r.get("meses", [])[-3:]]
+        frases += [f"{pico}: {numero(v, 1)} por dia" for pico, v in r.get("venda_por_dia_em_picos", {}).items() if v is not None]
+    elif nome == "liquidacao":
+        se("unidades_em_excesso", "{} unidades em excesso")
+        se("aviso", "{}", str)
+    return frases
+
+
+def _numeros(d: dict, vistas: dict) -> list[dict]:
+    """Dois ou três números que resumem a decisão."""
+    estoque, simulacao = vistas.get("estoque", {}), vistas.get("simulacao", {})
+    queixas = vistas.get("reclamacoes", {}).get("ultimos_14_dias", {})
+    candidatos = []
+    if tom(d) == "suspensa":
+        casos = sum(q.get("pedidos_com_queixa", 0) for q in (queixas.get("embalagem", {}), queixas.get("reacao", {})))
+        candidatos += [("Pedidos com queixa em 14 dias", casos or None, numero), ("Em estoque", estoque.get("estoque"), numero)]
+    elif tom(d) == "adiada":
+        cobre = simulacao.get("dias_de_venda_normal_cobertos")
+        candidatos += [("Estoque se comprar", cobre, lambda v: f"{numero(v)} dias"), ("Valor não gasto", simulacao.get("valor"), reais)]
+    elif d["valor"]:
+        candidatos.append(("Valor", d["valor"], reais))
+    candidatos += [
+        ("Falta sem comprar", estoque.get("falta_sem_comprar") or None, lambda v: f"{numero(v)} un."),
+        ("Começa a faltar", estoque.get("primeira_falta"), data),
+    ]
+    return [{"rotulo": nome, "valor": mostrar(v)} for nome, v, mostrar in candidatos if v is not None][:3]
+
+
+def _sugestao_do_plano(plano: dict | None) -> str:
+    """O que o cálculo faria sem o agente. É a diferença que ele fez."""
+    if not plano:
+        return ""
+    if plano["lotes"]:
+        return f"O cálculo sugeria comprar {plural(plano['lotes'], 'lote', 'lotes')} por {reais(plano['valor'])}."
+    sem_limite = plano.get("lotes_sem_limite_de_dinheiro")
+    if sem_limite:
+        return f"Sem limite de orçamento, o cálculo compraria {plural(sem_limite, 'lote', 'lotes')}."
+    return "O cálculo não sugeria comprar."
+
+
+def _passo(p: dict) -> dict:
+    if "resultado" in p:
+        lotes = p["argumentos"].get("lotes")
+        fez = f"Consultou: {CONSULTAS.get(p['consulta'], p['consulta'])}" + (f", {plural(lotes, 'lote', 'lotes')}" if lotes else "")
+    else:
+        fez = f"Foi corrigido: {p['erro']}" if "erro" in p else "Decidiu"
+    return {"fez": fez, "pensou": p.get("pensamento", "")}
+
+
+def caso(decisoes: list[dict]) -> dict:
+    """Uma investigação: a decisão principal e o que mais o agente propôs."""
+    d, *outras = sorted(decisoes, key=lambda x: x["tipo"] not in ("comprar", "segurar"))
+    passos = next((x["passos"] for x in decisoes if x.get("passos")), [])
+    vistas = {p["consulta"]: p["resultado"] for p in passos if "resultado" in p}  # repetida: vale a última
+    modelo = d.get("modelo", "")
+    return {
+        "chave": f"{d['dia']}-{d['sku']}",
+        "sku": d["sku"],
+        "dia": d["dia"],
+        "tom": tom(d),
+        "acao": acao(d),
+        "valor": d["valor"],
+        "situacao": situacao(d),
+        "motivo": d.get("justificativa", "").removeprefix("[simulado] "),
+        "sinais": [CONFLITOS.get(c, c) for c in d.get("conflitos", [])],
+        "sugestao": _sugestao_do_plano(d.get("plano")),
+        "numeros": _numeros(d, vistas),
+        "provas": [
+            {"titulo": CONSULTAS.get(nome, nome), "fatos": fatos(nome, vistas.get(nome, {}))}
+            for nome in dict.fromkeys(d.get("evidencias", []))
+        ],
+        "limites": d["motivos"],
+        "outras": [
+            {"acao": acao(x), "situacao": situacao(x), "mensagem": x["parametros"].get("mensagem", "")} for x in outras
+        ],
+        "passos": [_passo(p) for p in passos],
+        "decidido_por": "Regra, sem IA (simulação)" if modelo == "simulado" else modelo,
+    }
+
+
+def casos(decisoes: list[dict]) -> list[dict]:
+    """Junta as ações de cada investigação, da mais recente para a mais antiga."""
+    grupos: dict[tuple, list[dict]] = {}
+    for d in decisoes:
+        if d.get("origem") == "agente":
+            grupos.setdefault((d["dia"], d["sku"]), []).append(d)
+    return [caso(g) for g in sorted(grupos.values(), key=lambda g: g[0]["dia"], reverse=True)]

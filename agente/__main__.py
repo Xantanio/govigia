@@ -121,6 +121,7 @@ def main(argumentos: list[str]) -> None:
         c = comandos.add_parser(nome)
         c.add_argument("id", type=int)
         c.add_argument("--por", required=True, help="Quem está respondendo")
+        c.add_argument("--motivo", default="", help="Por que aprovou ou recusou")
         outros.append(c)
     for c in outros:
         c.add_argument("--registro", type=Path, default=Path("decisoes.jsonl"))
@@ -134,7 +135,7 @@ def main(argumentos: list[str]) -> None:
             print(descrever(d))
         return None
     try:
-        print(descrever(registro.responder(args.id, args.comando == "aprovar", args.por, Parametros().orcamento)))
+        print(descrever(registro.responder(args.id, args.comando == "aprovar", args.por, Parametros().orcamento, args.motivo)))
     except ValueError as erro:
         sys.exit(str(erro))
 

@@ -12,7 +12,7 @@ from ferramentas import ErroDeFerramenta, Ferramenta
 from leitor.leitura import Memoria, ler, recuperar
 from modelos import ErroDoModelo, LimiteAtingido
 from motor.parametros import Parametros
-from validador import Acao, Nivel, Veredito
+from validador import Acao, Limites, Nivel, Veredito
 
 CASO = {"sku": "A", "conflitos": ["fornecedor_irregular"], "plano": {"lotes": 2}}
 FERRAMENTAS = {
@@ -350,7 +350,36 @@ def test_recupera_leituras_sem_chamar_a_ia(tmp_path):
 
 
 def test_limites_mudam_por_configuracao():
-    from validador import Limites
-
     r = rodar(Registro(), limites=replace(Limites(), compra_sozinho=1.0))
     assert {d["status"] for d in r.decisoes if d["tipo"] == "comprar"} == {"aguardando"}
+
+
+def test_alerta_novo_cancela_a_compra_que_esperava_aprovacao():
+    """Sem isto, a compra continuaria aprovável, sem aviso, depois do alerta."""
+    base, compras, queixas = montar_loja()
+    registro, p = Registro(), Parametros(orcamento=100_000)
+    sem_surto = queixas[queixas["sku"] != "P-7391"]
+    opcoes = dict(p=p, referencias={}, limites=Limites(compra_sozinho=1))
+    trabalhar(base, compras, HOJE, FIM, [ModeloSimulado()], registro, sem_surto, **opcoes)
+    antiga = next(d for d in registro.itens("P-7391") if d["tipo"] == "comprar")
+    assert antiga["status"] == "aguardando"
+    comprometido = registro.comprometido()
+
+    r = trabalhar(base, compras, HOJE, FIM, [ModeloSimulado()], registro, queixas, **opcoes)
+    agora = {d["id"]: d for d in registro.itens("P-7391")}
+    assert agora.pop(antiga["id"])["motivo_da_resposta"] == "O produto entrou em alerta de reclamações"
+    assert {d["tipo"] for d in agora.values()} == {"segurar", "pausar_venda", "avisar_fornecedor"}
+    assert registro.comprometido() < comprometido
+    assert any("cancelada" in motivo for sku, motivo in r.barradas if sku == "P-7391")
+
+
+def test_aprovar_confere_o_alerta_de_novo():
+    registro = Registro()
+    compra = registro.anotar(HOJE, Acao("comprar", "A", lotes=1), Veredito(Nivel.APROVACAO, ("motivo",), 10.0))
+    ciente = registro.anotar(
+        HOJE, Acao("comprar", "A", lotes=1), Veredito(Nivel.APROVACAO, ("motivo",), 10.0), conflitos=["reclamacoes"]
+    )
+    with pytest.raises(ValueError, match="entrou em alerta"):
+        registro.responder(compra["id"], True, "Ana", 1000, em_alerta={"A"})
+    assert registro.responder(ciente["id"], True, "Ana", 1000, em_alerta={"A"})["status"] == "executada"
+    assert registro.responder(compra["id"], False, "Ana", 1000, em_alerta={"A"})["status"] == "recusada"

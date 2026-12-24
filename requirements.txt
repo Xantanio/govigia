@@ -1,4 +1,7 @@
 # Versões exatas usadas nos testes. As faixas aceitas ficam no pyproject.toml.
 numpy==2.5.3
 pandas==3.0.5
+fastapi==0.168.4
+uvicorn==0.58.0
 pytest==9.1.1
+httpx==0.29.0

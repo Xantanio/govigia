@@ -118,7 +118,7 @@ Produto em alerta de reclamações nunca entra em liquidação: vai para investi
 
 **Os ganhos são suposição.** O histórico só tem um desconto, de 25%, e só na Black Friday. Por isso cada proposta mostra três reações do cliente: fraca, média e forte. Nas 22 liquidações, o ganho sobre manter o preço vai de R$ 24 mil a R$ 1,05 milhão. Essa diferença mostra o quanto ainda não sabemos. Em 19 delas o cálculo sugere 40%, o máximo permitido e acima do que já foi testado.
 
-**Quem decide é uma pessoa.** A rotina propõe até 10 liquidações por dia, das maiores para as menores, e todas esperam aprovação. Uma proposta é cancelada se o produto entrar em alerta antes da resposta. O agente também pode propor, mas só depois de consultar os cenários.
+**Quem decide é uma pessoa.** A rotina propõe até 10 liquidações por dia, das maiores para as menores, e todas esperam aprovação. Uma proposta de compra ou de liquidação é cancelada se o produto entrar em alerta antes da resposta. O agente também pode propor, mas só depois de consultar os cenários.
 
 ## Leitor de reclamações e alerta
 
@@ -296,15 +296,32 @@ Vários agentes, banco vetorial, treino de modelo próprio e painéis de monitor
 
 ## Como rodar
 
-### Visualização local do plano
+### Tela do comprador
 
-Gere uma página HTML com os valores do plano e abra o arquivo indicado no navegador. A página é uma simulação de leitura e não executa compras. Não utiliza o Groq.
+A tela é um aplicativo web que roda no seu computador. Ela não chama a IA, e as ações são simuladas.
 
 ```powershell
-python -m web caminho/para/case_estoque --inicio 2026-09-30 --fim 2026-12-29
+pip install -r requirements.txt
+python -m web --demo
 ```
 
-O arquivo é gravado em `dados_limpos/plano.html` por padrão. Use `--saida` para escolher outro caminho. Ajuste as datas ao período da base utilizada.
+O navegador abre sozinho em `http://127.0.0.1:8000`. São cinco abas:
+
+| Aba | O que mostra |
+|---|---|
+| **Precisa de você** | O que responder primeiro (em alerta ou para pedir em até 7 dias). O resto fica em grupos fechados, pela data limite do pedido |
+| **Decisões do agente** | Cada decisão, o motivo e os números que pesaram. Cada cartão tem uma situação, a da etiqueta, e é por ela que o filtro procura |
+| **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
+| **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
+| **Histórico** | O que foi aprovado, recusado ou resolvido pelo sistema, com quem respondeu, quando, o motivo e o que muda |
+
+Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
+
+**Com `--demo`**, as respostas do agente são **simuladas por regra** e as queixas são contadas por busca de palavras. Serve para ver a tela, não para medir a IA. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
+
+Os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela mostra os dados do desafio e só responde no próprio computador.
+
+As cores se inspiram nas da Gocase, mas este não é um produto oficial da marca. A fonte Lato vem junto, com a licença em `web/estatico/fontes`. O visual usa só HTML, CSS e JavaScript do navegador, sem nada a mais para instalar.
 
 Requer Python 3.12 ou mais novo. Os dados não estão no repositório.
 
@@ -362,7 +379,8 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Medir as decisões do agente com a IA real
 - [x] Fazer o replay e testar o alerta em períodos separados
 - [ ] Criar os cenários de ataque
-- [ ] Fazer a interface e publicar
+- [x] Fazer a tela interativa, com aprovação
+- [ ] Publicar com dados fictícios
 
 ## Cuidados com a publicação
 

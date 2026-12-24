@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 import pandas as pd
 
 from agente.investigador import IAIndisponivel, Investigador
-from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, Registro
+from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, Registro, alerta_novo
 from ferramentas import Consultas
 from leitor.alerta import alertas as calcular_alertas
 from modelos import Modelo
@@ -64,12 +64,12 @@ def _ja_resolvido(sku: str, hoje: pd.Timestamp, em_alerta: bool, registro: Regis
     for d in registro.itens(sku):
         if d["tipo"] == "liquidar":  # não responde se compra ou não, e um alerta novo precisa ser investigado
             continue
+        if em_alerta and "reclamacoes" not in d.get("conflitos", []) and d["status"] != AGUARDANDO:
+            continue  # decidido antes do alerta, que muda tudo
         if d["status"] == AGUARDANDO or pd.Timestamp(d["dia"]) == hoje:
             return True
         if d["tipo"] == "segurar" and d["status"] == EXECUTADA:
-            volta = pd.Timestamp(d["dia"]) + pd.Timedelta(days=d["parametros"]["dias"])
-            alerta_novo = em_alerta and "reclamacoes" not in d.get("conflitos", [])
-            if hoje < volta and not alerta_novo:
+            if hoje < pd.Timestamp(d["dia"]) + pd.Timedelta(days=d["parametros"]["dias"]):
                 return True
     return False
 
@@ -98,20 +98,13 @@ def _montar_caso(sku: str, plano: Plano, base: BaseEstoque, hoje, saldo: float, 
     }
 
 
-def _cancelar_liquidacoes(plano: Plano, em_alerta: frozenset[str], registro: Registro, orcamento: float) -> list[tuple[str, str]]:
+def _cancelar(registro: Registro, venceu, motivo: str) -> list[tuple[str, str]]:
     """Tira da mesa a proposta que deixou de valer antes de alguém responder."""
     canceladas = []
     for d in registro.itens(status=(AGUARDANDO,)):
-        if d["tipo"] != "liquidar":
-            continue
-        if d["sku"] in em_alerta:
-            motivo = "o produto entrou em alerta de reclamações"
-        elif d["sku"] not in plano.parados.index:
-            motivo = "o produto não está mais em excesso"
-        else:
-            continue
-        registro.responder(d["id"], False, f"regra: {motivo}", orcamento)
-        canceladas.append((d["sku"], f"liquidação cancelada, {motivo}"))
+        if venceu(d):
+            registro.responder(d["id"], False, "regra", 0.0, motivo)
+            canceladas.append((d["sku"], f"{d['tipo']} cancelada: {motivo}"))
     return canceladas
 
 
@@ -153,6 +146,8 @@ def trabalhar(
     alertas = None if queixas is None else calcular_alertas(queixas, base.vendas, hoje)
     em_alerta = None if alertas is None else frozenset(alertas["sku"])
 
+    # Antes de contar as compras, para o dinheiro da que foi cancelada voltar ao saldo.
+    canceladas = _cancelar(registro, lambda d: alerta_novo(d, em_alerta or ()), "O produto entrou em alerta de reclamações")
     lote = base.skus["moq"] * em_unidades(base.skus["unidade_compra"])
     feitas = registro.como_compras(lote, base.skus["fornecedor"])
     if not feitas.empty:
@@ -164,7 +159,12 @@ def trabalhar(
     itens = plano.itens
     parados = recomendar(base, plano.parados, compras, hoje, p, em_alerta or ())
     resultado = Resultado(plano, alertas, parados)
-    resultado.barradas += _cancelar_liquidacoes(plano, em_alerta or frozenset(), registro, p.orcamento)
+    canceladas += _cancelar(
+        registro, lambda d: d["tipo"] == "liquidar" and d["sku"] not in plano.parados.index, "O produto não está mais em excesso"
+    )
+    resultado.barradas += canceladas
+
+    lidas = {"reclamacoes_lidas": queixas is not None}
 
     livres = [s for s in itens.index if not _ja_resolvido(s, hoje, s in (em_alerta or ()), registro)]
     casos = [s for s in escolher_casos(plano, base) if s in set(livres)]
@@ -200,7 +200,7 @@ def trabalhar(
             resultado.barradas.append((sku, "; ".join(veredito.motivos)))
             continue
         resultado.decisoes.append(
-            registro.anotar(hoje, acao, veredito, origem="regra", justificativa="Compra do plano, sem conflito")
+            registro.anotar(hoje, acao, veredito, origem="regra", justificativa="Compra do plano, sem conflito", **lidas)
         )
 
     investigador = Investigador(modelos)
@@ -224,7 +224,7 @@ def trabalhar(
             break
         contexto = {
             "origem": "agente", "conflitos": caso["conflitos"], "justificativa": fim_do_caso.justificativa,
-            "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo,
+            "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo, "plano": caso["plano"], **lidas,
         }
         if not fim_do_caso.decidiu:
             resultado.decisoes.append(registro.anotar_sem_decisao(hoje, sku, **contexto, passos=fim_do_caso.passos))
@@ -245,7 +245,7 @@ def trabalhar(
         resultado.decisoes.append(
             registro.anotar(
                 hoje, acao, veredito, origem="regra", justificativa="Estoque acima de 180 dias de venda",
-                estimativa=_estimativa(linha),
+                estimativa=_estimativa(linha), **lidas,
             )
         )
     return resultado

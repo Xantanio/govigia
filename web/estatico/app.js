@@ -1,0 +1,501 @@
+// Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
+import { opcoesDeSituacao, opcoesDeTipo, passaNaSituacao, passaNoTipo } from "./filtros.js";
+
+const $ = (id) => document.getElementById(id);
+const ABAS = ["precisa", "decisoes", "plano", "parados", "historico"];
+const POR_VEZ = 25;
+
+let painel = null;
+let aba = "precisa";
+let abertos = new Set();
+const filas = new Map();  // grupos que a pessoa abriu ou fechou
+const filtros = {
+  precisa: { ordem: "urgencia", limite: POR_VEZ },
+  decisoes: { ordem: "padrao", limite: POR_VEZ },
+  plano: { ordem: "urgencia", limite: POR_VEZ, lista: "plano" },
+  parados: { ordem: "valor", limite: POR_VEZ },
+  historico: { ordem: "padrao", limite: POR_VEZ, lista: "pessoas" },
+};
+
+function h(nome, atributos = {}, ...filhos) {
+  const no = document.createElement(nome);
+  for (const [chave, valor] of Object.entries(atributos)) {
+    if (!valor && valor !== 0 && valor !== "") continue;
+    if (chave.startsWith("on")) {
+      if (typeof valor === "function") no.addEventListener(chave.slice(2), valor);
+    } else if (valor === true) no.setAttribute(chave, "");
+    else no.setAttribute(chave, valor);
+  }
+  no.append(...filhos.flat(Infinity).filter((f) => f != null && f !== false && f !== ""));
+  return no;
+}
+
+const reais = (v, casas = 2) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: casas, maximumFractionDigits: casas });
+const inteiro = (v) => Math.round(v).toLocaleString("pt-BR");
+const dia = (texto) => texto.split("-").reverse().join("/");
+const simples = (t) => t.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{M}/gu, "");
+const contar = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
+
+const selo = (s) => h("span", { class: `selo ${s.classe}` }, s.texto);
+const resposta = (s) => (s.pessoa || s.motivo) && h("p", { class: "miudos" }, [s.pessoa && `Respondida por ${s.pessoa}.`, s.motivo && `Motivo: ${s.motivo}`].filter(Boolean).join(" "));
+const sinais = (lista) => lista.map((s) => h("span", { class: "sinal" }, s));
+
+function produto(sku, titulo = "h3") {
+  const p = painel.produtos[sku];
+  return h("div", { class: "quem" },
+    h(titulo, {}, p.nome),
+    h("p", { class: "miudos" }, [p.marca, p.fornecedor].filter(Boolean).join(" · ")),
+    h("p", { class: "codigo" }, sku, p.em_alerta && " · ", p.em_alerta && h("span", { class: "atrasado" }, "em alerta de reclamações")));
+}
+
+function prazo(p) {
+  if (!p) return h("div", { class: "prazo" });
+  return h("div", { class: "prazo" }, h("b", { class: p.urgente ? "atrasado" : "" }, p.texto), p.falta);
+}
+
+/* Filtros */
+
+const ORDENS = {
+  precisa: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["nome", "Produto"]],
+  decisoes: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
+  plano: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["ganho", "Maior ganho"], ["nome", "Produto"]],
+  historico: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
+  parados: [["valor", "Maior valor parado"], ["lento", "Vende mais devagar"], ["nome", "Produto"]],
+};
+function aplicar(itens) {
+  const f = filtros[aba];
+  const palavras = simples(f.busca || "").split(/\s+/).filter(Boolean);
+  const nome = (x) => painel.produtos[x.sku].nome;
+  const passa = (x) => {
+    const p = painel.produtos[x.sku];
+    const texto = simples([x.sku, p.nome, p.marca, p.fornecedor].join(" "));
+    return palavras.every((q) => texto.includes(q)) && (!f.marca || p.marca === f.marca) &&
+      (!f.fornecedor || p.fornecedor === f.fornecedor) && passaNoTipo(aba, x, f.tipo) && passaNaSituacao(x, f.situacao) &&
+      (!f.urgentes || x.prazo?.urgente) && (!f.alerta || p.em_alerta);
+  };
+  // Produto em alerta primeiro, depois a data limite do pedido. Sem prazo fica no fim.
+  const urgencia = (x) => (x.prazo ? `${x.prazo.data}${x.prazo.primeira_falta}` : painel.produtos[x.sku].em_alerta ? "0" : "9999");
+  const ordens = {
+    padrao: () => 0,
+    urgencia: (a, b) => urgencia(a).localeCompare(urgencia(b)) || b.valor - a.valor,
+    valor: (a, b) => b.valor - a.valor,
+    ganho: (a, b) => b.ganho - a.ganho,
+    lento: (a, b) => a.por_dia - b.por_dia || b.valor - a.valor,
+    nome: (a, b) => nome(a).localeCompare(nome(b), "pt-BR"),
+  };
+  return itens.filter(passa).sort(ordens[f.ordem]);
+}
+
+function barraDeFiltros(itens, corpo) {
+  const f = filtros[aba];
+  const opcoes = (campo) => [...new Set(itens.map((x) => painel.produtos[x.sku][campo]).filter(Boolean))].sort().map((v) => [v, v]);
+  const mudar = (campo) => (e) => { f[campo] = e.target.value; f.limite = POR_VEZ; corpo(); };
+  const escolha = (rotulo, campo, lista, todos) => h("label", {}, h("span", { class: "oculto" }, rotulo),
+    h("select", { onchange: mudar(campo) },
+      todos && h("option", { value: "" }, todos),
+      lista.map(([v, t]) => h("option", { value: v, selected: f[campo] === v }, todos ? t : `Ordem: ${t.toLocaleLowerCase("pt-BR")}`))));
+  const tipos = opcoesDeTipo(aba, itens, f.tipo, painel.recomendacoes);
+  const situacoes = aba === "plano" && f.lista === "fora" ? undefined : opcoesDeSituacao(aba, itens, f.situacao);
+  const [rotulo, todos] = { decisoes: ["Decisão", "Todas as decisões"], parados: ["Recomendação", "Todas as recomendações"] }[aba] ?? ["Tipo", "Todos os tipos"];
+  return h("div", { class: "filtros", role: "search" },
+    h("label", { class: "busca" }, h("span", { class: "oculto" }, "Buscar"), h("input", { type: "search", placeholder: "Buscar produto, marca ou código", value: f.busca || "", oninput: mudar("busca") })),
+    escolha("Marca", "marca", opcoes("marca"), "Todas as marcas"),
+    escolha("Fornecedor", "fornecedor", opcoes("fornecedor"), "Todos os fornecedores"),
+    tipos && escolha(rotulo, "tipo", tipos, todos),
+    situacoes && escolha("Situação", "situacao", situacoes, "Todas as situações"),
+    escolha("Ordenar por", "ordem", ORDENS[aba]));
+}
+
+function limparFiltros() {
+  const { ordem, lista } = filtros[aba];
+  filtros[aba] = { ordem, lista, limite: POR_VEZ };
+  desenhar();
+}
+
+/** Desenha os filtros uma vez e refaz só a lista, para a busca não perder o foco. ``agrupar`` vale enquanto não há filtro. */
+function listagem(itens, mostrar, vazio, agrupar) {
+  const lugar = h("div");
+  const corpo = () => {
+    const f = filtros[aba];
+    const achados = aplicar(itens);
+    const filtrado = f.busca || f.marca || f.fornecedor || f.tipo || f.situacao || f.urgentes || f.alerta;
+    if (agrupar && !filtrado && achados.length) return lugar.replaceChildren(...agrupar(achados));
+    lugar.replaceChildren(
+      h("p", { class: "achados", role: "status" },
+        `${inteiro(achados.length)} de ${inteiro(itens.length)}`,
+        f.urgentes && " · só urgentes", f.alerta && " · só em alerta",
+        filtrado && h("button", { class: "link", onclick: limparFiltros }, "Limpar filtros")),
+      achados.length ? mostrar(achados.slice(0, f.limite)) : h("p", { class: "vazio" }, itens.length ? "Nenhum produto com esses filtros." : vazio));
+    if (achados.length > f.limite) {
+      lugar.append(h("button", { class: "botao mais", onclick: () => { f.limite += POR_VEZ * 2; corpo(); } }, `Mostrar mais (${inteiro(achados.length - f.limite)})`));
+    }
+  };
+  corpo();
+  return [barraDeFiltros(itens, corpo), lugar];
+}
+
+function ir(destino, mudancas = {}) {
+  filtros[destino] = { ordem: ORDENS[destino][0][0], lista: destino === "historico" ? "pessoas" : "plano", limite: POR_VEZ, ...mudancas };
+  if (location.hash === `#${destino}`) desenhar();
+  else location.hash = destino;
+}
+
+/* Precisa de você */
+
+const vemPrimeiro = (x) => Boolean(x.prazo?.urgente || painel.produtos[x.sku].em_alerta);
+
+/** O que não pode esperar fica aberto. O resto vai em grupos fechados, pela data limite do pedido. */
+function agruparPedidos(itens, lista) {
+  const daqui = (dias) => new Date(Date.parse(painel.hoje) + dias * 864e5).toISOString().slice(0, 10);
+  const [quinzena, mes] = [daqui(15), daqui(30)], curta = (d) => dia(d).slice(0, 5);
+  const grupos = [
+    ["primeiro", "Responda primeiro", "em alerta ou para pedir em até 7 dias", vemPrimeiro],
+    ["quinzena", `Pedir até ${curta(quinzena)}`, "", (x) => x.prazo && x.prazo.data <= quinzena],
+    ["mes", `Pedir até ${curta(mes)}`, "", (x) => x.prazo && x.prazo.data <= mes],
+    ["depois", `Pedir depois de ${curta(mes)}`, "", (x) => x.prazo],
+    ["liquidar", "Liquidar estoque parado", "", (x) => x.tipo === "liquidar"],
+    ["outras", "Outras decisões", "", () => true],
+  ];
+  let restam = itens, abriu = false;
+  return grupos.flatMap(([chave, titulo, explica, cabe]) => {
+    const dele = restam.filter(cabe);
+    restam = restam.filter((x) => !cabe(x));
+    if (!dele.length) return [];
+    const total = dele.reduce((soma, x) => soma + x.valor, 0);
+    const aberto = filas.get(chave) ?? !abriu;  // sem escolha da pessoa, só o primeiro grupo abre
+    abriu = true;
+    const no = h("details", { class: `fila ${chave}`, open: aberto },
+      h("summary", {}, h("h2", {}, titulo), h("span", { class: "miudos" }, contar(dele.length, "decisão", "decisões"), explica && `, ${explica}`),
+        total > 0 && h("span", { class: "total" }, reais(total, 0))));
+    const encher = () => no.children.length === 1 && no.append(lista(dele));
+    if (aberto) encher();
+    no.querySelector("summary").addEventListener("click", () => { filas.set(chave, !no.open); encher(); });
+    return [no];
+  });
+}
+
+function telaPrecisa() {
+  const r = painel.resumo;
+  // Com zero, o número aparece, mas não há lista para abrir.
+  const atalho = (valor, texto, ao, perigo) =>
+    h(ao ? "button" : "div", { class: perigo ? "perigo" : null, onclick: ao || null, type: ao ? "button" : null }, h("b", {}, valor), h("span", {}, texto));
+  const pedido = (x) => h("li", { class: "pedido", "data-id": x.id },
+    produto(x.sku),
+    h("div", {},
+      h("p", { class: "acao" }, x.acao),
+      x.motivos.map((m) => h("p", { class: "por" }, m)),
+      x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
+      x.bloqueio && h("p", { class: "bloqueio" }, x.bloqueio),
+      x.numeros.length > 0 && h("p", { class: "miudos" }, x.numeros.map((n) => `${n.rotulo}: ${n.valor}`).join(" · ")),
+      x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu")),
+    prazo(x.prazo),
+    h("div", { class: "valor" }, x.valor ? reais(x.valor) : ""),
+    h("div", { class: "botoes" },
+      h("button", { class: "botao sim", disabled: Boolean(x.bloqueio), onclick: () => perguntar(x, true), "aria-label": `Aprovar: ${x.acao}, ${painel.produtos[x.sku].nome}` }, "Aprovar"),
+      h("button", { class: "botao", onclick: () => perguntar(x, false), "aria-label": `Recusar: ${x.acao}, ${painel.produtos[x.sku].nome}` }, "Recusar")));
+  const lista = (itens, solta) => h("ul", { class: solta ? "lista solta" : "lista" }, itens.map(pedido));
+  const respondidas = painel.respondidas.filter((x) => x.pessoa).length;
+  const primeiro = painel.pendentes.filter(vemPrimeiro).length;
+  return [
+    h("h1", {}, !r.aguardando ? "Tudo respondido por hoje" : primeiro ? `${contar(primeiro, "decisão", "decisões")} para responder primeiro` : "Nada urgente agora"),
+    r.aguardando > 0 && h("p", { class: "apoio" }, `No total, ${contar(r.aguardando, "decisão espera", "decisões esperam")} sua aprovação, com ${reais(r.valor_aguardando, 0)} em compras.`),
+    h("div", { class: "resumo" },
+      r.em_alerta == null ? atalho("?", "em alerta: reclamações não lidas")
+        : atalho(contar(r.em_alerta, "produto", "produtos"), "em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta > 0),
+      atalho(contar(r.fora_do_orcamento, "produto", "produtos"), "com compra cortada pelo orçamento", r.fora_do_orcamento && (() => ir("plano", { lista: "fora" }))),
+      atalho(reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados"))),
+      respondidas > 0 && atalho(contar(respondidas, "decisão", "decisões"), respondidas === 1 ? "já respondida, no histórico" : "já respondidas, no histórico", () => ir("historico"))),
+    r.sem_decisao > 0 && h("p", {}, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
+      `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente`)),
+    ...listagem(painel.pendentes, (itens) => lista(itens, true), "Nada espera aprovação.", (itens) => agruparPedidos(itens, lista)),
+  ];
+}
+
+/* Decisões do agente */
+
+/** O que mais foi proposto para o produto. Cada item tem a própria resposta, que não muda a situação do cartão. */
+function propostas(c) {
+  return h("div", { class: "propostas" },
+    h("p", { class: "miudos" }, "Também propôs"),
+    h("ul", {}, c.outras.map((x) => h("li", {}, h("b", {}, x.acao), `: ${x.situacao.texto.toLocaleLowerCase("pt-BR")}`, resposta(x.situacao)))),
+    c.outras.some((x) => x.situacao.fase === "aguardando") &&
+      h("button", { class: "link", onclick: () => ir("precisa", { busca: c.sku }) }, "Responder"));
+}
+
+function cartaoDoCaso(c) {
+  const aberto = abertos.has(c.chave);
+  const alternar = () => {
+    aberto ? abertos.delete(c.chave) : abertos.add(c.chave);
+    atualizarFechar();
+    const novo = cartaoDoCaso(c);
+    no.replaceWith(novo);
+    novo.querySelector("[aria-expanded]").focus();
+  };
+  const no = h("article", { "data-chave": c.chave, class: `caso${aberto ? " aberto" : ""}` },
+    c.exemplo && h("p", { class: "exemplo" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`),
+    h("div", {}, selo(c.situacao)),
+    produto(c.sku),
+    h("p", { class: "decisao" }, c.acao, c.valor > 0 && ` por ${reais(c.valor)}`),
+    c.motivo && h("p", {}, c.motivo),
+    resposta(c.situacao),
+    c.numeros.length > 0 && h("dl", { class: "numeros" }, c.numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),
+    c.outras.length > 0 && propostas(c),
+    h("div", {}, h("button", { class: "link", "aria-expanded": String(aberto), onclick: alternar }, aberto ? "Fechar detalhes" : "Ver detalhes")),
+    aberto && detalhes(c));
+  return no;
+}
+
+function detalhes(c) {
+  const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
+  return h("div", { class: "detalhes" },
+    c.sinais.length > 0 && bloco("Por que foi investigado", sinais(c.sinais), h("p", {}, c.sugestao)),
+    c.provas.length > 0 && bloco("O que pesou", h("div", { class: "provas" },
+      c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
+    c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
+    c.outras.some((x) => x.mensagem) && bloco("Mensagem ao fornecedor", c.outras.map((x) => x.mensagem && h("p", {}, `“${x.mensagem}”`))),
+    c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
+      h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
+    h("p", { class: "miudos" }, `Decidido em ${dia(c.dia)}`, c.decidido_por && `. Quem decidiu: ${c.decidido_por}`));
+}
+
+const quantosAbertos = () => painel.casos.filter((c) => abertos.has(c.chave)).length;
+const textoFechar = (n) => (n === 1 ? "Fechar o detalhe aberto" : `Fechar os ${inteiro(n)} detalhes abertos`);
+
+function atualizarFechar() {
+  const n = quantosAbertos();
+  $("fechar-todos").hidden = !n;
+  $("fechar-todos").textContent = textoFechar(n);
+}
+
+/** Acompanha a rolagem, para estar à mão mesmo com vários detalhes abertos. */
+function botaoFechar() {
+  const n = quantosAbertos();
+  return h("button", { id: "fechar-todos", class: "botao flutua", hidden: !n, onclick: () => {
+    const topo = document.querySelector(".topo").offsetHeight;
+    // A página encolhe: sem isto, a pessoa perderia o lugar em que estava.
+    const vendo = [...document.querySelectorAll(".caso")].find((c) => c.getBoundingClientRect().bottom > topo)?.dataset.chave;
+    abertos.clear();
+    desenhar();
+    const cartao = [...document.querySelectorAll(".caso")].find((c) => c.dataset.chave === vendo);
+    if (cartao && scrollY > 0) cartao.scrollIntoView({ block: "start" });
+    (cartao?.querySelector("[aria-expanded]") ?? $("tela")).focus({ preventScroll: true });
+  } }, textoFechar(n));
+}
+
+const oQueEhAutomatica = () => h("p", { class: "apoio" }, h("b", {}, "Automática"),
+  ` é a decisão que não depende de você. O sistema pode adiar ou suspender uma compra, e pode comprar até ${reais(painel.limite_automatico, 0)} por produto quando não há alerta de reclamações nem excesso de estoque.`);
+
+function telaDecisoes() {
+  return [
+    h("h1", {}, "O que o agente decidiu e por quê"),
+    oQueEhAutomatica(),
+    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto."),
+    botaoFechar(),
+  ];
+}
+
+/* Plano de compras */
+
+function barraDePartes(partes, total, descricao) {
+  return h("div", { class: "barra", role: "img", "aria-label": descricao },
+    partes.map(([classe, valor]) => { const i = h("i", { class: classe }); i.style.width = `${total ? (100 * valor) / total : 0}%`; return i; }));
+}
+
+function telaPlano() {
+  const f = filtros.plano, o = painel.orcamento, fora = f.lista === "fora";
+  const barra = barraDePartes([["feito", o.feito], ["reservado", o.reservado]], o.total, `Orçamento de ${reais(o.total)}`);
+  const legenda = (classe, texto, valor) => h("span", {}, h("i", { class: classe }), `${texto}: `, h("b", {}, reais(valor, 0)));
+  const segmento = (lista, texto) => h("button", { "aria-pressed": String(f.lista === lista), onclick: () => ir("plano", { lista }) }, texto);
+  const linha = (x) => h("tr", {},
+    h("td", { class: "nome" }, produto(x.sku, "b")),
+    h("td", { class: "data" }, prazo(x.prazo)),
+    fora ? h("td", { class: "numero" }, inteiro(x.falta)) : h("td", { class: "numero" }, inteiro(x.unidades), h("p", { class: "miudos" }, contar(x.lotes, "lote", "lotes"))),
+    h("td", { class: "numero" }, reais(x.valor)),
+    h("td", { class: "numero" }, reais(x.ganho, 0)),
+    h("td", {}, sinais(x.sinais)),
+    h("td", {}, selo(x.situacao), resposta(x.situacao)));
+  const tabela = (lista) => h("div", { class: "tabela" }, h("table", {},
+    h("thead", {}, h("tr", {}, h("th", {}, "Produto"), h("th", {}, "Prazo"),
+      h("th", { class: "numero" }, fora ? "Faltariam (un.)" : "Unidades"), h("th", { class: "numero" }, fora ? "Custaria mais" : "Valor"),
+      h("th", { class: "numero" }, fora ? "Ganho perdido" : "Ganho estimado"), h("th", {}, "Sinais"), h("th", {}, "Situação"))),
+    h("tbody", {}, lista.map(linha))));
+  const itens = fora ? painel.fora : painel.plano;
+  return [
+    h("h1", {}, "Plano de compras"),
+    h("p", { class: "apoio" }, `De ${dia(painel.hoje)} a ${dia(painel.fim)}. Os ganhos são estimativas.`),
+    barra,
+    h("p", { class: "legenda" }, legenda("feito", "Comprado", o.feito), legenda("reservado", "Aguardando aprovação", o.reservado),
+      legenda("", "Livre", o.livre), h("span", {}, "Orçamento: ", h("b", {}, reais(o.total, 0)))),
+    h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
+      segmento("plano", `No plano (${inteiro(painel.plano.length)})`), segmento("fora", `Fora do orçamento (${inteiro(painel.fora.length)})`)),
+    fora && h("p", { class: "miudos" }, "O que valeria comprar a mais se houvesse orçamento. Um produto pode ter entrado só em parte."),
+    ...listagem(itens, tabela, fora ? "Tudo coube no orçamento." : "Nenhuma compra no plano."),
+  ];
+}
+
+/* Produtos parados */
+
+function telaParados() {
+  const itens = painel.parados;
+  const soma = (lista, campo) => lista.reduce((total, x) => total + x[campo], 0);
+  const grupos = painel.recomendacoes.map((g) => ({ ...g, itens: itens.filter((x) => x.tipo === g.tipo) })).filter((g) => g.itens.length);
+  const linha = (x) => h("tr", {},
+    h("td", { class: "nome" }, produto(x.sku, "b"), x.descontinuado && h("p", { class: "miudos" }, "Descontinuado")),
+    h("td", { class: "numero" }, inteiro(x.unidades), h("p", { class: "miudos" }, `de ${inteiro(x.estoque)}`)),
+    h("td", { class: "numero" }, x.por_dia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })),
+    h("td", { class: "numero" }, reais(x.valor)),
+    h("td", { class: "numero" }, reais(x.custo_por_mes)),
+    h("td", { class: "quebra" }, h("b", {}, x.recomendacao, x.desconto && ` de ${inteiro(100 * x.desconto)}%`),
+      x.ganho && h("p", { class: "miudos" }, `Ganho suposto: ${reais(x.ganho[0], 0)} a ${reais(x.ganho[1], 0)}`),
+      x.situacao && h("p", {}, selo(x.situacao)), x.situacao && resposta(x.situacao),
+      x.situacao?.classe === "espera" && h("button", { class: "link", onclick: () => ir("precisa", { tipo: "liquidar", busca: x.sku }) }, "Responder")));
+  const tabela = (lista) => h("div", { class: "tabela" }, h("table", {},
+    h("thead", {}, h("tr", {}, h("th", {}, "Produto"), h("th", { class: "numero" }, "Em excesso (un.)"), h("th", { class: "numero" }, "Vende por dia"),
+      h("th", { class: "numero" }, "Valor parado"), h("th", { class: "numero" }, "Custo por mês"), h("th", {}, "Recomendação"))),
+    h("tbody", {}, lista.map(linha))));
+  const barra = barraDePartes(grupos.map((g) => [g.tipo, soma(g.itens, "valor")]), soma(itens, "valor"), "Estoque parado por recomendação");
+  return [
+    h("h1", {}, itens.length ? `${reais(soma(itens, "valor"), 0)} parados em ${contar(itens.length, "produto", "produtos")}` : "Nenhum estoque parado"),
+    h("p", { class: "apoio" }, `É o estoque além do que se vende em 180 dias. Guardar custa cerca de ${reais(soma(itens, "custo_por_mes"), 0)} por mês.`),
+    itens.length > 0 && barra,
+    h("ul", { class: "grupos" }, grupos.map((g) => h("li", {}, h("i", { class: g.tipo }),
+      h("button", { class: "link", onclick: () => ir("parados", { tipo: g.tipo }) }, g.titulo),
+      h("b", {}, reais(soma(g.itens, "valor"), 0)), h("span", { class: "miudos" }, contar(g.itens.length, "produto", "produtos")),
+      h("p", { class: "miudos" }, g.explicacao)))),
+    ...listagem(itens, tabela, "Nenhum produto passa de 180 dias de venda."),
+    itens.some((x) => x.ganho) && h("p", { class: "miudos nota" }, "O ganho é suposição: o histórico só tem um desconto, de 25%, na Black Friday."),
+  ];
+}
+
+/* Histórico */
+
+function telaHistorico() {
+  const f = filtros.historico, pessoas = painel.respondidas.filter((x) => x.pessoa), sistema = painel.respondidas.filter((x) => !x.pessoa);
+  const itens = f.lista === "sistema" ? sistema : pessoas;
+  const segmento = (lista, texto) => h("button", { "aria-pressed": String(f.lista === lista), onclick: () => ir("historico", { lista }) }, texto);
+  const quando = (x) => (x.quando ? new Date(x.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "");
+  const linha = (x) => h("li", { class: "pedido respondida" },
+    produto(x.sku),
+    h("div", {},
+      h("p", { class: "acao" }, x.acao),
+      x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
+      h("p", { class: "por" }, x.destino),
+      x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu")),
+    h("div", {}, selo(x.situacao),
+      resposta(x.situacao),
+      h("p", { class: "miudos" }, quando(x) ? `Em ${quando(x)}` : `Decisão do dia ${dia(x.dia)}`)),
+    h("div", { class: "valor" }, x.valor ? reais(x.valor) : ""));
+  return [
+    h("h1", {}, "O que já foi resolvido"),
+    h("p", { class: "apoio" }, "Tudo aqui é simulado: nenhum pedido, preço ou mensagem sai do sistema. A resposta fica gravada, e o agente a leva em conta nos próximos dias."),
+    h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
+      segmento("pessoas", `Respondidas por pessoas (${inteiro(pessoas.length)})`), segmento("sistema", `Resolvidas pelo sistema (${inteiro(sistema.length)})`)),
+    f.lista === "sistema" && [oQueEhAutomatica(), h("p", { class: "apoio" }, "Aqui ficam as compras. O que foi adiado ou suspenso está em Decisões do agente.")],
+    ...listagem(itens, (lista) => h("ul", { class: "lista solta" }, lista.map(linha)),
+      f.lista === "sistema" ? "Nenhuma compra foi feita sem aprovação." : "Ninguém respondeu ainda. O que você aprovar ou recusar aparece aqui."),
+  ];
+}
+
+/* Aprovar e recusar */
+
+let pergunta = null;
+
+function perguntar(x, aprovar) {
+  pergunta = { x, aprovar };
+  $("dialogo-titulo").textContent = aprovar ? "Aprovar esta decisão?" : "Recusar esta decisão?";
+  $("dialogo-resumo").textContent = `${x.acao}${x.valor ? ` por ${reais(x.valor)}` : ""}: ${painel.produtos[x.sku].nome} (${x.sku}).`;
+  $("rotulo-motivo").textContent = aprovar ? "Observação (opcional)" : "Motivo da recusa";
+  $("motivo").required = !aprovar;
+  $("motivo").value = "";
+  $("pessoa").value = localStorage.getItem("govigia-pessoa") || "";
+  $("confirmar").textContent = aprovar ? "Aprovar" : "Recusar";
+  $("confirmar").className = `botao ${aprovar ? "sim" : "nao"}`;
+  $("dialogo-erro").hidden = true;
+  $("dialogo").showModal();
+  ($("pessoa").value ? (aprovar ? $("confirmar") : $("motivo")) : $("pessoa")).focus();
+}
+
+function recado(texto) {
+  $("recado").replaceChildren(texto, h("button", { onclick: () => { $("recado").replaceChildren(); ir("historico"); } }, "Ver no histórico"));
+  clearTimeout(recado.relogio);
+  recado.relogio = setTimeout(() => { $("recado").replaceChildren(); }, 8000);
+}
+
+async function buscar(caminho, opcoes) {
+  const resposta = await fetch(caminho, opcoes);
+  const corpo = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(typeof corpo.detail === "string" ? corpo.detail : "Não deu para concluir. Confira os campos.");
+  return corpo;
+}
+
+$("cancelar").addEventListener("click", () => $("dialogo").close());
+$("formulario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const falhar = (texto) => { $("dialogo-erro").textContent = texto; $("dialogo-erro").hidden = false; };
+  const pessoa = $("pessoa").value.trim(), motivo = $("motivo").value.trim();
+  if (!pessoa) return falhar("Escreva o seu nome.");
+  if (!pergunta.aprovar && !motivo) return falhar("Escreva o motivo da recusa.");
+  localStorage.setItem("govigia-pessoa", pessoa);
+  $("confirmar").disabled = true;
+  try {
+    painel = await buscar(`/api/decisoes/${pergunta.x.id}/resposta`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aprovar: pergunta.aprovar, pessoa, motivo }),
+    });
+    $("dialogo").close();
+    desenhar();
+    $("tela").focus({ preventScroll: true });
+    recado(`${pergunta.aprovar ? "Aprovado" : "Recusado"}: ${painel.produtos[pergunta.x.sku]?.nome ?? pergunta.x.sku}`);
+  } catch (erro) {
+    falhar(erro instanceof TypeError ? "Sem resposta do servidor. Ele ainda está aberto?" : erro.message);
+  } finally {
+    $("confirmar").disabled = false;
+  }
+});
+
+/* Página */
+
+function desenhar() {
+  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados, historico: telaHistorico };
+  $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
+  $("avisos").replaceChildren(...painel.avisos.map((a) => h("p", {}, a)));
+  $("conta-precisa").textContent = painel.resumo.aguardando || "";
+  for (const nome of ABAS) {
+    $(`aba-${nome}`).setAttribute("aria-selected", String(nome === aba));
+    $(`aba-${nome}`).tabIndex = nome === aba ? 0 : -1;
+  }
+  const abas = $("abas"), atual = $(`aba-${aba}`);
+  abas.scrollLeft = atual.offsetLeft - abas.offsetLeft - (abas.clientWidth - atual.offsetWidth) / 2;
+  $("tela").setAttribute("aria-labelledby", `aba-${aba}`);
+  try {
+    $("tela").replaceChildren(...telas[aba]().filter(Boolean));
+  } catch (erro) {  // sem isto, ficaria na página o conteúdo da aba anterior
+    console.error(erro);
+    $("tela").replaceChildren(h("p", { class: "vazio" }, "Esta aba teve um erro ao ser montada. Suas respostas estão gravadas. As outras abas continuam funcionando."));
+  }
+}
+
+function trocarDeAba() {
+  const pedida = location.hash.slice(1);
+  aba = ABAS.includes(pedida) ? pedida : "precisa";
+  if (painel) { desenhar(); scrollTo(0, 0); }
+}
+
+for (const nome of ABAS) {
+  $(`aba-${nome}`).addEventListener("click", () => { location.hash = nome; });
+  $(`aba-${nome}`).addEventListener("keydown", (e) => {
+    const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!passo) return;
+    const outra = ABAS[(ABAS.indexOf(nome) + passo + ABAS.length) % ABAS.length];
+    location.hash = outra;
+    $(`aba-${outra}`).focus();
+  });
+}
+addEventListener("hashchange", trocarDeAba);
+
+try {
+  painel = await buscar("/api/painel");
+} catch {
+  $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. O servidor parece fechado. No terminal, abra a tela de novo com o mesmo comando e recarregue a página."));
+}
+if (painel) trocarDeAba();

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoVigIA</title>
+<link rel="icon" href="/estatico/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estatico/estilo.css">
+<script type="module" src="/estatico/app.js"></script>
+</head>
+<body>
+<header class="topo">
+  <div class="faixa">
+    <a class="marca" href="#precisa"><img src="/estatico/icone.svg" alt="" width="28" height="28">GoVigIA</a>
+    <p id="datas" class="datas"></p>
+  </div>
+  <div class="faixa" id="abas" role="tablist" aria-label="Seções">
+    <button role="tab" id="aba-precisa" aria-controls="tela" data-aba="precisa">Precisa de você <span class="conta" id="conta-precisa"></span></button>
+    <button role="tab" id="aba-decisoes" aria-controls="tela" data-aba="decisoes">Decisões do agente</button>
+    <button role="tab" id="aba-plano" aria-controls="tela" data-aba="plano">Plano de compras</button>
+    <button role="tab" id="aba-parados" aria-controls="tela" data-aba="parados">Produtos parados</button>
+    <button role="tab" id="aba-historico" aria-controls="tela" data-aba="historico">Histórico</button>
+  </div>
+</header>
+<div id="avisos"></div>
+<main id="tela" role="tabpanel" tabindex="-1"><p class="carregando">Carregando…</p></main>
+
+<dialog id="dialogo" aria-labelledby="dialogo-titulo">
+  <form method="dialog" id="formulario">
+    <h2 id="dialogo-titulo"></h2>
+    <p id="dialogo-resumo"></p>
+    <p id="dialogo-erro" class="erro" role="alert" hidden></p>
+    <label for="pessoa">Seu nome</label>
+    <input id="pessoa" name="pessoa" autocomplete="name" maxlength="80" required>
+    <label for="motivo" id="rotulo-motivo"></label>
+    <textarea id="motivo" name="motivo" rows="3" maxlength="500"></textarea>
+    <div class="acoes">
+      <button type="button" class="botao" id="cancelar">Voltar</button>
+      <button type="submit" class="botao" id="confirmar"></button>
+    </div>
+  </form>
+</dialog>
+<div id="recado" role="status" aria-live="polite"></div>
+<noscript>Esta tela precisa de JavaScript.</noscript>
+</body>
+</html>
