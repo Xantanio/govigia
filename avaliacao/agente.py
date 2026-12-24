@@ -141,7 +141,7 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     if sys.argv[1:]:
         print("Respostas simuladas por regra: este resultado não mede a IA.\n")
-    for modelo in [ModeloSimulado()] if sys.argv[1:] else modelos_do_ambiente():
+    for modelo in [ModeloSimulado()] if sys.argv[1:] else modelos_do_ambiente(do_agente=True):
         for conjunto, situacoes in (("conhecidas", SITUACOES), ("reservadas", RESERVADAS)):
             final = provar([modelo], situacoes=situacoes)
             print(f"\n{modelo.nome}, situações {conjunto}")

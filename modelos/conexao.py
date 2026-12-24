@@ -121,10 +121,15 @@ def _segundos(valor: str | None, padrao: float) -> float:
         return padrao
 
 
-def modelos_do_ambiente(ambiente: Mapping[str, str] = os.environ) -> list[ModeloHTTP]:
-    """O modelo principal e, se configurado, o reserva no mesmo provedor."""
+def modelos_do_ambiente(ambiente: Mapping[str, str] = os.environ, *, do_agente: bool = False) -> list[ModeloHTTP]:
+    """O modelo principal e, se configurado, o reserva no mesmo provedor.
+
+    O agente pode ter um modelo próprio, que passa na frente dos outros.
+    """
     faltam = [v for v in ("GOVIGIA_IA_URL", "GOVIGIA_IA_MODELO", "GOVIGIA_IA_CHAVE") if not ambiente.get(v)]
     if faltam:
         raise ErroDoModelo(f"Defina as variáveis de ambiente: {', '.join(faltam)}")
     nomes = [ambiente["GOVIGIA_IA_MODELO"], ambiente.get("GOVIGIA_IA_MODELO_RESERVA")]
+    if do_agente:
+        nomes = list(dict.fromkeys([ambiente.get("GOVIGIA_IA_MODELO_AGENTE"), *nomes]))
     return [ModeloHTTP(ambiente["GOVIGIA_IA_URL"], nome, ambiente["GOVIGIA_IA_CHAVE"]) for nome in nomes if nome]

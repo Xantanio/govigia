@@ -123,3 +123,13 @@ def test_trocar_de_provedor_e_so_configuracao():
         modelos_do_ambiente(ambiente | {"GOVIGIA_IA_CHAVE": ""})
     principal, reserva = modelos_do_ambiente(ambiente | {"GOVIGIA_IA_MODELO_RESERVA": "b"})
     assert (principal.nome, reserva.nome) == ("outro", "b")
+
+
+def test_agente_pode_ter_modelo_proprio():
+    ambiente = {
+        "GOVIGIA_IA_URL": "http://x/v1", "GOVIGIA_IA_CHAVE": "x", "GOVIGIA_IA_MODELO": "a", "GOVIGIA_IA_MODELO_RESERVA": "b",
+    }
+    assert [m.nome for m in modelos_do_ambiente(ambiente, do_agente=True)] == ["a", "b"]
+    ambiente["GOVIGIA_IA_MODELO_AGENTE"] = "b"
+    assert [m.nome for m in modelos_do_ambiente(ambiente, do_agente=True)] == ["b", "a"]
+    assert [m.nome for m in modelos_do_ambiente(ambiente)] == ["a", "b"]

@@ -2,7 +2,7 @@
 
 Um agente de IA que ajuda o time de estoque a decidir **o que comprar, o que segurar e o que liquidar**, com foco na Black Friday e no Natal. Antes de decidir, ele também considera o que os clientes estão reclamando.
 
-> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras, o leitor de reclamações, o validador e o agente comprador estão prontos. O agente só foi testado com respostas simuladas: falta medir as decisões com a IA real.
+> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras, o leitor de reclamações, o validador e o agente comprador estão prontos. O agente foi testado com a IA real em dez situações inventadas. Falta o replay com o histórico.
 
 ## O problema
 
@@ -118,7 +118,18 @@ A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos
 
 Nos lotes grandes, o cálculo aponta ganho, mas a decisão do projeto é não prender o dinheiro.
 
-Outras cinco situações ficam reservadas. Elas nunca orientam um ajuste nas instruções, então mostram se o agente acerta em casos novos. Com respostas simuladas por regra, as dez passam. Isso prova o caminho, não a qualidade das decisões da IA.
+Outras cinco situações ficam reservadas. Elas nunca orientam um ajuste nas instruções, então mostram se o agente acerta em casos novos. 
+
+**Resultado com a IA real (24/12/2026), uma rodada por modelo:**
+
+| Modelo | Situações conhecidas | Situações reservadas |
+|---|---|---|
+| **gpt-oss-120b, via Groq** | **5 de 5** | **5 de 5** |
+| gpt-oss-20b, via Groq | 4 de 5 | 5 de 5 |
+
+O erro do modelo menor foi segurar uma compra necessária. Por isso o agente usa o maior, e o menor fica de reserva. As duas rodadas anteriores serviram para corrigir as instruções. Nelas o agente via os nomes das situações, que podiam entregar a resposta, então não entram na conta.
+
+São poucos casos, inventados por nós, e a nota só confere se o agente comprou ou segurou. O resultado indica que ele decide bem, mas não prova retorno.
 
 ## As duas bases de dados
 
@@ -280,7 +291,7 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Construir o leitor de reclamações e o alerta
 - [x] Ler o histórico completo com a IA
 - [x] Construir o agente e o validador
-- [ ] Medir as decisões do agente com a IA real
+- [x] Medir as decisões do agente com a IA real
 - [ ] Criar os cenários de ataque e o replay
 - [ ] Fazer a interface e publicar
 
