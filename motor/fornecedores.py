@@ -24,3 +24,10 @@ def a_caminho(compras: pd.DataFrame, prazo: pd.DataFrame, hoje: pd.Timestamp, p:
     vencido = hoje + pd.Timedelta(days=p.dias_para_pedido_atrasado)
     abertos["chegada"] = comum.where(comum >= hoje, seguro.where(seguro >= hoje, vencido))
     return abertos[["sku", "fornecedor", "data_pedido", "unidades", "chegada"]]
+
+
+def atraso(compras: pd.DataFrame, prazo: pd.DataFrame, hoje: pd.Timestamp) -> pd.DataFrame:
+    """Pedidos abertos e quantos dias passaram do prazo seguro. Negativo: ainda está no prazo."""
+    abertos = compras[(compras["data_pedido"] < hoje) & ~(compras["data_recebimento"] < hoje)].copy()
+    abertos["dias_de_atraso"] = (hoje - abertos["data_pedido"]).dt.days - abertos["fornecedor"].map(prazo["prazo_seguro"])
+    return abertos[["sku", "data_pedido", "dias_de_atraso"]]

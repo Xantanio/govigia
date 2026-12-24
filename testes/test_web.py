@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from agente.registro import AGUARDANDO, Registro
 from agente.rotina import trabalhar
-from avaliacao.agente import FIM, HOJE, SITUACOES, ModeloSimulado, montar_loja
+from avaliacao.agente import FIM, HOJE, ModeloSimulado, montar_loja
 from motor.parametros import Parametros
 from web import demo
 from web.__main__ import conferir_periodo, ler_data, main, nomes_dos_fornecedores
@@ -52,10 +52,10 @@ def test_dados_da_tela(abrir):
     d = cliente.get("/api/painel").json()
     assert d["resumo"]["aguardando"] == len(d["pendentes"]) > 0
     assert d["resumo"]["em_alerta"] == 1 and d["avisos"] == []
-    assert len(d["casos"]) == len(SITUACOES)
+    assert [c["por_regra"] for c in d["casos"]] == [False, True, True]  # o agente primeiro; compra por regra só aparece no plano
     o = d["orcamento"]
     assert o["feito"] + o["reservado"] + o["livre"] == pytest.approx(o["total"])
-    assert {c["tom"] for c in d["casos"]} == {"comprar", "adiada", "suspensa"}
+    assert {c["tom"] for c in d["casos"]} == {"adiada", "suspensa"}
     for grupo in ("pendentes", "casos", "plano", "fora", "parados"):
         assert all(x["sku"] in d["produtos"] for x in d[grupo])
     json.dumps(d, allow_nan=False)
@@ -71,7 +71,7 @@ def test_cada_decisao_traz_motivo_numeros_e_provas(abrir):
     assert [x["acao"] for x in defeito["outras"]] == ["Pausar a venda", "Avisar o fornecedor"]
     assert lote["acao"] == "Adiar a compra e rever em 30 dias"
     assert any("além do que se vende em 180 dias" in f for p in lote["provas"] for f in p["fatos"])
-    assert lote["decidido_por"] == "Regra, sem IA (simulação)"
+    assert lote["decidido_por"] == "Regra do sistema" and defeito["decidido_por"] == "Regra, sem IA (simulação)"
 
 
 def test_situacao_nao_se_mistura_com_o_tipo_de_decisao(abrir):

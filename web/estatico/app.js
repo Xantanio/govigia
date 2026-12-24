@@ -249,7 +249,7 @@ function cartaoDoCaso(c) {
 function detalhes(c) {
   const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
   return h("div", { class: "detalhes" },
-    c.sinais.length > 0 && bloco("Por que foi investigado", sinais(c.sinais), h("p", {}, c.sugestao)),
+    c.sinais.length > 0 && bloco(c.por_regra ? "Sinais" : "Por que foi investigado", sinais(c.sinais), h("p", {}, c.sugestao)),
     c.provas.length > 0 && bloco("O que pesou", h("div", { class: "provas" },
       c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
     c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
@@ -288,7 +288,7 @@ const oQueEhAutomatica = () => h("p", { class: "apoio" }, h("b", {}, "Automátic
 
 function telaDecisoes() {
   return [
-    h("h1", {}, "O que o agente decidiu e por quê"),
+    h("h1", {}, "O que foi decidido e por quê"),
     oQueEhAutomatica(),
     ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto."),
     botaoFechar(),

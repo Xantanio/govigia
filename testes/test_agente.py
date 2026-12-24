@@ -7,11 +7,13 @@ import pytest
 from agente.investigador import IAIndisponivel, Investigador
 from agente.registro import Registro, RegistroCorrompido
 from agente.rotina import trabalhar
-from avaliacao.agente import FIM, HOJE, RESERVADAS, SITUACOES, ModeloSimulado, montar_loja, notas, provar
-from ferramentas import ErroDeFerramenta, Ferramenta
+from agente.triagem import escolher_casos
+from avaliacao.agente import FIM, HOJE, INVESTIGACOES, RESERVADAS, SITUACOES, ModeloSimulado, montar_loja, notas, provar
+from ferramentas import Consultas, ErroDeFerramenta, Ferramenta
 from leitor.leitura import Memoria, ler, recuperar
 from modelos import ErroDoModelo, LimiteAtingido
 from motor.parametros import Parametros
+from motor.plano import montar_plano
 from validador import Acao, Limites, Nivel, Veredito
 
 CASO = {"sku": "A", "conflitos": ["fornecedor_irregular"], "plano": {"lotes": 2}}
@@ -148,7 +150,7 @@ def test_o_agente_nao_ve_nada_que_entregue_a_resposta():
             recebidos.append(conteudo)
             return super().responder_json(instrucoes, conteudo)
 
-    for situacoes in (SITUACOES, RESERVADAS):
+    for situacoes in (SITUACOES, RESERVADAS, INVESTIGACOES):
         provar([Espiao()], situacoes=situacoes)
         for s in situacoes:
             assert not any(s.nome in r or s.historia in r for r in recebidos)
@@ -156,8 +158,6 @@ def test_o_agente_nao_ve_nada_que_entregue_a_resposta():
 
 
 def test_simulacao_compara_com_nao_comprar():
-    from ferramentas import Consultas
-
     base, compras, _ = montar_loja()
     vista = Consultas(base, compras, provar([]).plano, HOJE).para(SKU["NORMAL"], 1e6)["simulacao"].executar(lotes=16)
     assert vista["falta_comprando"] < vista["falta_sem_comprar"]
@@ -173,27 +173,56 @@ def test_a_nota_reprova_quem_decide_errado():
 
     r = provar([CompraTudo()])
     assert notas(r).set_index("situacao")["certo"].to_dict() == {
-        "PRECISA": True, "EXCESSO": False, "DEFEITO": False, "NORMAL": True, "ENCALHE": False,
+        "PRECISA": True, "EXCESSO": True, "DEFEITO": False, "NORMAL": True, "ENCALHE": True,
     }
-    # Mesmo com um agente ruim, produto em alerta ou que vira estoque parado não é comprado sem uma pessoa.
-    for nome in ("EXCESSO", "ENCALHE"):
-        assert [d["status"] for d in r.decisoes if d["sku"] == SKU[nome]] == ["aguardando"]
+    # Um agente ruim não alcança os casos simples, e produto em alerta não é comprado sem uma pessoa.
     assert [d["status"] for d in r.decisoes if d["sku"] == SKU["DEFEITO"]] == ["aguardando"]
 
 
-def test_sem_ia_o_caso_espera_e_nada_e_comprado():
+def test_sem_ia_o_caso_espera_e_os_simples_seguem():
     r = provar([Roteiro(ErroDoModelo("fora"))])
-    assert r.na_fila == [SKU["DEFEITO"], SKU["NORMAL"], SKU["PRECISA"], SKU["ENCALHE"], SKU["EXCESSO"]]
-    assert r.decisoes == [] and r.aviso
+    assert r.na_fila == [SKU["DEFEITO"]] and r.aviso
+    assert {d["origem"] for d in r.decisoes} == {"regra"} and SKU["DEFEITO"] not in {d["sku"] for d in r.decisoes}
 
 
 def test_agente_que_nao_decide_deixa_o_caso_para_uma_pessoa():
-    r = provar([Roteiro(*[{}] * 8, ErroDoModelo("fora"))])
-    assert [(d["sku"], d["status"], d["valor"]) for d in r.decisoes] == [(SKU["DEFEITO"], "sem_decisao", 0.0)]
+    r = provar([Roteiro(*[{}] * 8)])
+    assert [(d["sku"], d["status"], d["valor"]) for d in r.decisoes if d["origem"] == "agente"] == [(SKU["DEFEITO"], "sem_decisao", 0.0)]
 
 
-def rodar(registro, queixas="todas", **mudancas):
-    base, compras, lidas = montar_loja()
+def test_situacoes_de_investigacao_chegam_ao_agente():
+    r = provar([ModeloSimulado()], situacoes=INVESTIGACOES)
+    n = notas(r, INVESTIGACOES)
+    assert n["certo"].all() and set(n["quem"]) == {"agente"}
+    sinais = {d["sku"]: d["conflitos"][0] for d in r.decisoes}
+    assert [sinais[s.sku] for s in INVESTIGACOES] == ["reclamacoes_recentes", "reclamacoes_recentes", "pedido_atrasado"]
+    assert r.alertas.empty  # só o alerta do dia não bastaria para achar estes casos
+
+
+def test_caso_simples_nao_gasta_ia():
+    r = provar([ModeloSimulado()])
+    por_regra = {d["sku"]: d for d in r.decisoes if d["origem"] == "regra"}
+    assert set(por_regra) == {SKU[n] for n in ("PRECISA", "EXCESSO", "NORMAL", "ENCALHE")}
+    assert por_regra[SKU["EXCESSO"]]["tipo"] == "segurar" and "180 dias" in por_regra[SKU["EXCESSO"]]["justificativa"]
+    assert por_regra[SKU["EXCESSO"]]["calculo"]["simulacao"]["unidades_acima_do_limite_de_180_dias"] > 0
+
+
+def test_venda_que_muda_de_ritmo_e_investigada():
+    base, compras, _ = montar_loja()
+    alvo = SKU["PRECISA"]
+    base.vendas.loc[HOJE - pd.Timedelta(days=28) :, alvo] = 15  # vendia 10 por dia
+    plano = montar_plano(base, compras, HOJE, FIM, Parametros(orcamento=100_000), {})
+    assert escolher_casos(plano, base, compras, HOJE) == {alvo: ["venda_mudou"]}
+
+
+def test_alerta_encerrado_exige_ver_as_reclamacoes():
+    caso = CASO | {"conflitos": ["reclamacoes_recentes"]}
+    fim, _ = investigar(ESTOQUE, decidir(COMPRA), {"consulta": "reclamacoes"}, decidir(COMPRA, evidencias=[3]), caso=caso)
+    assert "consulte e cite reclamacoes" in fim.passos[1]["erro"] and fim.decidiu
+
+
+def rodar(registro, queixas="todas", situacoes=SITUACOES, **mudancas):
+    base, compras, lidas = montar_loja(situacoes)
     opcoes = {"p": Parametros(orcamento=100_000), "referencias": {}, "hoje": HOJE} | mudancas
     hoje = opcoes.pop("hoje")
     return trabalhar(base, compras, hoje, FIM, [ModeloSimulado()], registro, lidas if queixas == "todas" else queixas, **opcoes)
@@ -210,12 +239,16 @@ def test_rodar_de_novo_no_mesmo_dia_nao_repete_compras(tmp_path):
 
 def test_a_fila_continua_de_onde_parou_no_mesmo_dia():
     registro = Registro()
-    primeira = rodar(registro, maximo_de_casos=2)
-    assert primeira.na_fila == [SKU["PRECISA"], SKU["ENCALHE"], SKU["EXCESSO"]]
-    segunda = rodar(registro, maximo_de_casos=2)
-    assert {d["sku"] for d in segunda.decisoes} == {SKU["PRECISA"], SKU["ENCALHE"]}
-    normal = segunda.plano.itens.loc[SKU["NORMAL"]]
-    assert normal["a_caminho"] == primeira.plano.itens.loc[SKU["NORMAL"], "unidades"]  # o plano já conta com a primeira
+    primeira = rodar(registro, situacoes=INVESTIGACOES, maximo_de_casos=2)
+    (resta,) = primeira.na_fila
+    segunda = rodar(registro, situacoes=INVESTIGACOES, maximo_de_casos=2)
+    assert {d["sku"] for d in segunda.decisoes} == {resta} and segunda.na_fila == []
+
+
+def test_o_plano_ja_conta_com_a_compra_do_mesmo_dia():
+    registro = Registro()
+    primeira, segunda = rodar(registro), rodar(registro)
+    assert segunda.plano.itens.loc[SKU["NORMAL"], "a_caminho"] == primeira.plano.itens.loc[SKU["NORMAL"], "unidades"] > 0
 
 
 def test_sem_leitura_das_reclamacoes_toda_compra_pede_aprovacao():
@@ -230,7 +263,7 @@ def test_nunca_passa_do_orcamento():
 
 
 def test_agente_nao_usa_o_dinheiro_separado_para_outro_produto():
-    base, compras, queixas = montar_loja()
+    base, compras, queixas = montar_loja(INVESTIGACOES)
     vistos = []
 
     class Espiao(ModeloSimulado):
@@ -239,11 +272,15 @@ def test_agente_nao_usa_o_dinheiro_separado_para_outro_produto():
             vistos.append((caso["sku"], caso["saldo_disponivel"], caso["plano"]["valor"]))
             return super().responder_json(instrucoes, conteudo)
 
-    r = trabalhar(base, compras, HOJE, FIM, [Espiao()], Registro(), queixas, Parametros(orcamento=60_000), referencias={})
-    sobra = 60_000 - r.plano.gasto
-    assert vistos[0] == (SKU["DEFEITO"], sobra + vistos[0][2], vistos[0][2])
-    normal = next(v for v in vistos if v[0] == SKU["NORMAL"])
-    assert normal[1] == sobra + vistos[0][2] + normal[2]  # o que foi segurado libera dinheiro para o próximo
+    r = trabalhar(base, compras, HOJE, FIM, [Espiao()], Registro(), queixas, Parametros(orcamento=30_000), referencias={})
+    unicos = list(dict.fromkeys(vistos))  # o caso se repete a cada passo
+    feitas = {d["sku"]: d["valor"] for d in r.decisoes if d["tipo"] == "comprar"}
+    gasto = 0.0
+    for n, (sku, saldo, dele) in enumerate(unicos):  # vê a sobra e o que é dele, nunca o separado para os próximos
+        proximos = sum(valor for _, _, valor in unicos[n + 1 :])
+        assert saldo == pytest.approx(30_000 - gasto - proximos) and saldo >= dele > 0
+        gasto += feitas.get(sku, 0.0)
+    assert len(unicos) == len(INVESTIGACOES) and gasto > 0
 
 
 def test_o_que_foi_segurado_so_volta_no_prazo():
@@ -312,18 +349,45 @@ def test_registro_interrompido_e_registro_corrompido(tmp_path):
 # ---- Ferramentas e leituras guardadas ----
 
 
+def consultar(situacoes=SITUACOES):
+    base, compras, queixas = montar_loja(situacoes)
+    r = provar([], situacoes=situacoes)
+    return Consultas(base, compras, r.plano, HOJE, queixas, r.alertas)
+
+
 def test_ferramentas_mostram_a_diferenca_entre_surto_e_queixa_normal():
-    r = provar([ModeloSimulado()])
-    vistas = {d["sku"]: p["resultado"] for d in r.decisoes for p in d.get("passos", []) if p.get("consulta") == "reclamacoes"}
-    defeito, normal = (vistas[s]["ultimos_14_dias"]["embalagem"] for s in (SKU["DEFEITO"], SKU["NORMAL"]))
-    assert vistas[SKU["DEFEITO"]]["em_alerta_por"] == ["embalagem"] and vistas[SKU["NORMAL"]]["em_alerta_por"] == []
+    c = consultar()
+    vistas = {s: c.reclamacoes(SKU[s]) for s in ("DEFEITO", "NORMAL")}
+    defeito, normal = (v["ultimos_14_dias"]["embalagem"] for v in vistas.values())
+    assert vistas["DEFEITO"]["em_alerta_por"] == ["embalagem"] and vistas["NORMAL"]["em_alerta_por"] == []
     assert defeito["por_mil_vendidas"] > 10 * defeito["por_mil_vendidas_nos_outros_produtos"]
     assert normal["por_mil_vendidas"] < 2 * normal["por_mil_vendidas_nos_outros_produtos"]
 
 
-def test_ferramentas_de_verdade_respondem_em_json():
-    from ferramentas import Consultas
+def test_queixas_por_semana_e_entregas_contam_a_historia():
+    c = consultar(INVESTIGACOES)
+    parou, segue = (c.reclamacoes(s)["por_semana"] for s in ("P-3318", "P-7745"))
+    assert len(parou) == 13 and parou[-1]["inicio"] == "2026-02-22" and parou[-1]["vendidas"] == 7 * 12
+    assert sum(s["pedidos_com_queixa"] for s in parou) == 9 and not any(s["pedidos_com_queixa"] for s in parou[-8:])
+    assert sum(s["pedidos_com_queixa"] for s in segue[-4:]) == 5
+    f = c.fornecedor("P-3318")
+    assert [e["chegou_em"] for e in f["ultimas_entregas"]] == ["2025-12-21", "2026-01-25"]
+    (aberto,) = c.fornecedor("P-5284")["abertos"]
+    assert aberto["dias_alem_do_prazo_seguro"] == 40
+    assert sum(s["vendidas"] for s in c.vendas("P-5284")["semanas"]) == 8 * 7 * 12
 
+
+def test_ferramentas_nao_mostram_o_futuro():
+    base, compras, queixas = montar_loja(INVESTIGACOES)
+    antes = HOJE - pd.Timedelta(days=40)  # a segunda entrega do P-3318 ainda não tinha chegado
+    plano = montar_plano(base, compras, antes, FIM, Parametros(), {})
+    c = Consultas(base, compras, plano, antes, queixas)
+    f = c.fornecedor("P-3318")
+    assert len(f["ultimas_entregas"]) == 1 and len(f["abertos"]) == 1
+    assert max(s["inicio"] for s in c.reclamacoes("P-3318")["por_semana"]) < f"{antes:%Y-%m-%d}"
+
+
+def test_ferramentas_de_verdade_respondem_em_json():
     base, compras, _ = montar_loja()
     plano = provar([]).plano
     caixa = Consultas(base, compras, plano, HOJE).para(SKU["PRECISA"], saldo=1_500)

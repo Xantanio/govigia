@@ -183,7 +183,7 @@ def montar_plano(
     itens["falta_com_plano"] = itens["falta_sem_comprar"] - [ganhos.unidades_salvas(i, lotes[i]) for i in n]
     itens["falta_antes_de_chegar"] = np.where(salvavel, 0, faltas_esperadas).sum(0)
 
-    # Conflitos que o agente vai investigar.
+    # Sinais de atenção. ``agente.triagem`` decide quais uma regra resolve.
     sinais = prever(base, inicio, fim, referencias).reindex(ativos)
     quer = itens["lotes_sem_limite"] > 0
     itens["conflito_orcamento"] = itens["lotes"] < itens["lotes_sem_limite"]
