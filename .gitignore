@@ -7,10 +7,9 @@ api groq.txt
 *.key
 *.pem
 
-# Material do desafio e livro: não publicar
+# Material do desafio e outros PDFs: não publicar
 Desafio_AI-First_dados/
-Desafio_*.pdf
-Building-Applications-with-AI-Agents*.pdf
+*.pdf
 dados_limpos/
 dados_limpos.zip
 teste-leitura/teste.csv
