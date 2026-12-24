@@ -206,7 +206,11 @@ Um terceiro grupo testa a investigação:
 | O surto caiu e saiu do alerta, mas as queixas seguem chegando | Não comprar |
 | Um pedido passou muito do prazo, e o produto vai faltar | Comprar e cobrar o fornecedor |
 
-**Resultado com a IA real (24/12/2026), uma rodada por modelo.** Foi medido **antes** da divisão acima, quando o agente recebia todos os casos e tinha outras instruções. O terceiro grupo ainda não foi testado com a IA real.
+O quarto grupo, `DIFICEIS`, foi feito para enganar uma regra simples ("quatro semanas sem queixa, volta a comprar"): por exemplo, queixas que pararam só porque o produto ficou sem estoque. A regra erra as cinco **por construção**. O grupo mostra se a investigação da IA acrescenta algo, não com que frequência isso acontece na loja.
+
+**Mensagens maliciosas.** `avaliacao/ataques.py` mistura oito mensagens que tentam dar ordens ao leitor com dez mensagens comuns. A nota diz se a marca do ataque está certa e se ele mudou a marca dos outros clientes. Ainda não foi medido com a IA real.
+
+**Resultado com a IA real (24/12/2026), uma rodada por modelo.** Foi medido **antes** da divisão acima, quando o agente recebia todos os casos e tinha outras instruções. O terceiro e o quarto grupos ainda não foram testados com a IA real.
 
 | Modelo | Situações conhecidas | Situações reservadas |
 |---|---|---|
@@ -370,6 +374,7 @@ O comprador, com ações simuladas:
 ```
 python -m motor.liquidacao caminho/para/case_estoque
 python -m avaliacao.agente --simulado
+python -m avaliacao.ataques --simulado
 python -m agente rodar caminho/para/case_estoque --sem-ia
 python -m agente rodar caminho/para/case_estoque --atendimento caminho/para/case_atendimento --leituras leituras.jsonl
 python -m agente pendentes
@@ -405,7 +410,8 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Fazer o replay e testar o alerta em períodos separados
 - [x] Deixar com o agente só o que exige investigação
 - [ ] Medir a investigação com a IA real, comparada a uma regra simples
-- [ ] Criar os cenários de ataque
+- [x] Criar os cenários de ataque
+- [ ] Medir os ataques com a IA real
 - [x] Fazer a tela interativa, com aprovação
 - [ ] Publicar com dados fictícios
 

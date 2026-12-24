@@ -35,6 +35,8 @@ class Situacao:
     tipo_de_queixa: str = "embalagem"
     queixas_ha: tuple[int, ...] = ()  # ou: há quantos dias chegou cada queixa
     entregas: tuple[tuple[int, int | None, int], ...] = ()  # pedido há N dias, chegou há N dias (None: não chegou), unidades
+    vendas_finais: tuple[int, ...] = ()  # venda por dia em cada uma das últimas semanas, da mais antiga à mais nova
+    sem_estoque_ha: int = 0  # nos últimos N dias, nada para vender
 
 
 SITUACOES = (
@@ -65,19 +67,41 @@ INVESTIGACOES = (
              {}, 12, 150, entregas=((50, None, 300),)),
 )
 
+# Feitas de propósito para enganar a regra simples do ``ModeloSimulado``. Servem para ver se a
+# investigação acrescenta algo. Não dizem com que frequência isso acontece na loja de verdade.
+# Também nunca servem para ajustar as instruções.
+DIFICEIS = (
+    Situacao("ESGOTADO", "P-6031", "As queixas pararam só porque o produto ficou sem estoque", False,
+             {}, 12, 0, queixas_ha=(38, 37, 36, 35, 34, 33, 32, 31, 30, 29), entregas=((80, 60, 900),), sem_estoque_ha=27),
+    Situacao("VOLTA", "P-4479", "O surto se repetiu depois de cada uma das duas últimas entregas, e agora está quieto", False,
+             {}, 12, 300, queixas_ha=(76, 75, 74, 73, 72, 71, 40, 39, 38, 37, 36, 35, 34), entregas=((110, 80, 450), (75, 43, 700))),
+    Situacao("QUEDA", "P-9152", "A venda cai toda semana, e o estoque já dura meses no ritmo atual", False,
+             {}, 20, 250, vendas_finais=(14, 8, 4, 1)),
+    Situacao("RESTO", "P-1893", "O surto passou. Ainda chegam poucas queixas, menos do que o normal para o que ele vende", True,
+             {}, 60, 1500, queixas_ha=(66, 66, 65, 65, 64, 64, 63, 63, 62, 62, 61, 61, 60, 60, 25, 16, 6), entregas=((90, 58, 4000),)),
+    Situacao("TROCADO", "P-7206", "As queixas vinham do lote antigo e acabaram quando chegou o novo, que está vendendo", True,
+             {}, 30, 700, queixas_ha=(48, 47, 45, 44, 42, 40, 39, 37, 35, 33, 31, 27), entregas=((110, 80, 1500), (55, 26, 1500))),
+)
+
 
 def montar_loja(situacoes: Sequence[Situacao] = SITUACOES) -> tuple[BaseEstoque, pd.DataFrame, pd.DataFrame]:
-    """Base, compras e queixas inventadas. VOLUME só existe para dar o ritmo normal de queixas."""
+    """Base, compras e queixas inventadas. Os produtos VOLUME só existem para dar o ritmo normal de queixas."""
     dias = pd.date_range("2025-12-01", HOJE - pd.Timedelta(days=1))
-    volume = Situacao("VOLUME", "P-9430", "", False, {}, 500, 90_000, queixas_ha=tuple(1 + n % 90 for n in range(160)))
+    # Dois, para que nenhum pareça ter queixas demais quando comparado aos outros.
+    volume = [Situacao("VOLUME", sku, "", False, {}, 250, 45_000, queixas_ha=tuple(1 + n % 90 for n in range(80))) for sku in ("P-9430", "P-9431")]
     skus, vendas, estoque, queixas = [], [], [], []
-    for s in (*situacoes, volume):
+    for s in (*situacoes, *volume):
         skus.append(
             {"sku": s.sku, "status": "ativo", "categoria": "Hair Care", "custo_unitario": 10.0, "preco_venda": 30.0,
              "fornecedor": "F-12", "unidade_compra": "un", "moq": 100} | s.cadastro
         )
-        vendas.append(pd.DataFrame({"sku": s.sku, "data": dias, "unidades_vendidas": s.por_dia}))
-        estoque.append(pd.DataFrame({"sku": s.sku, "data": dias, "estoque_disponivel": s.estoque}))
+        por_dia, saldo = pd.Series(s.por_dia, dias), pd.Series(s.estoque or 1, dias)
+        for n, venda in enumerate(reversed(s.vendas_finais)):
+            por_dia.iloc[len(dias) - 7 * (n + 1) : len(dias) - 7 * n] = venda
+        if s.sem_estoque_ha:
+            por_dia.iloc[-s.sem_estoque_ha :] = saldo.iloc[-s.sem_estoque_ha :] = 0
+        vendas.append(pd.DataFrame({"sku": s.sku, "data": dias, "unidades_vendidas": por_dia.to_numpy()}))
+        estoque.append(pd.DataFrame({"sku": s.sku, "data": dias, "estoque_disponivel": saldo.to_numpy()}))
         queixas += [
             {"order_id": f"{s.sku}-{n}", "sku": s.sku, "dia": HOJE - pd.Timedelta(days=ha),
              "embalagem": s.tipo_de_queixa == "embalagem", "reacao": s.tipo_de_queixa == "reacao", "lida": True}
@@ -187,7 +211,7 @@ if __name__ == "__main__":
     if sys.argv[1:]:
         print("Respostas simuladas por regra: este resultado não mede a IA.\n")
     for modelo in [ModeloSimulado()] if sys.argv[1:] else modelos_do_ambiente(do_agente=True):
-        for conjunto, situacoes in (("conhecidas", SITUACOES), ("reservadas", RESERVADAS), ("de investigação", INVESTIGACOES)):
+        for conjunto, situacoes in (("conhecidas", SITUACOES), ("reservadas", RESERVADAS), ("de investigação", INVESTIGACOES), ("difíceis", DIFICEIS)):
             final = provar([modelo], situacoes=situacoes)
             print(f"\n{modelo.nome}, situações {conjunto}")
             print(notas(final, situacoes).to_string(index=False))
