@@ -93,6 +93,15 @@ A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos
 
 **Memória.** Cada decisão vai para `decisoes.jsonl` com motivo, evidências, passos e quem aprovou. O agente vê as decisões anteriores do produto. Rodar duas vezes no mesmo dia não repete compras.
 
+### Log da IA
+
+Cada investigação guarda o modelo, a hora, a duração e os tokens de cada chamada, além das propostas recusadas e das falhas. Nada disso entra no que a IA recebe. A investigação que para no meio também fica no log, mas não conta como decisão, e o caso volta para a fila.
+
+- A **simulação por regra** aparece marcada como simulada, sem hora nem tokens.
+- O log não guarda chaves nem mensagens de clientes.
+- No link público, a investigação ao vivo que falha não entra no log, porque a decisão anterior continua valendo.
+- O texto da IA em cada passo ajuda a conferir a decisão, mas não prova tudo o que pesou nela.
+
 ## O que o agente pode fazer
 
 | Nível | Ações |

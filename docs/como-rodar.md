@@ -11,7 +11,7 @@ pip install -r requirements.txt
 python -m web --demo
 ```
 
-O navegador abre sozinho em `http://127.0.0.1:8000`. São cinco abas:
+O navegador abre sozinho em `http://127.0.0.1:8000`. São seis abas:
 
 | Aba | O que mostra |
 |---|---|
@@ -20,6 +20,7 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. São cinco abas:
 | **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
 | **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
 | **Histórico** | O que foi aprovado, recusado ou resolvido pelo sistema, com quem respondeu, quando, o motivo e o que muda |
+| **Log da IA** | Como a IA chegou a cada decisão: o que escreveu, o que consultou, o que propôs, o que o validador fez, o tempo e os tokens. Dá para baixar em CSV |
 
 Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 

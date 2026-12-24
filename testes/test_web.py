@@ -88,7 +88,7 @@ const { opcoesDeTipo, opcoesDeSituacao, passaNoTipo, passaNaSituacao } = await i
 let dados = "";
 for await (const parte of process.stdin) dados += parte;
 const d = JSON.parse(dados), saida = {};
-for (const [aba, itens] of Object.entries({ decisoes: d.casos, plano: d.plano, historico: d.respondidas })) {
+for (const [aba, itens] of Object.entries({ decisoes: d.casos, plano: d.plano, historico: d.respondidas, log: d.log })) {
   saida[aba] = opcoesDeSituacao(aba, itens).flatMap(([situacao, rotulo]) => [[undefined], ...(opcoesDeTipo(aba, itens) ?? [])].map(([tipo]) => ({
     tipo: tipo ?? null, rotulo, itens: itens.filter((x) => passaNoTipo(aba, x, tipo) && passaNaSituacao(x, situacao)),
   })));
@@ -120,7 +120,7 @@ def test_filtro_e_etiqueta_sempre_concordam(abrir):
     )
     assert fim.returncode == 0, fim.stderr
     abas = json.loads(fim.stdout)
-    for aba, lista in (("decisoes", d["casos"]), ("plano", d["plano"]), ("historico", d["respondidas"])):
+    for aba, lista in (("decisoes", d["casos"]), ("plano", d["plano"]), ("historico", d["respondidas"]), ("log", d["log"])):
         for escolha in abas[aba]:
             assert all(x["situacao"]["texto"] == escolha["rotulo"] for x in escolha["itens"])
         # Cada item aparece em uma situação, e só em uma. O mesmo vale quando se combina com o tipo.

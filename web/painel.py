@@ -18,6 +18,7 @@ from motor.plano import Plano, montar_plano
 from validador import Limites
 from loja import Caso
 from web.decisoes import QUEIXAS, acao, casos, destino, numero, plural, reais, situacao, tom
+from web.log import linhas as linhas_do_log
 
 DIAS_URGENTE = 7
 TAMANHO_DA_MENSAGEM = 400
@@ -80,7 +81,8 @@ class Painel:
 
     def dados(self, registro: Registro | None = None) -> dict:
         with self._tranca:
-            decisoes = (registro or Registro(self.registro)).itens()
+            registro = registro or Registro(self.registro)
+            decisoes, interrompidas = registro.itens(), registro.interrompidas()
         investigados = casos(decisoes)
         for c in investigados:
             c["exemplo"] = self.exemplos.get(c["chave"], "")
@@ -96,8 +98,9 @@ class Painel:
         respondidas = self._respondidas(decisoes)
         plano = self._linhas_do_plano(decisoes)
         conferir = self._para_conferir()
+        log = linhas_do_log(decisoes, interrompidas)
         fora, parados = self._fora_do_orcamento(), self._linhas_dos_parados(decisoes)
-        usados = {x["sku"] for grupo in (pendentes, respondidas, investigados, historico, plano, fora, parados, conferir) for x in grupo} | self.em_alerta
+        usados = {x["sku"] for grupo in (pendentes, respondidas, investigados, historico, plano, fora, parados, conferir, log) for x in grupo} | self.em_alerta
         return {
             "hoje": f"{self.hoje:%Y-%m-%d}",
             "dados_ate": f"{self.base.ultimo_dia:%Y-%m-%d}",
@@ -120,6 +123,7 @@ class Painel:
             "respondidas": respondidas,
             "conferir": conferir,
             "casos": historico_junto(investigados, historico),
+            "log": log,
             "plano": plano,
             "fora": fora,
             "parados": parados,

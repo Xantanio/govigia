@@ -218,3 +218,35 @@ dialog input, dialog textarea { width: 100%; resize: vertical; background: var(-
 /* Mensagens dos clientes */
 .mensagens { list-style: none; display: grid; gap: 10px; margin-bottom: 10px; }
 .mensagens li { background: var(--folha); border-radius: 10px; padding: 12px 16px; overflow-wrap: anywhere; }
+
+/* Log da IA: uma linha por investigação, e dentro dela as etapas em ordem */
+.cabeca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.log { display: grid; gap: 12px; }
+.investigacao { background: var(--folha); border-radius: 14px; box-shadow: var(--sombra); }
+.investigacao > summary { display: grid; grid-template-columns: 14px minmax(190px, 1.3fr) minmax(180px, 1.2fr) minmax(170px, 1fr) minmax(190px, 1fr); gap: 8px 24px; padding: 20px 24px; align-items: start; cursor: pointer; list-style: none; border-radius: 14px; }
+.investigacao > summary::-webkit-details-marker { display: none; }
+.investigacao > summary::before { content: ""; width: 8px; height: 8px; margin-top: 8px; border: solid var(--suave); border-width: 0 2.5px 2.5px 0; transform: rotate(-45deg); }
+.investigacao[open] > summary::before { transform: rotate(45deg); }
+.investigacao > summary:hover { background: var(--recuo); }
+.investigacao > summary > * { min-width: 0; }
+.investigacao .acao, .investigacao .modelo { font-weight: 700; color: var(--tinta); }
+.investigacao .selo { margin-bottom: 4px; }
+.etapas { list-style: none; margin: 0 24px; padding: 8px 0 24px; }
+.etapa { position: relative; padding: 0 0 24px 30px; }
+.etapa:last-child { padding-bottom: 0; }
+.etapa::before { content: ""; position: absolute; left: 0; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: #9aa2cf; }
+.etapa:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 23px; bottom: -1px; width: 2px; background: var(--apoio); }
+.etapa.etapa-decisao::before, .etapa.etapa-validador::before { background: var(--marinho); }
+.etapa.etapa-recusada::before, .etapa.etapa-falha::before, .etapa.etapa-fim::before { background: #c8492b; }
+.etapa.etapa-resposta::before { background: #1c8a72; }
+.etapa .titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.etapa .problema { color: var(--coral); font-size: 15px; }
+.etapa ul { list-style: none; font-size: 15px; }
+.lados { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 8px; }
+.lados > div { background: var(--recuo); border-radius: 10px; padding: 12px 16px; font-size: 15px; }
+.lados h5 { font-size: 13px; color: var(--suave); margin-bottom: 2px; }
+@media (max-width: 1080px) { .investigacao > summary { grid-template-columns: 14px 1fr 1fr; } .investigacao > summary > :nth-child(3), .investigacao > summary > :nth-child(4) { grid-column: 2; } .investigacao > summary > :nth-child(4) { grid-column: 3; } }
+@media (max-width: 640px) {
+  .investigacao > summary { grid-template-columns: 14px 1fr; padding: 16px; } .investigacao > summary > * { grid-column: 2 !important; }
+  .etapas { margin: 0 16px; }
+}

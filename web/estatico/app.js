@@ -1,13 +1,15 @@
 // Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
+import { montarCsv } from "./csv.js";
 import { opcoesDeSituacao, opcoesDeTipo, passaNaSituacao, passaNoTipo } from "./filtros.js";
 
 const $ = (id) => document.getElementById(id);
-const ABAS = ["precisa", "decisoes", "plano", "parados", "historico"];
+const ABAS = ["precisa", "decisoes", "plano", "parados", "historico", "log"];
 const POR_VEZ = 25;
 
 let painel = null;
 let aba = "precisa";
 let abertos = new Set();
+const logAbertos = new Set();
 const filas = new Map();  // grupos que a pessoa abriu ou fechou
 const filtros = {
   precisa: { ordem: "urgencia", limite: POR_VEZ },
@@ -15,6 +17,7 @@ const filtros = {
   plano: { ordem: "urgencia", limite: POR_VEZ, lista: "plano" },
   parados: { ordem: "valor", limite: POR_VEZ },
   historico: { ordem: "padrao", limite: POR_VEZ, lista: "pessoas" },
+  log: { ordem: "padrao", limite: POR_VEZ },
 };
 
 function h(nome, atributos = {}, ...filhos) {
@@ -61,6 +64,7 @@ const ORDENS = {
   decisoes: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
   plano: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["ganho", "Maior ganho"], ["nome", "Produto"]],
   historico: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
+  log: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
   parados: [["valor", "Maior valor parado"], ["lento", "Vende mais devagar"], ["nome", "Produto"]],
 };
 function aplicar(itens) {
@@ -72,6 +76,7 @@ function aplicar(itens) {
     const texto = simples([x.sku, p.nome, p.marca, p.fornecedor].join(" "));
     return palavras.every((q) => texto.includes(q)) && (!f.marca || p.marca === f.marca) &&
       (!f.fornecedor || p.fornecedor === f.fornecedor) && passaNoTipo(aba, x, f.tipo) && passaNaSituacao(x, f.situacao) &&
+      (!f.modelo || x.modelo === f.modelo) &&
       (!f.urgentes || x.prazo?.urgente) && (!f.alerta || p.em_alerta);
   };
   // Produto em alerta primeiro, depois a data limite do pedido. Sem prazo fica no fim.
@@ -97,13 +102,15 @@ function barraDeFiltros(itens, corpo) {
       lista.map(([v, t]) => h("option", { value: v, selected: f[campo] === v }, todos ? t : `Ordem: ${t.toLocaleLowerCase("pt-BR")}`))));
   const tipos = opcoesDeTipo(aba, itens, f.tipo, painel.recomendacoes);
   const situacoes = aba === "plano" && f.lista === "fora" ? undefined : opcoesDeSituacao(aba, itens, f.situacao);
-  const [rotulo, todos] = { decisoes: ["Decisão", "Todas as decisões"], parados: ["Recomendação", "Todas as recomendações"] }[aba] ?? ["Tipo", "Todos os tipos"];
+  const modelos = aba === "log" ? [...new Set(itens.map((x) => x.modelo).filter(Boolean))].sort() : [];
+  const [rotulo, todos] = { decisoes: ["Decisão", "Todas as decisões"], parados: ["Recomendação", "Todas as recomendações"], log: ["Decisão", "Todas as decisões"] }[aba] ?? ["Tipo", "Todos os tipos"];
   return h("div", { class: "filtros", role: "search" },
     h("label", { class: "busca" }, h("span", { class: "oculto" }, "Buscar"), h("input", { type: "search", placeholder: "Buscar produto, marca ou código", value: f.busca || "", oninput: mudar("busca") })),
-    escolha("Marca", "marca", opcoes("marca"), "Todas as marcas"),
-    escolha("Fornecedor", "fornecedor", opcoes("fornecedor"), "Todos os fornecedores"),
+    aba !== "log" && escolha("Marca", "marca", opcoes("marca"), "Todas as marcas"),
+    aba !== "log" && escolha("Fornecedor", "fornecedor", opcoes("fornecedor"), "Todos os fornecedores"),
     tipos && escolha(rotulo, "tipo", tipos, todos),
-    situacoes && escolha("Situação", "situacao", situacoes, "Todas as situações"),
+    situacoes && escolha(aba === "log" ? "Resultado" : "Situação", "situacao", situacoes, aba === "log" ? "Todos os resultados" : "Todas as situações"),
+    modelos.length > 1 && escolha("Modelo", "modelo", modelos.map((m) => [m, m]), "Todos os modelos"),
     escolha("Ordenar por", "ordem", ORDENS[aba]));
 }
 
@@ -119,7 +126,7 @@ function listagem(itens, mostrar, vazio, agrupar) {
   const corpo = () => {
     const f = filtros[aba];
     const achados = aplicar(itens);
-    const filtrado = f.busca || f.marca || f.fornecedor || f.tipo || f.situacao || f.urgentes || f.alerta;
+    const filtrado = f.busca || f.marca || f.fornecedor || f.tipo || f.situacao || f.modelo || f.urgentes || f.alerta;
     if (agrupar && !filtrado && achados.length) return lugar.replaceChildren(...agrupar(achados));
     lugar.replaceChildren(
       h("p", { class: "achados", role: "status" },
@@ -389,6 +396,8 @@ function mensagens(todas) {
   return [lista, mais, h("p", { class: "miudos" }, "Uma mensagem por pedido. O agente não lê estes textos: recebe só a contagem.")];
 }
 
+const noLog = (c) => !c.historico && painel.log.some((x) => x.chave === c.chave);
+
 function detalhes(c) {
   const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
   return h("div", { class: "detalhes" },
@@ -398,7 +407,8 @@ function detalhes(c) {
       c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
     c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
     c.outras.some((x) => x.mensagem) && bloco(`Mensagem ao fornecedor, escrita ${c.decidido_por.startsWith("Regra") ? "por uma regra" : "pela IA"}`, c.outras.map((x) => x.mensagem && h("p", {}, `“${x.mensagem}”`))),
-    c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
+    noLog(c) ? h("div", {}, h("button", { class: "link", onclick: () => { logAbertos.add(c.chave); ir("log", { busca: c.sku }); } }, "Ver o passo a passo no Log da IA"))
+      : c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
       h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
     h("p", { class: "miudos" }, `Decidido em ${dia(c.dia)}`, c.decidido_por && `. Quem decidiu: ${c.decidido_por}`));
 }
@@ -539,12 +549,64 @@ function telaHistorico() {
     h("div", { class: "valor" }, x.valor ? reais(x.valor) : ""));
   return [
     h("h1", {}, "O que já foi resolvido"),
-    h("p", { class: "apoio" }, "Tudo aqui é simulado: nenhum pedido, preço ou mensagem sai do sistema. A resposta fica gravada, e o agente a leva em conta nos próximos dias."),
+    h("p", { class: "apoio" }, "Tudo aqui é simulado: nenhum pedido, preço ou mensagem sai do sistema. A resposta fica gravada, e o agente a leva em conta nos próximos dias. ",
+      h("button", { class: "link", onclick: () => ir("log") }, "Para ver como a IA pensou, abra o Log da IA")),
     h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
       segmento("pessoas", `Respondidas por pessoas (${inteiro(pessoas.length)})`), segmento("sistema", `Resolvidas pelo sistema (${inteiro(sistema.length)})`)),
     f.lista === "sistema" && [oQueEhAutomatica(), h("p", { class: "apoio" }, "Aqui ficam as compras. O que foi adiado ou suspenso está em Decisões do agente.")],
     ...listagem(itens, (lista) => h("ul", { class: "lista solta" }, lista.map(linha)),
       f.lista === "sistema" ? "Nenhuma compra foi feita sem aprovação." : "Ninguém respondeu ainda. O que você aprovar ou recusar aparece aqui."),
+  ];
+}
+
+/* Log da IA */
+
+const quandoFoi = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const duracao = (s) => (s < 60 ? `${s.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
+const gasto = (x) => [x.segundos != null && duracao(x.segundos), x.tokens != null && contar(x.tokens, "token", "tokens")].filter(Boolean).join(", ");
+
+function etapaDoLog(e, simulada) {
+  const lado = (titulo, ...conteudo) => h("div", {}, h("h5", {}, titulo), conteudo);
+  const daIA = ["consulta", "recusada", "decisao"].includes(e.tipo);
+  return h("li", { class: `etapa etapa-${e.tipo}` },
+    h("p", { class: "titulo" }, h("b", {}, e.titulo), h("span", { class: "miudos" }, e.quando ? quandoFoi(e.quando) : gasto(e))),
+    e.problema && h("p", { class: "problema" }, e.problema),
+    (e.escreveu || e.fatos.length > 0) && h("div", { class: "lados" },
+      e.escreveu && lado(simulada ? "Texto da regra" : "A IA escreveu", e.escreveu.split("\n").map((t) => h("p", {}, t))),
+      e.fatos.length > 0 && (daIA ? lado(e.tipo === "consulta" ? "Dados recebidos" : "O que propôs ou pediu", h("ul", {}, e.fatos.map((f) => h("li", {}, f))))
+        : h("ul", {}, e.fatos.map((f) => h("li", {}, f))))));
+}
+
+function linhaDoLog(x) {
+  const tropecos = [x.recusadas && contar(x.recusadas, "resposta recusada", "respostas recusadas"), x.falhas && contar(x.falhas, "falha do modelo", "falhas do modelo")].filter(Boolean).join(", ");
+  const no = h("details", { class: "investigacao", open: logAbertos.has(x.chave) },
+    h("summary", {},
+      produto(x.sku),
+      h("div", {}, h("p", { class: "acao" }, x.acao, x.valor > 0 && ` por ${reais(x.valor)}`), x.mais.length > 0 && h("p", { class: "miudos" }, `Também: ${x.mais.join(", ").toLocaleLowerCase("pt-BR")}`)),
+      h("div", {}, selo(x.situacao), tropecos && h("p", { class: "miudos" }, tropecos)),
+      h("div", {}, h("p", { class: "modelo" }, x.modelo), h("p", { class: "miudos" }, x.inicio ? `Rodou em ${quandoFoi(x.inicio)}` : `Decisão do dia ${dia(x.dia)}`),
+        gasto(x) ? h("p", { class: "miudos" }, gasto(x)) : !x.simulada && h("p", { class: "miudos" }, "Tempo e tokens não medidos"))));
+  const encher = () => no.children.length === 1 && no.append(h("ol", { class: "etapas" }, x.etapas.map((e) => etapaDoLog(e, x.simulada))));
+  if (no.open) encher();
+  no.addEventListener("toggle", () => { no.open ? logAbertos.add(x.chave) : logAbertos.delete(x.chave); encher(); });
+  return no;
+}
+
+function baixarLog() {
+  const itens = aplicar(painel.log);
+  const endereco = URL.createObjectURL(new Blob([montarCsv(itens, painel.produtos)], { type: "text/csv;charset=utf-8" }));
+  h("a", { href: endereco, download: `log-da-ia-${painel.hoje}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(endereco), 10000);
+  aviso(`${contar(itens.length, "investigação", "investigações")} no arquivo.`);
+}
+
+function telaLog() {
+  return [
+    h("div", { class: "cabeca" }, h("h1", {}, "Como a IA chegou a cada decisão"),
+      painel.log.length > 0 && h("button", { class: "botao", onclick: baixarLog }, "Baixar CSV")),
+    h("p", { class: "apoio" }, "O texto da IA ajuda a conferir a decisão, mas não prova tudo o que pesou nela. Por isso, os dados que ela recebeu aparecem ao lado. ",
+      h("button", { class: "link", onclick: () => ir("historico") }, "As respostas das pessoas estão no Histórico")),
+    ...listagem(painel.log, (lista) => h("div", { class: "log" }, lista.map(linhaDoLog)), "A IA ainda não investigou nenhum produto."),
   ];
 }
 
@@ -607,7 +669,7 @@ $("formulario").addEventListener("submit", async (e) => {
 /* Página */
 
 function desenhar() {
-  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados, historico: telaHistorico };
+  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados, historico: telaHistorico, log: telaLog };
   $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
   $("loja").hidden = !painel.loja;
   $("loja").textContent = painel.loja?.nome ?? "";

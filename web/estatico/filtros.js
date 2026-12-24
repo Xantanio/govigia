@@ -5,10 +5,11 @@ const TIPOS = {
   precisa: ACOES,
   decisoes: [["comprar", "Comprar"], ["adiada", "Adiar"], ["suspensa", "Suspender"], ["sem_decisao", "Sem decisão"]],
   historico: ACOES,
+  log: [["comprar", "Comprar"], ["adiada", "Adiar"], ["suspensa", "Suspender"], ["sem_decisao", "Nenhuma decisão"]],
 };
-const COM_SITUACAO = ["decisoes", "plano", "historico"];
+const COM_SITUACAO = ["decisoes", "plano", "historico", "log"];
 
-const tipoDe = (aba, x) => (aba === "decisoes" ? x.tom : x.tipo);
+const tipoDe = (aba, x) => (aba === "decisoes" || aba === "log" ? x.tom : x.tipo);
 
 export const passaNoTipo = (aba, x, tipo) => !tipo || tipoDe(aba, x) === tipo;
 
