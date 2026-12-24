@@ -309,7 +309,7 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. São quatro abas:
 
 | Aba | O que mostra |
 |---|---|
-| **Precisa de você** | O resumo do dia e o que espera aprovação, por urgência, com botões de aprovar e recusar |
+| **Precisa de você** | O que responder primeiro (em alerta ou para pedir em até 7 dias). O resto fica em grupos fechados, pela data limite do pedido |
 | **Decisões do agente** | Cada decisão, o motivo e os números que pesaram |
 | **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
 | **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
@@ -319,6 +319,8 @@ Cada resposta fica gravada com o nome da pessoa e o motivo. Se o produto entrar 
 **Com `--demo`**, as respostas do agente são **simuladas por regra** e as queixas são contadas por busca de palavras. Serve para ver a tela, não para medir a IA. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
 Os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela mostra os dados do desafio e só responde no próprio computador.
+
+As cores se inspiram nas da Gocase, mas este não é um produto oficial da marca. A fonte Lato vem junto, com a licença em `web/estatico/fontes`. O visual usa só HTML, CSS e JavaScript do navegador, sem nada a mais para instalar.
 
 Requer Python 3.12 ou mais novo. Os dados não estão no repositório.
 
