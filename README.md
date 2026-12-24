@@ -2,7 +2,7 @@
 
 Um agente de IA que ajuda o time de estoque a decidir **o que comprar, o que segurar e o que liquidar**, com foco na Black Friday e no Natal. Antes de decidir, ele também considera o que os clientes estão reclamando.
 
-> **Situação em 23/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras, o leitor de reclamações, o validador e o agente comprador estão prontos. O agente foi testado com a IA real em dez situações inventadas. Falta o replay com o histórico.
+> **Situação em 24/12/2026:** arquitetura definida, leitura de reclamações e método de previsão testados. A previsão de demanda, o plano de compras, o leitor de reclamações, o validador e o agente comprador estão prontos. O agente foi testado com a IA real em dez situações inventadas, e o plano, com as vendas reais do histórico.
 
 ## O problema
 
@@ -56,13 +56,50 @@ O plano responde onde cada real do orçamento evita mais perda:
 
 Comparação com formas mais simples de gastar o mesmo orçamento:
 
-| Forma de comprar | Gasto | Margem salva (estimativa) |
+| Forma de comprar | Gasto | Margem salva (estimativa, não medida) |
 |---|---|---|
 | Média de vendas, sem considerar o pico | R$ 1,70 milhão | R$ 3,8 milhões |
 | Com o pico, mais vendidos primeiro | R$ 1,97 milhão | R$ 4,4 milhões |
 | **Plano do GoVigIA** | **R$ 1,97 milhão** | **R$ 5,6 milhões** |
 
-A margem salva é medida contra não comprar nada, e as três linhas usam a nossa previsão. A tabela mostra que a escolha é melhor, não prova o retorno real. Essa prova virá do replay do histórico.
+A margem salva é medida contra não comprar nada, e as três linhas usam a nossa previsão. Ou seja, os R$ 5,6 milhões são uma estimativa para os próximos meses, não um retorno comprovado. O que já foi medido está logo abaixo.
+
+### O que foi medido com as vendas reais
+
+O replay volta ao passado, decide sem ver o futuro e usa as vendas que de fato aconteceram para dar a nota. **Ele mede o plano de compras, que é regra. As decisões do agente não entram.** Mostramos a margem a mais que o plano ganhou em relação a comprar pela média de vendas.
+
+**Uma compra para 90 dias.** Escolhemos um valor em que falta dinheiro e repetimos com metade, com 50% a mais e com o dobro:
+
+| Período | Dinheiro | Metade | Valor escolhido | 50% a mais | Dobro |
+|---|---|---|---|---|---|
+| 30/09 a 29/12/2025, com Black Friday e Natal | R$ 540 mil | +24% | **+14%** | +57%* | +74%* |
+| 10/01 a 09/04/2026 | R$ 170 mil | **-8%** | **+24%** | +9% | **-6%** |
+| 01/04 a 29/06/2026 | R$ 500 mil | +21% | **+0,4%** | +2% | +16%* |
+| 01/07 a 28/09/2026 | R$ 500 mil | +14% | **+11%** | +8% | -0,5% |
+
+\* A média de vendas não gastou todo o dinheiro, porque não enxerga o pico ou já tinha completado 90 dias.
+
+**Compras toda semana, por 13 meses.** Aqui o resultado já desconta o custo de guardar o estoque:
+
+| Dinheiro | Plano comparado à média de vendas |
+|---|---|
+| Igual ao que o time gastou | Empate (-0,3%). Contra as compras reais do time, também empate (+0,1%) |
+| 75% | +7% |
+| 50% | +16% |
+
+**Conclusão:** quando o dinheiro é curto, o plano ganhou nos valores escolhidos, de 0,4% a 24%, e na maioria das variações. Com dinheiro de sobra, empata. O ganho não é garantido: no começo de 2026, com metade do valor, a média de vendas foi melhor.
+
+**Limites do replay:**
+
+- Só entram os produtos ativos hoje.
+- Nos dias em que faltou produto, a procura é estimada pelos dias vizinhos com estoque.
+- "Média de vendas" é a nossa versão simples: completar 90 dias, dos mais vendidos para os menos vendidos.
+- O método foi escolhido olhando este mesmo histórico, então o resultado pode ser otimista.
+- O plano busca margem, não atender mais pedidos. Com 50% do dinheiro, atendeu 64% da procura, contra 70% da média de vendas.
+
+### A meta de atender 98% da procura
+
+Para 30/09 a 29/12/2026, a previsão é atender 65% da procura sem comprar e 87% com o plano. Pelos prazos de entrega, o máximo possível é 98,5%. Levar cada produto a 98%, ou ao máximo possível, custaria cerca de R$ 3,8 milhões, quase o dobro do orçamento.
 
 O plano também aponta o estoque parado e cinco conflitos entre os sinais: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
 
@@ -91,6 +128,12 @@ Produto em alerta de reclamações nunca entra em liquidação: vai para investi
 4. Uma regra decide se há surto. Ela conta pedidos diferentes em 14 dias e compara com o que seria normal para o volume que o produto vende.
 
 A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedidos em vez de conversas e considerando o volume, foram 2 em três meses: `APC-1067`, com alerta quase contínuo desde o começo de julho, e `BBS-1193`, por 9 dias. Medido já com a leitura da IA.
+
+**Teste em períodos separados.** A regra foi criada olhando os três meses inteiros. Por isso conferimos cada metade sozinha, até 15/08 e de 16/08 a 30/09, com queixas marcadas por busca de palavras, sem IA:
+
+- Mudar a janela (7, 14 ou 21 dias) ou o rigor da regra quase não muda quem entra em alerta. Na segunda metade, só o `APC-1067` entrou. Não surgiu nenhum defeito novo nesse período, então isso mostra poucos alarmes falsos, e não que a regra acha surtos novos.
+- Para isso, inventamos surtos. Com uma queixa a cada dois dias, a regra achou todos em até 4 semanas, metade deles em 8 dias ou menos. Com uma a cada quatro dias, achou 11 de 15 entre os mais vendidos e 15 de 15 entre os intermediários. Surto fraco, de uma a cada dez dias, quase sempre escapa nos mais vendidos: achou 2 de 15.
+- Sem defeito nenhum, a simulação deu 0,35 alarme falso em 46 dias.
 
 **Histórico completo:** a IA leu as 2.495 conversas sobre produtos da base de estoque, sem deixar nenhuma para trás. Marcou 247 com falha de embalagem e 40 com reação. Comparada às marcações por busca e pela resposta do atendente, ela achou todas e teve 1 alarme falso.
 
@@ -202,7 +245,7 @@ Com esse limite, ele resolveria sozinho 100 das 169 compras do plano atual, que 
 
 1. **Regras em toda decisão:** o validador impede ações fora dos limites.
 2. **Cenários inventados:** clientes irônicos, tentativas de dar ordens à IA, surtos falsos, atraso de fornecedor e picos de demanda. O código dá a nota, para uma IA não corrigir a outra [1, p. 300 e 407].
-3. **Replay do histórico:** o sistema decide dia a dia sem ver o futuro, e comparamos com o que o time fez [1, p. 378].
+3. **Replay do histórico:** o plano decide semana a semana sem ver o futuro, e comparamos com o que o time fez [1, p. 378].
 
 O item 2 mede se ele é robusto. O item 3 dá evidência de retorno.
 
@@ -270,6 +313,11 @@ pip install -r requirements.txt
 pytest
 python -m avaliacao.previsao caminho/para/case_estoque
 python -m avaliacao.plano caminho/para/case_estoque
+python -m avaliacao.replay caminho/para/case_estoque
+python -m avaliacao.replay caminho/para/case_estoque 0.5
+python -m avaliacao.replay caminho/para/case_estoque --unica
+python -m avaliacao.servico caminho/para/case_estoque
+python -m avaliacao.alertas caminho/para/case_atendimento caminho/para/case_estoque
 python -m leitor caminho/para/case_atendimento caminho/para/case_estoque
 ```
 
@@ -295,7 +343,7 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - As ações são simuladas, porque o projeto não acessa os sistemas da empresa.
 - Os dados são sintéticos e só têm uma Black Friday, então a previsão do pico depende de suposições.
 - Só houve um nível de desconto no histórico (25%). Não dá para prever bem quanto cada desconto venderia.
-- O alerta foi ajustado olhando os mesmos três meses em que foi medido. Só um surto claro existe nos dados.
+- A regra de alerta foi criada olhando os mesmos três meses em que foi medida, e só um surto claro existe nos dados. Os outros testes do alerta usam surtos inventados.
 - O dinheiro de uma compra segurada só é redistribuído entre os casos seguintes do mesmo dia.
 - As conversas são uma amostra de 1 em cada 3 clientes, então o número real de queixas é maior.
 
@@ -312,7 +360,8 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Construir o agente e o validador
 - [x] Recomendar o que fazer com os produtos parados
 - [x] Medir as decisões do agente com a IA real
-- [ ] Criar os cenários de ataque e o replay
+- [x] Fazer o replay e testar o alerta em períodos separados
+- [ ] Criar os cenários de ataque
 - [ ] Fazer a interface e publicar
 
 ## Cuidados com a publicação
