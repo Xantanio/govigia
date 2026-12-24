@@ -1,6 +1,6 @@
 // Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
 const $ = (id) => document.getElementById(id);
-const ABAS = ["precisa", "decisoes", "plano", "parados"];
+const ABAS = ["precisa", "decisoes", "plano", "parados", "historico"];
 const POR_VEZ = 25;
 
 let painel = null;
@@ -12,6 +12,7 @@ const filtros = {
   decisoes: { ordem: "padrao", limite: POR_VEZ },
   plano: { ordem: "urgencia", limite: POR_VEZ, lista: "plano" },
   parados: { ordem: "valor", limite: POR_VEZ },
+  historico: { ordem: "padrao", limite: POR_VEZ, lista: "pessoas" },
 };
 
 function h(nome, atributos = {}, ...filhos) {
@@ -57,11 +58,13 @@ const TIPOS = {
   decisoes: [["comprar", "Comprar"], ["adiada", "Adiadas"], ["suspensa", "Suspensas"], ["sem_decisao", "Sem decisão"], ["espera", "Aguardando aprovação"]],
   plano: [["espera", "Aguardando aprovação"], ["feita", "Feitas"], ["suspensa", "Suspensas"], ["adiada", "Adiadas ou na fila"], ["recusada", "Recusadas"]],
   parados: [],
+  historico: [["aprovada", "Aprovadas ou feitas"], ["recusada", "Recusadas ou canceladas"]],
 };
 const ORDENS = {
   precisa: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["nome", "Produto"]],
   decisoes: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
   plano: [["urgencia", "Urgência"], ["valor", "Maior valor"], ["ganho", "Maior ganho"], ["nome", "Produto"]],
+  historico: [["padrao", "Mais recentes"], ["valor", "Maior valor"], ["nome", "Produto"]],
   parados: [["valor", "Maior valor parado"], ["lento", "Vende mais devagar"], ["nome", "Produto"]],
 };
 const TIPO_DE = {
@@ -69,6 +72,7 @@ const TIPO_DE = {
   decisoes: (x, t) => (t === "espera" ? x.espera : x.tom === t),
   plano: (x, t) => x.situacao.classe === t,
   parados: (x, t) => x.tipo === t,
+  historico: (x, t) => x.resultado === t,
 };
 
 function aplicar(itens) {
@@ -142,7 +146,7 @@ function listagem(itens, mostrar, vazio, agrupar) {
 }
 
 function ir(destino, mudancas = {}) {
-  filtros[destino] = { ordem: ORDENS[destino][0][0], lista: "plano", limite: POR_VEZ, ...mudancas };
+  filtros[destino] = { ordem: ORDENS[destino][0][0], lista: destino === "historico" ? "pessoas" : "plano", limite: POR_VEZ, ...mudancas };
   if (location.hash === `#${destino}`) desenhar();
   else location.hash = destino;
 }
@@ -201,6 +205,7 @@ function telaPrecisa() {
       h("button", { class: "botao sim", disabled: Boolean(x.bloqueio), onclick: () => perguntar(x, true), "aria-label": `Aprovar: ${x.acao}, ${painel.produtos[x.sku].nome}` }, "Aprovar"),
       h("button", { class: "botao", onclick: () => perguntar(x, false), "aria-label": `Recusar: ${x.acao}, ${painel.produtos[x.sku].nome}` }, "Recusar")));
   const lista = (itens, solta) => h("ul", { class: solta ? "lista solta" : "lista" }, itens.map(pedido));
+  const respondidas = painel.respondidas.filter((x) => x.pessoa).length;
   const primeiro = painel.pendentes.filter(vemPrimeiro).length;
   return [
     h("h1", {}, !r.aguardando ? "Tudo respondido por hoje" : primeiro ? `${contar(primeiro, "decisão", "decisões")} para responder primeiro` : "Nada urgente agora"),
@@ -209,7 +214,8 @@ function telaPrecisa() {
       r.em_alerta == null ? atalho("?", "em alerta: reclamações não lidas")
         : atalho(contar(r.em_alerta, "produto", "produtos"), "em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta > 0),
       atalho(contar(r.fora_do_orcamento, "produto", "produtos"), "com compra cortada pelo orçamento", r.fora_do_orcamento && (() => ir("plano", { lista: "fora" }))),
-      atalho(reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados")))),
+      atalho(reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados"))),
+      respondidas > 0 && atalho(contar(respondidas, "decisão", "decisões"), respondidas === 1 ? "já respondida, no histórico" : "já respondidas, no histórico", () => ir("historico"))),
     r.sem_decisao > 0 && h("p", {}, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
       `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente`)),
     ...listagem(painel.pendentes, (itens) => lista(itens, true), "Nada espera aprovação.", (itens) => agruparPedidos(itens, lista)),
@@ -222,11 +228,12 @@ function cartaoDoCaso(c) {
   const aberto = abertos.has(c.chave);
   const alternar = () => {
     aberto ? abertos.delete(c.chave) : abertos.add(c.chave);
+    atualizarFechar();
     const novo = cartaoDoCaso(c);
     no.replaceWith(novo);
     novo.querySelector("[aria-expanded]").focus();
   };
-  const no = h("article", { class: `caso${aberto ? " aberto" : ""}` },
+  const no = h("article", { "data-chave": c.chave, class: `caso${aberto ? " aberto" : ""}` },
     c.exemplo && h("p", { class: "exemplo" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`),
     h("div", { class: "linha" }, produto(c.sku), selo(c.situacao)),
     h("p", { class: "decisao" }, c.acao, c.valor > 0 && ` por ${reais(c.valor)}`),
@@ -252,10 +259,35 @@ function detalhes(c) {
     h("p", { class: "miudos" }, `Decidido em ${dia(c.dia)}`, c.decidido_por && `. Quem decidiu: ${c.decidido_por}`));
 }
 
+const quantosAbertos = () => painel.casos.filter((c) => abertos.has(c.chave)).length;
+const textoFechar = (n) => (n === 1 ? "Fechar o detalhe aberto" : `Fechar os ${inteiro(n)} detalhes abertos`);
+
+function atualizarFechar() {
+  const n = quantosAbertos();
+  $("fechar-todos").hidden = !n;
+  $("fechar-todos").textContent = textoFechar(n);
+}
+
+/** Acompanha a rolagem, para estar à mão mesmo com vários detalhes abertos. */
+function botaoFechar() {
+  const n = quantosAbertos();
+  return h("button", { id: "fechar-todos", class: "botao flutua", hidden: !n, onclick: () => {
+    const topo = document.querySelector(".topo").offsetHeight;
+    // A página encolhe: sem isto, a pessoa perderia o lugar em que estava.
+    const vendo = [...document.querySelectorAll(".caso")].find((c) => c.getBoundingClientRect().bottom > topo)?.dataset.chave;
+    abertos.clear();
+    desenhar();
+    const cartao = [...document.querySelectorAll(".caso")].find((c) => c.dataset.chave === vendo);
+    if (cartao && scrollY > 0) cartao.scrollIntoView({ block: "start" });
+    (cartao?.querySelector("[aria-expanded]") ?? $("tela")).focus({ preventScroll: true });
+  } }, textoFechar(n));
+}
+
 function telaDecisoes() {
   return [
     h("h1", {}, "O que o agente decidiu e por quê"),
     ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto."),
+    botaoFechar(),
   ];
 }
 
@@ -332,6 +364,34 @@ function telaParados() {
   ];
 }
 
+/* Histórico */
+
+function telaHistorico() {
+  const f = filtros.historico, pessoas = painel.respondidas.filter((x) => x.pessoa), sistema = painel.respondidas.filter((x) => !x.pessoa);
+  const itens = f.lista === "sistema" ? sistema : pessoas;
+  const segmento = (lista, texto) => h("button", { "aria-pressed": String(f.lista === lista), onclick: () => ir("historico", { lista }) }, texto);
+  const quando = (x) => (x.quando ? new Date(x.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "");
+  const linha = (x) => h("li", { class: "pedido respondida" },
+    produto(x.sku),
+    h("div", {},
+      h("p", { class: "acao" }, x.acao),
+      x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
+      h("p", { class: "por" }, x.destino),
+      x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu")),
+    h("div", {}, selo(x.situacao),
+      x.situacao.motivo && h("p", { class: "por" }, `Motivo: ${x.situacao.motivo}`),
+      h("p", { class: "miudos" }, quando(x) ? `Respondida em ${quando(x)}` : `Decisão do dia ${dia(x.dia)}`)),
+    h("div", { class: "valor" }, x.valor ? reais(x.valor) : ""));
+  return [
+    h("h1", {}, "O que já foi resolvido"),
+    h("p", { class: "apoio" }, "Tudo aqui é simulado: nenhum pedido, preço ou mensagem sai do sistema. A resposta fica gravada, e o agente a leva em conta nos próximos dias."),
+    h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
+      segmento("pessoas", `Respondidas por pessoas (${inteiro(pessoas.length)})`), segmento("sistema", `Resolvidas pelo sistema (${inteiro(sistema.length)})`)),
+    ...listagem(itens, (lista) => h("ul", { class: "lista solta" }, lista.map(linha)),
+      f.lista === "sistema" ? "Nenhuma compra foi feita sem aprovação." : "Ninguém respondeu ainda. O que você aprovar ou recusar aparece aqui."),
+  ];
+}
+
 /* Aprovar e recusar */
 
 let pergunta = null;
@@ -352,9 +412,9 @@ function perguntar(x, aprovar) {
 }
 
 function recado(texto) {
-  $("recado").textContent = texto;
+  $("recado").replaceChildren(texto, h("button", { onclick: () => { $("recado").replaceChildren(); ir("historico"); } }, "Ver no histórico"));
   clearTimeout(recado.relogio);
-  recado.relogio = setTimeout(() => { $("recado").textContent = ""; }, 5000);
+  recado.relogio = setTimeout(() => { $("recado").replaceChildren(); }, 8000);
 }
 
 async function buscar(caminho, opcoes) {
@@ -391,7 +451,7 @@ $("formulario").addEventListener("submit", async (e) => {
 /* Página */
 
 function desenhar() {
-  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados };
+  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados, historico: telaHistorico };
   $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
   $("avisos").replaceChildren(...painel.avisos.map((a) => h("p", {}, a)));
   $("conta-precisa").textContent = painel.resumo.aguardando || "";

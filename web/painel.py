@@ -6,14 +6,14 @@ from threading import Lock
 
 import pandas as pd
 
-from agente.registro import AGUARDANDO, EXECUTADA, SEM_DECISAO, Registro, alerta_novo
+from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, SEM_DECISAO, Registro, alerta_novo
 from leitor.alerta import alertas as calcular_alertas
 from motor.calendario import REFERENCIAS_2026
 from motor.dados import BaseEstoque, em_unidades
 from motor.liquidacao import ESPERAR, INVESTIGAR, LIQUIDAR, MANTER, OUTRA_SAIDA, recomendar
 from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
-from web.decisoes import acao, casos, numero, plural, reais, situacao
+from web.decisoes import acao, casos, destino, numero, plural, reais, situacao
 
 DIAS_URGENTE = 7
 SINAIS = {
@@ -78,9 +78,10 @@ class Painel:
             c["exemplo"] = self.exemplos.get(c["chave"], "")
         historico = [c | {"historico": True, "exemplo": self.exemplos.get(c["chave"], "")} for c in self.historico]
         pendentes = [self._pendente(d) for d in decisoes if d["status"] == AGUARDANDO]
+        respondidas = self._respondidas(decisoes)
         plano = self._linhas_do_plano(decisoes)
         fora, parados = self._fora_do_orcamento(), self._linhas_dos_parados(decisoes)
-        usados = {x["sku"] for grupo in (pendentes, investigados, historico, plano, fora, parados) for x in grupo} | self.em_alerta
+        usados = {x["sku"] for grupo in (pendentes, respondidas, investigados, historico, plano, fora, parados) for x in grupo} | self.em_alerta
         return {
             "hoje": f"{self.hoje:%Y-%m-%d}",
             "dados_ate": f"{self.base.ultimo_dia:%Y-%m-%d}",
@@ -98,6 +99,7 @@ class Painel:
             "orcamento": self._orcamento(decisoes),
             "produtos": {sku: self._produto(sku) for sku in sorted(usados)},
             "pendentes": pendentes,
+            "respondidas": respondidas,
             "casos": historico_junto(investigados, historico),
             "plano": plano,
             "fora": fora,
@@ -177,6 +179,26 @@ class Painel:
             "bloqueio": "Entrou em alerta de reclamações depois desta proposta. Não dá para aprovar."
             if alerta_novo(d, self.em_alerta) else "",
         }
+
+    def _respondidas(self, decisoes: list[dict]) -> list[dict]:
+        """Tudo o que já saiu da fila: o que uma pessoa respondeu e o que as regras fizeram ou cancelaram."""
+        linhas = []
+        for d in decisoes:
+            quem = d.get("respondido_por")
+            feita_sozinha = d["tipo"] == "comprar" and d["status"] == EXECUTADA and not quem
+            if not quem and not feita_sozinha:
+                continue
+            linhas.append(
+                {
+                    "sku": d["sku"], "tipo": d["tipo"], "acao": acao(d), "valor": d["valor"], "dia": d["dia"], "id": d["id"],
+                    "pessoa": "" if feita_sozinha or quem == "regra" else quem,
+                    "quando": d.get("respondido_em", ""),  # respostas antigas não guardavam a hora
+                    "resultado": "recusada" if d["status"] == RECUSADA else "aprovada",
+                    "situacao": situacao(d), "destino": destino(d), "mensagem": d["parametros"].get("mensagem", ""),
+                    "caso": f"{d['dia']}-{d['sku']}" if d.get("origem") == "agente" else None,
+                }
+            )
+        return sorted(linhas, key=lambda x: (x["quando"], x["id"]), reverse=True)
 
     def _sinais(self, item) -> list[str]:
         return [nome for coluna, nome in SINAIS.items() if item[coluna]]

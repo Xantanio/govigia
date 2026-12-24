@@ -82,6 +82,11 @@ def test_aprovar_e_recusar_ficam_gravados(abrir):
     assert gravado[primeiro]["status"] == "executada" and gravado[primeiro]["respondido_por"] == "Ana"
     assert gravado[segundo]["motivo_da_resposta"] == "Preço vai cair"
     assert situacao(gravado[segundo])["texto"] == "Recusada por Rui"
+    historico = {x["id"]: x for x in d["respondidas"]}
+    assert historico[primeiro]["pessoa"] == "Ana" and historico[primeiro]["quando"].endswith("Z")
+    assert historico[segundo]["resultado"] == "recusada" and historico[segundo]["situacao"]["motivo"] == "Preço vai cair"
+    assert all(x["destino"] for x in d["respondidas"])
+    assert not set(historico) & {x["id"] for x in d["pendentes"]}
     repetida = responder(cliente, primeiro)
     assert repetida.status_code == 409 and "não está aguardando" in repetida.json()["detail"]
 

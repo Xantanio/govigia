@@ -6,6 +6,7 @@ mesmo id, e a última vale. Assim o histórico nunca é reescrito.
 
 import json
 from collections.abc import Collection, Iterable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -83,7 +84,11 @@ class Registro:
             raise ValueError("O orçamento atual não cobre as compras já comprometidas")
         if aprovar and alerta_novo(item, em_alerta):
             raise ValueError("O produto entrou em alerta de reclamações depois desta proposta. Investigue antes de aprovar")
-        resposta = {"status": EXECUTADA if aprovar else RECUSADA, "respondido_por": pessoa.strip()}
+        resposta = {
+            "status": EXECUTADA if aprovar else RECUSADA,
+            "respondido_por": pessoa.strip(),
+            "respondido_em": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
+        }
         if motivo.strip():
             resposta["motivo_da_resposta"] = motivo.strip()
         return self._gravar(item | resposta)
