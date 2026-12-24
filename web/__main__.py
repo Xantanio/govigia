@@ -1,10 +1,14 @@
-"""Gera uma página local do plano de compras sem chamar modelos de IA."""
+"""Gera a página do comprador: decisões registradas e plano de compras. Não chama a IA.
+
+As decisões vêm do arquivo criado por ``python -m agente rodar``. Sem ele, a página mostra só o plano.
+"""
 
 import argparse
 import re
 from datetime import date, timedelta
 from pathlib import Path
 
+from agente.registro import Registro
 from motor.dados import carregar, carregar_compras
 from motor.plano import montar_plano
 from web.pagina import renderizar
@@ -41,6 +45,7 @@ def main(argumentos=None):
     parser.add_argument("--inicio", type=ler_data, required=True, help="Data inicial, AAAA-MM-DD")
     parser.add_argument("--fim", type=ler_data, required=True, help="Data final, AAAA-MM-DD")
     parser.add_argument("--saida", type=Path, default=Path("dados_limpos/plano.html"))
+    parser.add_argument("--registro", type=Path, default=Path("decisoes.jsonl"), help="Decisões do agente")
     args = parser.parse_args(argumentos)
     base = carregar(args.pasta)
     problema = conferir_periodo(args.inicio, args.fim, base.vendas.index[0].date(), base.ultimo_dia.date())
@@ -49,7 +54,10 @@ def main(argumentos=None):
     compras = carregar_compras(args.pasta)
     plano = montar_plano(base, compras, args.inicio, args.fim)
     args.saida.parent.mkdir(parents=True, exist_ok=True)
-    args.saida.write_text(renderizar(plano, args.inicio, args.fim), encoding="utf-8")
+    decisoes = Registro(args.registro).itens() if args.registro.exists() else None
+    args.saida.write_text(renderizar(plano, args.inicio, args.fim, decisoes), encoding="utf-8")
+    if decisoes is None:
+        print(f"Não achei {args.registro}. A página mostra só o plano.")
     print(f"Página criada em {args.saida.resolve()}")
 
 
