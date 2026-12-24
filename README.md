@@ -101,7 +101,7 @@ O replay volta ao passado, decide sem ver o futuro e usa as vendas que de fato a
 
 Para 30/09 a 29/12/2026, a previsão é atender 65% da procura sem comprar e 87% com o plano. Pelos prazos de entrega, o máximo possível é 98,5%. Levar cada produto a 98%, ou ao máximo possível, custaria cerca de R$ 3,8 milhões, quase o dobro do orçamento.
 
-O plano também aponta o estoque parado e cinco conflitos entre os sinais: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
+O plano também aponta o estoque parado e cinco sinais de atenção: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
 
 ## Produtos parados
 
@@ -139,16 +139,33 @@ A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedi
 
 ## Agente comprador e validador
 
-**Quem decide o quê.** Compra sem conflito segue por regra, sem gastar IA. O agente entra quando os sinais brigam: alerta de reclamações, fornecedor irregular, produto sem histórico de pico ou lote mínimo grande demais. Falta de orçamento sozinha não vai para o agente, porque o plano já a resolve comparando todos os produtos.
+**Quem decide o quê.** O que tem resposta pronta segue por regra, sem gastar IA:
+
+| Caso simples | Regra |
+|---|---|
+| Compra sem conflito, histórico curto ou fornecedor irregular | Seguir o plano, que já usa o prazo seguro. O validador limita o valor |
+| O lote mínimo dura mais de 180 dias | Adiar a compra |
+| Falta orçamento | O plano resolve, comparando todos os produtos |
+
+O agente recebe só o que exige juntar pistas de lugares diferentes:
+
+| Caso para investigar | Pergunta |
+|---|---|
+| Produto em alerta de reclamações | Foi um lote ruim ou o defeito continua? |
+| Alerta que acabou nos últimos 90 dias | Já dá para voltar a comprar? |
+| Pedido além do prazo seguro | O plano conta com ele. E se não chegar? |
+| Venda que mudou 30% ou mais em 4 semanas | A previsão ainda vale? |
+
+Nas cinco datas que conferimos, entre junho e setembro de 2026, isso deu de 5 a 11 casos por dia. Antes eram mais de 80 em 30/09, e a maioria tinha resposta óbvia. Os 90 dias, os 30% e as 4 semanas são escolhas nossas, em `agente/triagem.py`.
 
 **Como o agente investiga.** A cada passo ele escolhe uma consulta ou decide, em até 8 respostas:
 
 | Ferramenta | O que mostra |
 |---|---|
 | `estoque` | Estoque, o que está a caminho e quando falta |
-| `vendas` | Vendas por mês, dias sem estoque e picos passados |
-| `fornecedor` | Prazo comum, prazo seguro e pedidos abertos |
-| `reclamacoes` | Taxa de queixas comparada à dos outros produtos, e se há alerta |
+| `vendas` | Vendas por mês e por semana, dias sem estoque e picos passados |
+| `fornecedor` | Prazos, últimas entregas do produto e pedidos abertos, com o atraso |
+| `reclamacoes` | Taxa de queixas comparada à dos outros produtos, queixas por semana, e se há alerta |
 | `simulacao` | Efeito de comprar N lotes, comparado a não comprar |
 | `liquidacao` | Cenários de desconto. Só aparece quando o produto pode ser liquidado |
 
@@ -156,7 +173,7 @@ A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedi
 
 - As ferramentas só leem e já vêm presas ao produto do caso. O agente não consegue agir sobre outro.
 - O texto dos clientes não chega ao agente, só a contagem. Uma mensagem que tente dar ordens não alcança quem decide compras.
-- Toda decisão cita as consultas que a sustentam. Em caso de alerta, ver as reclamações é obrigatório.
+- Toda decisão cita as consultas que a sustentam. Em caso de alerta, mesmo encerrado, ver as reclamações é obrigatório.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
 - Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.
 - Comprar mais do que o cálculo recomenda, ou deixar estoque para mais de 180 dias de venda, pede aprovação. Produto em alerta não pode ser liquidado, nem unidade além do excesso.
@@ -181,7 +198,15 @@ Nos lotes grandes, o cálculo aponta ganho, mas a decisão do projeto é não pr
 
 Outras cinco situações ficam reservadas. Elas nunca orientam um ajuste nas instruções, então mostram se o agente acerta em casos novos. 
 
-**Resultado com a IA real (24/12/2026), uma rodada por modelo:**
+Um terceiro grupo testa a investigação:
+
+| Situação | Decisão certa |
+|---|---|
+| Houve um surto, as queixas pararam e o produto segue vendendo | Comprar |
+| O surto caiu e saiu do alerta, mas as queixas seguem chegando | Não comprar |
+| Um pedido passou muito do prazo, e o produto vai faltar | Comprar e cobrar o fornecedor |
+
+**Resultado com a IA real (24/12/2026), uma rodada por modelo.** Foi medido **antes** da divisão acima, quando o agente recebia todos os casos e tinha outras instruções. O terceiro grupo ainda não foi testado com a IA real.
 
 | Modelo | Situações conhecidas | Situações reservadas |
 |---|---|---|
@@ -310,7 +335,7 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. São quatro abas:
 | Aba | O que mostra |
 |---|---|
 | **Precisa de você** | O resumo do dia e o que espera aprovação, por urgência, com botões de aprovar e recusar |
-| **Decisões do agente** | Cada decisão, o motivo e os números que pesaram |
+| **Decisões do agente** | O que o agente investigou e o que uma regra adiou, com o motivo e os números que pesaram |
 | **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
 | **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
 
@@ -375,6 +400,8 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Recomendar o que fazer com os produtos parados
 - [x] Medir as decisões do agente com a IA real
 - [x] Fazer o replay e testar o alerta em períodos separados
+- [x] Deixar com o agente só o que exige investigação
+- [ ] Medir a investigação com a IA real, comparada a uma regra simples
 - [ ] Criar os cenários de ataque
 - [x] Fazer a tela interativa, com aprovação
 - [ ] Publicar com dados fictícios
