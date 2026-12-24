@@ -34,6 +34,21 @@ def test_a_demonstracao_abre_sem_dados_de_fora_e_traz_as_historias(tmp_path, mon
     assert {s for s, c in casos.items() if not c["gabarito"]["acertou"]} == {"BAN-112", "ARO-209", "ARO-215"}
 
 
+def test_mensagens_dos_clientes_aparecem_para_a_pessoa_e_nao_chegam_ao_agente(tmp_path, monkeypatch):
+    casos = {c["sku"]: c for c in abrir(tmp_path, monkeypatch)["casos"] if not c["por_regra"]}
+    assert {s for s, c in casos.items() if c["mensagens"]} == {"BAN-112", "ARO-209", "ARO-204", "BAN-101"}
+    registro = (tmp_path / "d.jsonl").read_text("utf-8")
+    for sku, c in casos.items():
+        dias = [m["dia"] for m in c["mensagens"]]
+        assert dias == sorted(dias, reverse=True), sku
+        assert len({m["texto"] for m in c["mensagens"]}) == len(dias), f"{sku} repete mensagem"
+        assert not any(m["texto"] in registro for m in c["mensagens"]), sku
+    # O que a tela conta e o que ela mostra são a mesma coisa.
+    assert "13 pedidos" in casos["BAN-112"]["houve"] and len(casos["BAN-112"]["mensagens"]) == 13
+    aviso = next(x["mensagem"] for x in casos["BAN-101"]["outras"] if x.get("mensagem"))
+    assert "11 pedidos" in aviso and "embalagem" in aviso and "21/09/2026" in aviso
+
+
 def test_os_fatos_de_cada_caso_sustentam_a_resposta_certa(tmp_path, monkeypatch):
     houve = {c["sku"]: c["houve"] for c in abrir(tmp_path, monkeypatch)["casos"]}
     assert "Irritação" in houve["BAN-112"] and "Voltou depois das entregas" in houve["BAN-112"]

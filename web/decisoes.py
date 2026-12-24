@@ -272,6 +272,7 @@ def caso(decisoes: list[dict]) -> dict:
         "valor": d["valor"],
         "situacao": situacao(d),
         "houve": o_que_houve(d.get("conflitos", []), vistas),
+        "de_queixa": bool({"reclamacoes", "reclamacoes_recentes"} & set(d.get("conflitos") or ())),
         "autor": "" if por_regra else "Regra, sem IA" if modelo == "simulado" else "Decisão da IA",
         "motivo": d.get("justificativa", "").removeprefix("[simulado] "),
         "sinais": [CONFLITOS.get(c, c) for c in d.get("conflitos", [])],

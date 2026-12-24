@@ -310,14 +310,25 @@ function cartaoDoCaso(c) {
   return no;
 }
 
+/** Texto de cliente: só para a pessoa ler. As mais novas primeiro, e as outras a um clique. */
+function mensagens(todas) {
+  const lista = h("ul", { class: "mensagens" });
+  const mostrar = (quais) => lista.append(...quais.map((m) => h("li", {}, h("p", {}, `“${m.texto}”`), h("p", { class: "miudos" }, `${dia(m.dia)}, ${m.tipo.toLocaleLowerCase("pt-BR")}`))));
+  mostrar(todas.slice(0, 3));
+  const resto = todas.slice(3);
+  const mais = resto.length > 0 && h("button", { class: "link", onclick: () => { mostrar(resto); mais.remove(); } }, resto.length === 1 ? "Ver a outra mensagem" : `Ver as outras ${inteiro(resto.length)} mensagens`);
+  return [lista, mais, h("p", { class: "miudos" }, "Uma mensagem por pedido. O agente não lê estes textos: recebe só a contagem.")];
+}
+
 function detalhes(c) {
   const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
   return h("div", { class: "detalhes" },
+    c.mensagens?.length > 0 && bloco("O que os clientes escreveram", mensagens(c.mensagens)),
     c.sinais.length > 0 && bloco(c.por_regra ? "Sinais" : "Por que foi investigado", sinais(c.sinais), h("p", {}, c.sugestao)),
     c.provas.length > 0 && bloco("O que pesou", h("div", { class: "provas" },
       c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
     c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
-    c.outras.some((x) => x.mensagem) && bloco("Mensagem ao fornecedor", c.outras.map((x) => x.mensagem && h("p", {}, `“${x.mensagem}”`))),
+    c.outras.some((x) => x.mensagem) && bloco(`Mensagem ao fornecedor, escrita ${c.decidido_por.startsWith("Regra") ? "por uma regra" : "pela IA"}`, c.outras.map((x) => x.mensagem && h("p", {}, `“${x.mensagem}”`))),
     c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
       h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
     h("p", { class: "miudos" }, `Decidido em ${dia(c.dia)}`, c.decidido_por && `. Quem decidiu: ${c.decidido_por}`));

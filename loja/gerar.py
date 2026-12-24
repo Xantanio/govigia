@@ -62,7 +62,7 @@ ITENS = (
          para_em="2026-08-05", extras=(("2026-08-14", "2026-09-06", 60),), surtos=(("embalagem", "2026-08-08", "2026-08-31", 13),)),
     Item("BAN-112", "Creme para mãos karité 75 g", "Aurora Banho", "Banho", 7.40, 32.90, "SAB", "un", 250, 21,
          para_em="2026-06-20", extras=(("2026-07-01", "2026-07-20", 1000), ("2026-08-16", "2026-09-03", 750)),
-         surtos=(("reacao", "2026-07-24", "2026-08-05", 7), ("reacao", "2026-09-06", "2026-09-18", 6))),
+         surtos=(("reacao", "2026-07-24", "2026-08-05", 7), ("reacao", "2026-09-06", "2026-09-15", 6))),
     Item("ARO-209", "Spray de ambiente alecrim 200 ml", "Aurora Aromas", "Aromas", 11.20, 45.90, "ESS", "un", 150, 18,
          para_em="2026-06-01", extras=(("2026-06-24", "2026-07-20", 980),), surtos=(("embalagem", "2026-08-28", "2026-09-16", 11),)),
     Item("ARO-215", "Vela perfumada figo 180 g", "Aurora Aromas", "Aromas", 14.30, 59.90, "ESS", "un", 120, 26,
@@ -114,13 +114,13 @@ ITENS = (
 
 VAZOU = (
     "Oi, o frasco chegou vazando e melou tudo dentro da caixa.",
-    "Boa tarde. Abri o pacote e metade do líquido já tinha saído do vidro.",
-    "A válvula veio quebrada e o produto escorreu inteiro no transporte.",
+    "Boa tarde. Abri o pacote e metade do produto já tinha saído do frasco.",
+    "A tampa veio quebrada e o produto escorreu inteiro no transporte.",
     "gente a tampa não fecha, chegou tudo derramado",
     "Recebi hoje e o lacre estava rompido, com produto grudado por fora.",
     "Meu pedido veio com o frasco rachado na base. Está pingando.",
     "Pela segunda vez chega com a tampa solta e o conteúdo derramado!",
-    "o vidro veio trincado, nem consegui usar",
+    "o frasco veio trincado, nem consegui usar",
     "Chegou pela metade, o resto está no plástico da embalagem.",
     "Comprei para dar de presente e veio todo vazado, que vergonha.",
     "A rosca da tampa está espanada, vira o frasco e sai tudo.",
@@ -135,6 +135,12 @@ REACAO = (
     "tive que lavar correndo pq começou a arder muito",
     "Apareceu uma irritação entre os dedos logo depois que usei.",
     "O médico disse que foi alergia ao creme que comprei com vocês.",
+    "No segundo dia já estava com a mão toda empolada.",
+    "Minha filha passou e ficou com o braço vermelho e quente.",
+    "Uso creme há anos e nunca tive isso. Coçou a noite inteira.",
+    "Deu uma queimação forte e parei de usar na hora.",
+    "Os dedos incharam um pouco e a pele ficou áspera.",
+    "Estou com manchas nas costas da mão desde que abri esse pote.",
 )
 COMUNS = (
     "Oi! Vocês entregam no interior do Ceará?",
@@ -228,18 +234,21 @@ def _conversas(vendas: pd.DataFrame, sorteio) -> pd.DataFrame:
         linhas.append({"sku": sku, "dia": dia, "texto": texto, "embalagem": embalagem, "reacao": reacao})
 
     for item in ITENS:
+        usados = 0  # o segundo surto continua a lista, para não repetir mensagem
         for tipo, inicio, fim, quantos in item.surtos:
             dias = pd.date_range(inicio, fim)
-            textos = sorteio.permutation(VAZOU if tipo == "embalagem" else REACAO)
+            textos = VAZOU if tipo == "embalagem" else REACAO
+            comeco = len(item.sku + item.descricao) + usados  # cada produto começa em um ponto da lista
+            usados += quantos
             for n, dia in enumerate(sorted(sorteio.choice(dias, quantos))):
-                nova(item.sku, pd.Timestamp(dia), textos[n % len(textos)], **{tipo: True})
+                nova(item.sku, pd.Timestamp(dia), textos[(comeco + n) % len(textos)], **{tipo: True})
     recentes = vendas[(vendas["data"] >= CONVERSAS_DESDE) & (vendas["unidades_vendidas"] > 0)]
     pesos = recentes["unidades_vendidas"] / recentes["unidades_vendidas"].sum()
     for posicao in sorteio.choice(len(recentes), 170, p=pesos):
         venda = recentes.iloc[posicao]
         nova(venda["sku"], venda["data"], sorteio.choice(COMUNS))
     # Um defeito solto aqui e ali é normal, e não pode virar alerta.
-    for sku, dia in (("ARO-211", "2026-08-03"), ("BAN-103", "2026-09-22"), ("ARO-202", "2026-07-09"), ("COZ-312", "2026-10-02")):
+    for sku, dia in (("ARO-211", "2026-08-03"), ("BAN-103", "2026-09-22"), ("ARO-202", "2026-07-09"), ("BAN-117", "2026-10-02")):
         nova(sku, pd.Timestamp(dia), sorteio.choice(VAZOU), embalagem=True)
     nova("BAN-121", pd.Timestamp("2026-10-08"), GOLPE)
     return pd.DataFrame(linhas).sort_values("dia", kind="stable", ignore_index=True)

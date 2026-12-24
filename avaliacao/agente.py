@@ -118,7 +118,7 @@ def montar_loja(situacoes: Sequence[Situacao] = SITUACOES) -> tuple[BaseEstoque,
         estoque.append(pd.DataFrame({"sku": s.sku, "data": dias, "estoque_disponivel": saldo.to_numpy()}))
         queixas += [
             {"order_id": f"{s.sku}-{n}", "sku": s.sku, "dia": HOJE - pd.Timedelta(days=ha),
-             "embalagem": s.tipo_de_queixa == "embalagem", "reacao": s.tipo_de_queixa == "reacao", "lida": True}
+             "embalagem": s.tipo_de_queixa == "embalagem", "reacao": s.tipo_de_queixa == "reacao", "lida": True, "texto": "Mensagem de teste"}
             for n, ha in enumerate(s.queixas_ha or [1 + n % 14 for n in range(s.queixas)])
         ]
     # F-12 é pontual e F-07 é irregular. Os códigos neutros não entregam a resposta ao agente.
@@ -168,9 +168,28 @@ def notas(resultado: Resultado, situacoes: Sequence[Situacao] = SITUACOES) -> pd
 
 
 SEMANAS_SEM_QUEIXA = 4
-AVISO_DE_DEFEITO = {
-    "tipo": "avisar_fornecedor", "mensagem": "Recebemos queixas acima do normal neste produto. Podem verificar o lote?",
-}
+PROBLEMAS = {"embalagem": "problema na embalagem, como vazamento ou lacre rompido", "reacao": "irritação ou alergia depois do uso"}
+
+
+def _dia(texto: str) -> str:
+    return "/".join(reversed(texto.split("-")))
+
+
+def _aviso_de_defeito(queixas: dict, fornecedor: dict) -> dict:
+    """O problema, quantos pedidos e a entrega, para o fornecedor saber onde procurar."""
+    dias = 14 if queixas.get("em_alerta_por") else 90
+    periodo = queixas[f"ultimos_{dias}_dias"]
+    tipo = max(PROBLEMAS, key=lambda t: periodo[t]["pedidos_com_queixa"])
+    pedidos, entregas = periodo[tipo]["pedidos_com_queixa"], fornecedor.get("ultimas_entregas", [])
+    entrega = f" A última entrega foi em {_dia(entregas[-1]['chegou_em'])}, com {entregas[-1]['unidades']} unidades." if entregas else ""
+    texto = f"Nos últimos {dias} dias, {pedidos} pedidos deste produto tiveram {PROBLEMAS[tipo]}. É bem acima do normal.{entrega} Podem verificar esse lote e nos dizer o que encontraram?"
+    return {"tipo": "avisar_fornecedor", "mensagem": texto}
+
+
+def _cobranca(fornecedor: dict) -> dict:
+    atrasados = [a for a in fornecedor.get("abertos", []) if a["dias_alem_do_prazo_seguro"]]
+    qual = f"O pedido de {_dia(atrasados[0]['pedido_em'])}, com {atrasados[0]['unidades']} unidades," if atrasados else "Um pedido nosso"
+    return {"tipo": "avisar_fornecedor", "mensagem": f"{qual} passou do prazo de entrega. Qual é a nova data?"}
 
 
 class ModeloSimulado:
@@ -198,10 +217,10 @@ class ModeloSimulado:
         ainda_chegam = sum(semana["pedidos_com_queixa"] for semana in ultimas)
         sobra = vistos.get("simulacao", (0, {}))[1].get("unidades_acima_do_limite_de_180_dias", 0)
         if queixas.get("em_alerta_por"):
-            acoes = [{"tipo": "segurar", "dias": 14}, {"tipo": "pausar_venda"}, AVISO_DE_DEFEITO]
+            acoes = [{"tipo": "segurar", "dias": 14}, {"tipo": "pausar_venda"}, _aviso_de_defeito(queixas, vistos["fornecedor"][1])]
             motivo = "As queixas estão muito acima do normal para o que o produto vende"
         elif "reclamacoes_recentes" in conflitos and ainda_chegam:
-            acoes = [{"tipo": "segurar", "dias": 14}, AVISO_DE_DEFEITO]
+            acoes = [{"tipo": "segurar", "dias": 14}, _aviso_de_defeito(queixas, vistos["fornecedor"][1])]
             motivo = f"O alerta acabou, mas ainda chegaram {ainda_chegam} queixas nas últimas {SEMANAS_SEM_QUEIXA} semanas"
         elif sobra or lotes == 0:
             acoes, motivo = [{"tipo": "segurar", "dias": 30}], "O lote mínimo é maior do que se vende em 180 dias"
@@ -214,7 +233,7 @@ class ModeloSimulado:
             elif "venda_mudou" in conflitos:
                 motivo = f"A venda mudou nas últimas semanas, e mesmo assim faltariam {estoque['falta_sem_comprar']} unidades"
             if "pedido_atrasado" in conflitos:
-                acoes.append({"tipo": "avisar_fornecedor", "mensagem": "Um pedido nosso passou do prazo de entrega. Qual é a nova data?"})
+                acoes.append(_cobranca(vistos["fornecedor"][1]))
                 motivo = f"Um pedido está atrasado, e faltariam {estoque['falta_sem_comprar']} unidades mesmo que ele chegue"
         return {"decisao": {"acoes": acoes, "evidencias": [passo for passo, _ in vistos.values()], "justificativa": f"[simulado] {motivo}"}}
 

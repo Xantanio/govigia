@@ -172,7 +172,7 @@ Nas cinco datas que conferimos, entre junho e setembro de 2026, isso deu de 5 a 
 **O que o código garante, mesmo se a IA errar:**
 
 - As ferramentas só leem e já vêm presas ao produto do caso. O agente não consegue agir sobre outro.
-- O texto dos clientes não chega ao agente, só a contagem. Uma mensagem que tente dar ordens não alcança quem decide compras.
+- O texto dos clientes não chega ao agente, só a contagem. A tela mostra as mensagens para a pessoa, com os dados pessoais mascarados. Uma mensagem que tente dar ordens não alcança quem decide compras.
 - Toda decisão cita as consultas que a sustentam. O motivo do caso diz o que ele é obrigado a ver: reclamações em caso de alerta, vendas e estoque se a venda mudou, fornecedor se há pedido atrasado.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
 - Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.

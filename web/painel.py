@@ -16,9 +16,10 @@ from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
 from validador import Limites
 from loja import Caso
-from web.decisoes import acao, casos, destino, numero, plural, reais, situacao, tom
+from web.decisoes import QUEIXAS, acao, casos, destino, numero, plural, reais, situacao, tom
 
 DIAS_URGENTE = 7
+TAMANHO_DA_MENSAGEM = 400
 SINAIS = {
     "conflito_orcamento": "Orçamento",
     "conflito_fornecedor": "Prazo do fornecedor",
@@ -82,10 +83,13 @@ class Painel:
         for c in investigados:
             c["exemplo"] = self.exemplos.get(c["chave"], "")
             c["gabarito"] = self._conferir(c)
+            c["mensagens"] = self._mensagens(c)
         if self.gabarito:
             ordem = list(self.gabarito)
             investigados.sort(key=lambda c: ordem.index(c["sku"]) if c["gabarito"] else len(ordem))
         historico = [c | {"historico": True, "exemplo": self.exemplos.get(c["chave"], "")} for c in self.historico]
+        for c in historico:
+            c["mensagens"] = self._mensagens(c)
         pendentes = [self._pendente(d) for d in decisoes if d["status"] == AGUARDANDO]
         respondidas = self._respondidas(decisoes)
         plano = self._linhas_do_plano(decisoes)
@@ -120,6 +124,21 @@ class Painel:
                 {"tipo": tipo, "titulo": titulo, "explicacao": explicacao} for tipo, titulo, explicacao in PARADOS.values()
             ],
         }
+
+    def _mensagens(self, c: dict) -> list[dict]:
+        """O que os clientes escreveram, já com os dados pessoais mascarados, da mais nova à mais antiga.
+
+        É só para a pessoa ler. O agente recebe a contagem, nunca o texto.
+        """
+        if self.queixas is None or not c["de_queixa"]:
+            return []
+        dia, q = pd.Timestamp(c["dia"]), self.queixas
+        q = q[(q["sku"] == c["sku"]) & (q["embalagem"] | q["reacao"]) & (q["dia"] < dia) & (q["dia"] >= dia - pd.Timedelta(days=DIAS_DE_MEMORIA))]
+        q = q.sort_values("dia").drop_duplicates("order_id").iloc[::-1]
+        return [
+            {"dia": f"{m.dia:%Y-%m-%d}", "tipo": QUEIXAS["embalagem" if m.embalagem else "reacao"], "texto": str(m.texto)[:TAMANHO_DA_MENSAGEM]}
+            for m in q.itertuples()
+        ]
 
     def _conferir(self, c: dict) -> dict | None:
         certo = self.gabarito.get(c["sku"])
