@@ -110,7 +110,7 @@ def test_filtro_e_etiqueta_sempre_concordam(abrir):
     # Os estados que esta loja não produz, copiados de um item que existe.
     extra = next(i for i in Registro(painel.registro).itens() if i["sku"] != "P-7391") | {"status": "sem_decisao"}
     d["casos"] += [caso([extra])] + [caso([extra | {"status": s, "respondido_por": q}]) for s, q in (
-        ("recusada", "Ana"), ("recusada", "regra"), (AGUARDANDO, None),
+        ("executada", "Ana"), ("recusada", "Ana"), ("recusada", "regra"), (AGUARDANDO, None),
     )]
     assert {c["situacao"]["fase"] for c in d["casos"]} == {"aguardando", "aprovada", "recusada", "automatica", "analise", "cancelada"}
 
