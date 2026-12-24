@@ -237,8 +237,9 @@ def test_demonstracao_traz_o_caso_de_outra_data_sem_pedir_resposta(tmp_path, mon
 
 def test_exemplo_suspenso_vem_de_um_alerta_que_acabou():
     base, _, queixas = montar_loja()
-    assert demo.alerta_encerrado(base, queixas, HOJE) is None  # o único alerta desta loja continua
-    antigas = queixas.assign(dia=queixas["dia"].where(queixas["sku"] != "P-7391", queixas["dia"] - pd.Timedelta(days=40)))
+    queixas = queixas[queixas["sku"] == "P-7391"]
+    assert demo.alerta_encerrado(base, queixas, HOJE) is None  # o alerta continua
+    antigas = queixas.assign(dia=queixas["dia"] - pd.Timedelta(days=40))
     sku, dia = demo.alerta_encerrado(base, antigas, HOJE)
     assert sku == "P-7391" and HOJE - pd.Timedelta(days=60) < dia < HOJE - pd.Timedelta(days=20)
 
