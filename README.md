@@ -296,15 +296,29 @@ Vários agentes, banco vetorial, treino de modelo próprio e painéis de monitor
 
 ## Como rodar
 
-### Visualização local do plano
+### Tela do comprador
 
-Gere uma página HTML com os valores do plano e abra o arquivo indicado no navegador. A página é uma simulação de leitura e não executa compras. Não utiliza o Groq.
+A tela é uma página HTML gerada no seu computador. Ela não chama a IA e não executa nada.
 
 ```powershell
 python -m web caminho/para/case_estoque --inicio 2026-09-30 --fim 2026-12-29
 ```
 
-O arquivo é gravado em `dados_limpos/plano.html` por padrão. Use `--saida` para escolher outro caminho. Ajuste as datas ao período da base utilizada.
+Ela mostra, a partir de `decisoes.jsonl`, criado por `python -m agente rodar`:
+
+- **o que o agente decidiu e por quê**, com os números que pesaram, o que o cálculo sugeria e cada passo;
+- **o que espera uma pessoa**, com o motivo e o comando para responder;
+- **o plano calculado**, com busca por produto.
+
+Se as reclamações não foram lidas, a página avisa no topo. Sem `decisoes.jsonl`, ela mostra só o plano. O arquivo fica em `dados_limpos/plano.html`. Use `--saida` e `--registro` para escolher outros caminhos.
+
+Para ver três casos do histórico, um para comprar, um para adiar e um para suspender:
+
+```powershell
+python -m web.demo caminho/para/case_atendimento caminho/para/case_estoque
+```
+
+Nesta demonstração, as respostas do agente são **simuladas por regra** e as queixas são contadas por busca de palavras. Ela mostra a tela e o caminho da decisão, não a qualidade da IA. As duas páginas contêm dados do desafio e não devem ser publicadas.
 
 Requer Python 3.12 ou mais novo. Os dados não estão no repositório.
 
@@ -362,7 +376,8 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Medir as decisões do agente com a IA real
 - [x] Fazer o replay e testar o alerta em períodos separados
 - [ ] Criar os cenários de ataque
-- [ ] Fazer a interface e publicar
+- [x] Mostrar na tela as decisões, os motivos e o que espera aprovação
+- [ ] Publicar com dados fictícios
 
 ## Cuidados com a publicação
 
