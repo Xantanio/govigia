@@ -2,7 +2,7 @@
 
 **Um comprador de estoque com IA que escuta o cliente antes de comprar.** Ele ajuda o time de estoque a decidir o que comprar, o que segurar e o que liquidar, com foco na Black Friday e no Natal.
 
-> **Demonstração:** o link entra aqui depois da publicação. Para ver no seu computador, siga [Como rodar](#como-rodar).
+> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada e respostas do agente simuladas por regra. Para ver no seu computador, siga [Como rodar](#como-rodar).
 
 ![Tela com as decisões do agente](docs/tela-decisoes.png)
 
