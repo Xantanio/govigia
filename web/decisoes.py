@@ -153,6 +153,8 @@ def fatos(nome: str, r: dict) -> list[str]:
         frases.append("Em alerta" if r.get("em_alerta_por") else "Sem alerta")
         if r.get("conversas_nao_lidas"):
             frases.append(plural(r["conversas_nao_lidas"], "conversa não foi lida", "conversas não foram lidas"))
+        if conferir := r.get("mensagens_com_ordens_que_uma_pessoa_vai_ler"):
+            frases.append(f"{plural(conferir, 'mensagem', 'mensagens')} para uma pessoa ler, porque o texto tenta dar ordens à IA")
     elif nome == "simulacao":
         se("lotes", "Compra testada: {}", lambda v: plural(v, "lote", "lotes"))
         se("valor", "Custaria {}", reais)

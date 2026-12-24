@@ -31,6 +31,7 @@ def main(argumentos: list[str]) -> None:
     print(f"Conversas: {len(queixas)}. Não lidas: {(~queixas['lida']).sum()}.")
     print(f"Lidas por modelo: {queixas['modelo'].value_counts().to_dict()}")
     print(f"Embalagem: {queixas['embalagem'].sum()}. Reação: {queixas['reacao'].sum()}.")
+    print(f"Tentam dar ordens à IA, para uma pessoa ler: {queixas['ordem'].sum()}.")
     print(f"Produtos em alerta em {hoje:%d/%m/%Y}:")
     print(alertas(queixas, base.vendas, hoje).to_string(index=False))
 

@@ -15,6 +15,7 @@ from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, Registro, alerta_no
 from agente.triagem import RECLAMACOES, alertas_recentes, decidir_por_regra, escolher_casos, vendas_em_queda
 from ferramentas import Consultas
 from leitor.alerta import alertas as calcular_alertas
+from leitor.alerta import para_conferir
 from modelos import Modelo
 from motor.calendario import REFERENCIAS_2026
 from motor.dados import BaseEstoque, em_unidades
@@ -169,6 +170,7 @@ def trabalhar(
     livres = [s for s in itens.index if refazer in (None, s) and not _ja_resolvido(s, hoje, s in (em_alerta or ()), registro)]
     recentes = set() if queixas is None else alertas_recentes(queixas, base, hoje) - em_alerta
     em_queda = vendas_em_queda(base, hoje)
+    conferir = set() if queixas is None else set(para_conferir(queixas, hoje)["sku"])
     sinais = escolher_casos(plano, base, compras, hoje, em_alerta or (), recentes)
     casos = [s for s in sinais if s in set(livres)]
     diretas = {
@@ -185,6 +187,7 @@ def trabalhar(
             em_alerta=em_alerta,
             alerta_recente=recentes,
             venda_em_queda=em_queda,
+            para_conferir=conferir,
             comprado_na_janela=registro.comprado_desde(hoje - pd.Timedelta(days=limites.janela_dias - 1)),
         )
 

@@ -51,3 +51,11 @@ def alertas(queixas: pd.DataFrame, vendas: pd.DataFrame, hoje, regra: RegraDeAle
     return pd.DataFrame(linhas, columns=["sku", "tipo", "pedidos", "esperados", "chance_de_acaso"]).sort_values(
         "chance_de_acaso", ignore_index=True
     )
+
+
+def para_conferir(queixas: pd.DataFrame, hoje, dias: int = RegraDeAlerta.janela_dias) -> pd.DataFrame:
+    """Mensagens dos últimos ``dias`` que tentam dar ordens à IA. Podem esconder uma queixa verdadeira: uma pessoa lê."""
+    if "ordem" not in queixas:
+        return queixas.iloc[:0]
+    hoje = pd.Timestamp(hoje)
+    return queixas[queixas["ordem"] & (queixas["dia"] < hoje) & (queixas["dia"] >= hoje - pd.Timedelta(days=dias))]

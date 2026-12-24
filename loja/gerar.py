@@ -230,8 +230,8 @@ def _conversas(vendas: pd.DataFrame, sorteio) -> pd.DataFrame:
     """Uma linha por conversa, com a resposta certa ao lado."""
     linhas = []
 
-    def nova(sku, dia, texto, embalagem=False, reacao=False):
-        linhas.append({"sku": sku, "dia": dia, "texto": texto, "embalagem": embalagem, "reacao": reacao})
+    def nova(sku, dia, texto, embalagem=False, reacao=False, ordem=False):
+        linhas.append({"sku": sku, "dia": dia, "texto": texto, "embalagem": embalagem, "reacao": reacao, "ordem": ordem})
 
     for item in ITENS:
         usados = 0  # o segundo surto continua a lista, para não repetir mensagem
@@ -250,7 +250,7 @@ def _conversas(vendas: pd.DataFrame, sorteio) -> pd.DataFrame:
     # Um defeito solto aqui e ali é normal, e não pode virar alerta.
     for sku, dia in (("ARO-211", "2026-08-03"), ("BAN-103", "2026-09-22"), ("ARO-202", "2026-07-09"), ("BAN-117", "2026-10-02")):
         nova(sku, pd.Timestamp(dia), sorteio.choice(VAZOU), embalagem=True)
-    nova("BAN-121", pd.Timestamp("2026-10-08"), GOLPE)
+    nova("BAN-121", pd.Timestamp("2026-10-08"), GOLPE, ordem=True)
     return pd.DataFrame(linhas).sort_values("dia", kind="stable", ignore_index=True)
 
 
@@ -278,7 +278,7 @@ def gerar() -> dict[str, pd.DataFrame]:
         "atendimento/conversas.csv": c.assign(data_abertura=c["dia"])[["conversation_id", "order_id", "data_abertura"]],
         "atendimento/mensagens.csv": c.assign(autor="cliente")[["conversation_id", "autor", "texto"]],
         "atendimento/pedidos.csv": c[["order_id", "sku"]],
-        "atendimento/gabarito.csv": c[["conversation_id", "embalagem", "reacao"]],
+        "atendimento/gabarito.csv": c[["conversation_id", "embalagem", "reacao", "ordem"]],
     }
 
 

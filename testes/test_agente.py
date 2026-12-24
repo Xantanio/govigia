@@ -405,7 +405,7 @@ def test_recupera_leituras_sem_chamar_a_ia(tmp_path):
         nome = "m"
 
         def responder_json(self, _, conteudo):
-            return {"r": [{"id": i["id"], "embalagem": 1, "reacao": 0} for i in json.loads(conteudo)]}
+            return {"r": [{"id": i["id"], "embalagem": 1, "reacao": 0, "ordem": 0} for i in json.loads(conteudo)]}
 
     ler(["vazou"], [Leitor()], Memoria(tmp_path / "l.jsonl"))
     lidas = recuperar(["vazou", "novo"], ["m"], Memoria(tmp_path / "l.jsonl"))
