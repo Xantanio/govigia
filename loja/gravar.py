@@ -14,7 +14,7 @@ import loja
 from agente.registro import Registro
 from agente.rotina import trabalhar
 from leitor.conversas import carregar_conversas
-from leitor.leitura import QUEIXAS, Memoria, ler
+from leitor.leitura import MARCAS, Memoria, ler
 from modelos import ErroDoModelo, modelos_do_ambiente
 from motor.dados import carregar, carregar_compras
 from motor.parametros import carregar_parametros
@@ -26,9 +26,9 @@ def gravar(leitores, agentes) -> str:
     if not lidas["lida"].all():
         return f"Faltam {(~lidas['lida']).sum()} mensagens para ler. Rode de novo mais tarde."
     certo = pd.read_csv(loja.DADOS / "atendimento/gabarito.csv", index_col=0).reindex(lidas.index)
-    for tipo in QUEIXAS:
+    for tipo in MARCAS:
         achadas, falsas = (lidas[tipo] & certo[tipo]).sum(), (lidas[tipo] & ~certo[tipo]).sum()
-        print(f"{tipo}: {achadas} de {certo[tipo].sum()} queixas achadas, {falsas} alarmes falsos")
+        print(f"{tipo}: {achadas} de {certo[tipo].sum()} achadas, {falsas} alarmes falsos")
 
     pasta = loja.DADOS / "estoque"
     base = carregar(pasta)

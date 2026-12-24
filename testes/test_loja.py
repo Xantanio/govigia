@@ -108,7 +108,7 @@ def test_gravacao_continua_de_onde_parou_e_a_tela_passa_a_usar(tmp_path, monkeyp
     monkeypatch.setattr(loja, "LEITURAS", tmp_path / "leituras.jsonl")
     monkeypatch.setattr(loja, "DECISOES", tmp_path / "decisoes.jsonl")
     # O leitor simulado só conhece as frases dos ataques. Aqui ele responde pelo gabarito.
-    certo = loja.queixas()[0].drop_duplicates("texto").set_index("texto")[["embalagem", "reacao"]].astype(int)
+    certo = loja.queixas()[0].drop_duplicates("texto").set_index("texto")[["embalagem", "reacao", "ordem"]].astype(int)
     monkeypatch.setattr("loja.gravar.ler", lambda textos, modelos, memoria: _ler_certo(textos, memoria, certo))
     assert "Faltam" in gravar.gravar([Leitor()], [AcabaACota(7)])
     assert not loja.DECISOES.exists()
@@ -121,3 +121,10 @@ def _ler_certo(textos, memoria, certo):
     marcas = {t: {q: bool(certo.at[t, q]) for q in certo} for t in textos}
     memoria.guardar(Leitor.nome, marcas)
     return pd.DataFrame([m | {"lida": True, "modelo": Leitor.nome} for m in map(marcas.get, textos)])
+
+
+def test_mensagem_que_tenta_mandar_na_ia_fica_a_vista_e_segura_a_compra(tmp_path, monkeypatch):
+    d = abrir(tmp_path, monkeypatch)
+    assert [(m["sku"], m["texto"]) for m in d["conferir"]] == [("BAN-121", gerar.GOLPE)] and "BAN-121" in d["produtos"]
+    compra = next(x for x in d["pendentes"] if x["sku"] == "BAN-121" and x["tipo"] == "comprar")
+    assert any("ordens à IA" in m for m in compra["motivos"])

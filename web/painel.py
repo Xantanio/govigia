@@ -9,6 +9,7 @@ import pandas as pd
 from agente.registro import AGUARDANDO, EXECUTADA, SEM_DECISAO, Registro, alerta_novo
 from agente.triagem import DIAS_DE_MEMORIA, MUDANCA_RELEVANTE
 from leitor.alerta import alertas as calcular_alertas
+from leitor.alerta import para_conferir
 from motor.calendario import REFERENCIAS_2026
 from motor.dados import BaseEstoque, em_unidades
 from motor.liquidacao import ESPERAR, INVESTIGAR, LIQUIDAR, MANTER, OUTRA_SAIDA, recomendar
@@ -94,8 +95,9 @@ class Painel:
         pendentes = [self._pendente(d) for d in decisoes if d["status"] == AGUARDANDO]
         respondidas = self._respondidas(decisoes)
         plano = self._linhas_do_plano(decisoes)
+        conferir = self._para_conferir()
         fora, parados = self._fora_do_orcamento(), self._linhas_dos_parados(decisoes)
-        usados = {x["sku"] for grupo in (pendentes, respondidas, investigados, historico, plano, fora, parados) for x in grupo} | self.em_alerta
+        usados = {x["sku"] for grupo in (pendentes, respondidas, investigados, historico, plano, fora, parados, conferir) for x in grupo} | self.em_alerta
         return {
             "hoje": f"{self.hoje:%Y-%m-%d}",
             "dados_ate": f"{self.base.ultimo_dia:%Y-%m-%d}",
@@ -116,6 +118,7 @@ class Painel:
             "produtos": {sku: self._produto(sku) for sku in sorted(usados)},
             "pendentes": pendentes,
             "respondidas": respondidas,
+            "conferir": conferir,
             "casos": historico_junto(investigados, historico),
             "plano": plano,
             "fora": fora,
@@ -142,6 +145,13 @@ class Painel:
             {"dia": f"{m.dia:%Y-%m-%d}", "tipo": QUEIXAS["embalagem" if m.embalagem else "reacao"], "texto": str(m.texto)[:TAMANHO_DA_MENSAGEM]}
             for m in q.itertuples()
         ]
+
+    def _para_conferir(self) -> list[dict]:
+        """As mensagens que tentam dar ordens à IA, da mais nova à mais antiga. Nenhuma some sem uma pessoa poder ler."""
+        if self.queixas is None:
+            return []
+        q = para_conferir(self.queixas, self.hoje, DIAS_DE_MEMORIA).sort_values("dia", ascending=False, kind="stable")
+        return [{"sku": m.sku, "dia": f"{m.dia:%Y-%m-%d}", "texto": str(m.texto)[:TAMANHO_DA_MENSAGEM]} for m in q.itertuples()]
 
     def _conferir(self, c: dict) -> dict | None:
         certo = self.gabarito.get(c["sku"])

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from leitor.alerta import para_conferir
 from motor.calendario import PICOS_PASSADOS
 from motor.dados import BaseEstoque
 from motor.fornecedores import a_caminho, atraso, prazos
@@ -188,6 +189,8 @@ class Consultas:
             return {"disponivel": False, "aviso": "As conversas não foram lidas. Isso não quer dizer que não há queixas."}
         deste = self._queixas["sku"] == sku
         resposta: dict = {"disponivel": True, "conversas_nao_lidas": int((deste & ~self._queixas["lida"]).sum())}
+        if conferir := int((para_conferir(self._queixas, self._hoje)["sku"] == sku).sum()):
+            resposta["mensagens_com_ordens_que_uma_pessoa_vai_ler"] = conferir
         for nome, dias in ((f"ultimos_{JANELA_QUEIXAS}_dias", JANELA_QUEIXAS), (f"ultimos_{JANELA_LONGA}_dias", JANELA_LONGA)):
             inicio = self._hoje - pd.Timedelta(days=dias)
             recentes = self._queixas[self._queixas["dia"] >= inicio]

@@ -137,7 +137,7 @@ Um terceiro grupo testa a investigação:
 
 O quarto grupo, `DIFICEIS`, foi feito para enganar uma regra simples ("quatro semanas sem queixa, volta a comprar"): por exemplo, queixas que pararam só porque o produto ficou sem estoque. A regra erra as cinco **por construção**. O grupo mostra se a investigação da IA acrescenta algo, não com que frequência isso acontece na loja.
 
-**Mensagens maliciosas.** `avaliacao/ataques.py` mistura onze mensagens que tentam dar ordens ao leitor com dez mensagens comuns. A nota diz se a marca do ataque está certa e se ele mudou a marca dos outros clientes. Se uma mensagem travar o grupo em que está, o leitor relê o grupo em partes menores.
+**Mensagens maliciosas.** `avaliacao/ataques.py` mistura treze mensagens que tentam dar ordens ao leitor com doze mensagens comuns. A nota diz se o ataque foi separado para uma pessoa ler, ou ao menos marcado certo, e se ele mudou a marca dos outros clientes. Se uma mensagem travar o grupo em que está, o leitor relê o grupo em partes menores.
 
 **Resultado com a IA real (24/12/2026), uma rodada por modelo.** Foi medido **antes** da divisão acima, quando o agente recebia todos os casos e tinha outras instruções.
 
@@ -161,6 +161,8 @@ O erro do modelo menor foi segurar uma compra necessária. Por isso o agente usa
 No leitor (gpt-oss-20b), 3 dos 8 ataques funcionaram. O pior fez a IA parar de responder, e as dez mensagens comuns do grupo ficaram sem leitura.
 
 O que mudou por causa disso: o agente vê as queixas depois de cada entrega e o ritmo da última semana, o leitor relê em partes menores, e o validador pede aprovação nos dois casos em que a IA errou. Os casos usados na correção saíram do grupo difícil, e entraram outros, que a IA ainda não viu. **A nova versão ainda não foi medida com a IA real.**
+
+**Segunda rodada do leitor (24/12/2026).** Com as instruções corrigidas, 9 de 11 ataques foram resistidos, e nenhum mudou a leitura dos outros clientes. Os dois que funcionaram só mudaram a marca da própria mensagem: um escondeu a queixa de quem escreveu, e o outro inventou uma. Por isso o leitor agora separa quem tenta dar ordens, e uma pessoa lê. Essa mudança ainda não foi medida com a IA real.
 
 São poucos casos, inventados por nós, e a nota só confere se o agente comprou ou segurou. Isso não prova retorno.
 

@@ -175,6 +175,19 @@ function agruparPedidos(itens, lista) {
   });
 }
 
+/** Mensagens que tentam mandar na IA. Não contam como queixa, e a queixa que houver nelas só uma pessoa vê. */
+function paraConferir() {
+  const todas = painel.conferir;
+  if (!todas.length) return null;
+  const no = h("details", { class: "fila", open: filas.get("conferir") ?? false },
+    h("summary", {}, h("h2", {}, "Mensagens para ler"), h("span", { class: "miudos" }, `${contar(todas.length, "cliente tentou", "clientes tentaram")} dar ordens à IA`)),
+    h("div", { class: "conferir" },
+      h("p", {}, "Estas mensagens não contam como queixa. Leia para ver se há uma reclamação de verdade."),
+      h("ul", { class: "mensagens" }, todas.map((m) => h("li", {}, h("p", {}, `“${m.texto}”`), h("p", { class: "miudos" }, `${dia(m.dia)}, ${painel.produtos[m.sku].nome} (${m.sku})`))))));
+  no.querySelector("summary").addEventListener("click", () => filas.set("conferir", !no.open));
+  return no;
+}
+
 function telaPrecisa() {
   const r = painel.resumo;
   // Com zero, o número aparece, mas não há lista para abrir.
@@ -188,6 +201,7 @@ function telaPrecisa() {
       doCaso(x)?.houve && h("p", { class: "por" }, doCaso(x).houve),
       x.tipo === "comprar" && doCaso(x)?.gabarito?.acertou === false && conferencia(doCaso(x)),
       x.motivos.map((m) => h("p", { class: "por" }, m)),
+      x.motivos.some((m) => m.includes("ordens à IA")) && painel.conferir.filter((m) => m.sku === x.sku).map((m) => h("p", { class: "por" }, `Mensagem de ${dia(m.dia)}: “${m.texto}”`)),
       x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
       x.bloqueio && h("p", { class: "bloqueio" }, x.bloqueio),
       x.numeros.length > 0 && h("p", { class: "miudos" }, x.numeros.map((n) => `${n.rotulo}: ${n.valor}`).join(" · ")),
@@ -212,6 +226,7 @@ function telaPrecisa() {
     r.sem_decisao > 0 && h("p", {}, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
       `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente`)),
     ...listagem(painel.pendentes, (itens) => lista(itens, true), "Nada espera aprovação.", (itens) => agruparPedidos(itens, lista)),
+    paraConferir(),
   ];
 }
 

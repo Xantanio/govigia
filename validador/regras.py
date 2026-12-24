@@ -82,6 +82,7 @@ class Situacao:
     em_alerta: Collection[str] | None = None  # None: as reclamações não foram lidas
     alerta_recente: Collection[str] = ()  # o alerta acabou há pouco
     venda_em_queda: Collection[str] = ()
+    para_conferir: Collection[str] = ()  # uma mensagem recente tenta dar ordens à IA
     comprado_na_janela: Mapping[str, float] = field(default_factory=dict)  # R$ por produto
 
 
@@ -90,6 +91,9 @@ class Veredito:
     nivel: Nivel
     motivos: tuple[str, ...] = ()
     valor: float = 0.0  # R$ que saem do orçamento
+
+
+CONFERIR = "Um cliente tentou dar ordens à IA em uma mensagem sobre este produto. Leia a mensagem antes de responder"
 
 
 def _reais(valor: float) -> str:
@@ -130,6 +134,8 @@ def _compra(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) 
         motivos.append("O produto teve alerta de reclamações há pouco tempo")
     if acao.sku in situacao.venda_em_queda:
         motivos.append("A venda do produto está em queda")
+    if acao.sku in situacao.para_conferir:
+        motivos.append(CONFERIR)
     # Sem esta soma, uma compra grande passaria dividida em várias pequenas.
     anterior = situacao.comprado_na_janela.get(acao.sku, 0.0)
     if anterior + valor > limites.compra_sozinho:
@@ -153,6 +159,8 @@ def _liquidacao(acao: Acao, produto: Produto, situacao: Situacao, limites: Limit
     if acao.sku in situacao.em_alerta:
         return Veredito(Nivel.PROIBIDO, ("Produto em alerta não pode ser empurrado para o cliente com desconto",))
     motivos = ["Liquidar sempre pede aprovação"]
+    if acao.sku in situacao.para_conferir:
+        motivos.append(CONFERIR)
     preco = produto.preco_venda * (1 - acao.desconto)
     if not preco > produto.custo_unitario:
         motivos.append(f"Com o desconto, o preço de {_reais(preco)} não passa do custo de {_reais(produto.custo_unitario)}")

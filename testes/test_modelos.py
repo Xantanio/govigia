@@ -70,6 +70,14 @@ def test_limite_diario_para_na_hora(provedor):
     assert (len(recebidos), esperas) == (1, [])
 
 
+def test_limite_diz_o_que_acabou_sem_citar_a_conta(provedor):
+    mensagem = "Rate limit reached for model `m` in organization `org_x` on tokens per day (TPD): Limit 200000, Used 199500, Requested 2600."
+    modelo, _, _ = provedor((429, json.dumps({"error": {"message": mensagem}}), {"retry-after": "864"}))
+    with pytest.raises(LimiteAtingido) as erro:
+        modelo.responder_json("r", "t")
+    assert str(erro.value) == "Limite de uso de m (tokens por dia, 199500 de 200000): libera em 14 min"
+
+
 def test_chave_recusada_para_na_hora_e_nao_aparece_no_erro(provedor):
     modelo, recebidos, _ = provedor((401, "chave segredo inválida", {}))
     with pytest.raises(ErroDoModelo) as erro:

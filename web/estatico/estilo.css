@@ -104,6 +104,7 @@ p, h2, h3, li, td b { overflow-wrap: anywhere; }
 .lista.solta { background: var(--folha); border-radius: 14px; box-shadow: var(--sombra); padding: 8px 0; }
 .pedido { display: grid; grid-template-columns: minmax(200px, 1.2fr) minmax(230px, 1.4fr) 172px 112px auto; gap: 8px 24px; padding: 20px 24px; align-items: start; }
 .pedido:nth-child(even) { background: var(--recuo); }
+.fila > .conferir { padding: 0 24px 14px; } .conferir > p { margin-bottom: 12px; } .conferir .mensagens li { background: var(--recuo); }
 .fila[open] .pedido:last-child { border-radius: 0 0 14px 14px; }
 .pedido .valor { font-weight: 900; text-align: right; color: var(--tinta); }
 .prazo { font-size: 14px; color: var(--suave); }
