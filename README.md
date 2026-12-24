@@ -118,7 +118,7 @@ Produto em alerta de reclamações nunca entra em liquidação: vai para investi
 
 **Os ganhos são suposição.** O histórico só tem um desconto, de 25%, e só na Black Friday. Por isso cada proposta mostra três reações do cliente: fraca, média e forte. Nas 22 liquidações, o ganho sobre manter o preço vai de R$ 24 mil a R$ 1,05 milhão. Essa diferença mostra o quanto ainda não sabemos. Em 19 delas o cálculo sugere 40%, o máximo permitido e acima do que já foi testado.
 
-**Quem decide é uma pessoa.** A rotina propõe até 10 liquidações por dia, das maiores para as menores, e todas esperam aprovação. Uma proposta é cancelada se o produto entrar em alerta antes da resposta. O agente também pode propor, mas só depois de consultar os cenários.
+**Quem decide é uma pessoa.** A rotina propõe até 10 liquidações por dia, das maiores para as menores, e todas esperam aprovação. Uma proposta de compra ou de liquidação é cancelada se o produto entrar em alerta antes da resposta. O agente também pode propor, mas só depois de consultar os cenários.
 
 ## Leitor de reclamações e alerta
 
@@ -298,27 +298,27 @@ Vários agentes, banco vetorial, treino de modelo próprio e painéis de monitor
 
 ### Tela do comprador
 
-A tela é uma página HTML gerada no seu computador. Ela não chama a IA e não executa nada.
+A tela é um aplicativo web que roda no seu computador. Ela não chama a IA, e as ações são simuladas.
 
 ```powershell
-python -m web caminho/para/case_estoque --inicio 2026-09-30 --fim 2026-12-29
+pip install -r requirements.txt
+python -m web --demo
 ```
 
-Ela mostra, a partir de `decisoes.jsonl`, criado por `python -m agente rodar`:
+O navegador abre sozinho em `http://127.0.0.1:8000`. São quatro abas:
 
-- **o que o agente decidiu e por quê**, com os números que pesaram, o que o cálculo sugeria e cada passo;
-- **o que espera uma pessoa**, com o motivo e o comando para responder;
-- **o plano calculado**, com busca por produto.
+| Aba | O que mostra |
+|---|---|
+| **Precisa de você** | O resumo do dia e o que espera aprovação, por urgência, com botões de aprovar e recusar |
+| **Decisões do agente** | Cada decisão, o motivo e os números que pesaram |
+| **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
+| **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
 
-Se as reclamações não foram lidas, a página avisa no topo. Sem `decisoes.jsonl`, ela mostra só o plano. O arquivo fica em `dados_limpos/plano.html`. Use `--saida` e `--registro` para escolher outros caminhos.
+Cada resposta fica gravada com o nome da pessoa e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 
-Para ver três casos do histórico, um para comprar, um para adiar e um para suspender:
+**Com `--demo`**, as respostas do agente são **simuladas por regra** e as queixas são contadas por busca de palavras. Serve para ver a tela, não para medir a IA. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
-```powershell
-python -m web.demo caminho/para/case_atendimento caminho/para/case_estoque
-```
-
-Nesta demonstração, as respostas do agente são **simuladas por regra** e as queixas são contadas por busca de palavras. Ela mostra a tela e o caminho da decisão, não a qualidade da IA. As duas páginas contêm dados do desafio e não devem ser publicadas.
+Os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela mostra os dados do desafio e só responde no próprio computador.
 
 Requer Python 3.12 ou mais novo. Os dados não estão no repositório.
 
@@ -376,7 +376,7 @@ O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. P
 - [x] Medir as decisões do agente com a IA real
 - [x] Fazer o replay e testar o alerta em períodos separados
 - [ ] Criar os cenários de ataque
-- [x] Mostrar na tela as decisões, os motivos e o que espera aprovação
+- [x] Fazer a tela interativa, com aprovação
 - [ ] Publicar com dados fictícios
 
 ## Cuidados com a publicação
