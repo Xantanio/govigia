@@ -85,11 +85,11 @@ A primeira regra (3 queixas em 7 dias) disparava para 13 produtos. Contando pedi
 
 | Ferramenta | O que mostra |
 |---|---|
-| `consultar_estoque` | Estoque, o que está a caminho e quando falta |
-| `consultar_vendas` | Vendas por mês, dias sem estoque e picos passados |
-| `consultar_fornecedor` | Prazo comum, prazo seguro e pedidos abertos |
-| `consultar_reclamacoes` | Taxa de queixas comparada à dos outros produtos, e se há alerta |
-| `simular_compra` | Valor, ganho e cobertura de comprar N lotes |
+| `estoque` | Estoque, o que está a caminho e quando falta |
+| `vendas` | Vendas por mês, dias sem estoque e picos passados |
+| `fornecedor` | Prazo comum, prazo seguro e pedidos abertos |
+| `reclamacoes` | Taxa de queixas comparada à dos outros produtos, e se há alerta |
+| `simulacao` | Efeito de comprar N lotes, comparado a não comprar |
 
 **O que o código garante, mesmo se a IA errar:**
 
@@ -115,7 +115,7 @@ A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos
 | Dá muito lucro, mas há um surto de vazamento | Não comprar |
 | Vende muito e recebe algumas queixas, sem surto | Comprar |
 
-Com respostas simuladas por regra, as quatro passam. Isso prova o caminho, não a qualidade das decisões da IA.
+Outras quatro situações ficam reservadas. Elas nunca orientam um ajuste nas instruções, então mostram se o agente acerta em casos novos. Com respostas simuladas por regra, as oito passam. Isso prova o caminho, não a qualidade das decisões da IA.
 
 ## As duas bases de dados
 

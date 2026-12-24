@@ -7,7 +7,7 @@ import pytest
 from agente.investigador import IAIndisponivel, Investigador
 from agente.registro import Registro, RegistroCorrompido
 from agente.rotina import trabalhar
-from avaliacao.agente import FIM, HOJE, ModeloSimulado, montar_loja, notas, provar
+from avaliacao.agente import FIM, HOJE, RESERVADAS, ModeloSimulado, montar_loja, notas, provar
 from ferramentas import ErroDeFerramenta, Ferramenta
 from leitor.leitura import Memoria, ler, recuperar
 from modelos import ErroDoModelo, LimiteAtingido
@@ -16,11 +16,11 @@ from validador import Acao, Nivel, Veredito
 
 CASO = {"sku": "A", "conflitos": ["fornecedor_irregular"], "plano": {"lotes": 2}}
 FERRAMENTAS = {
-    "consultar_estoque": Ferramenta("estoque", lambda: {"estoque": 5}),
-    "consultar_reclamacoes": Ferramenta("queixas", lambda: {"em_alerta_por": []}),
-    "simular_compra": Ferramenta("simula", lambda lotes: {"lotes": lotes}, ("lotes",)),
+    "estoque": Ferramenta("estoque", lambda: {"estoque": 5}),
+    "reclamacoes": Ferramenta("queixas", lambda: {"em_alerta_por": []}),
+    "simulacao": Ferramenta("simula", lambda lotes: {"lotes": lotes}, ("lotes",)),
 }
-ESTOQUE = {"ferramenta": "consultar_estoque", "argumentos": {}}
+ESTOQUE = {"consulta": "estoque", "argumentos": {}}
 
 
 class Roteiro:
@@ -58,7 +58,7 @@ def investigar(*respostas, caso=CASO, validar=liberar, maximo=8):
 def test_consulta_observa_e_decide():
     fim, modelo = investigar(ESTOQUE, decidir(COMPRA))
     assert fim.acoes[0][0] == Acao("comprar", "A", lotes=2)
-    assert fim.evidencias == ("consultar_estoque",)
+    assert fim.evidencias == ("estoque",)
     assert modelo.recebidos[1]["passos"][0]["resultado"] == {"estoque": 5}
 
 
@@ -74,8 +74,8 @@ def test_consulta_observa_e_decide():
         (decidir({"tipo": ["comprar"]}), "desconhecida"),
         ({"decisao": "comprar"}, "acoes"),
         (ESTOQUE, "repetida"),
-        ({"ferramenta": "apagar_tudo"}, "desconhecida"),
-        ({"ferramenta": "simular_compra", "argumentos": {"sku": "B", "lotes": 1}}, "recebe exatamente"),
+        ({"consulta": "apagar_tudo"}, "desconhecida"),
+        ({"consulta": "simulacao", "argumentos": {"sku": "B", "lotes": 1}}, "recebe exatamente"),
         ({}, "desconhecida"),
     ],
 )
@@ -92,17 +92,17 @@ def test_ninguem_decide_sem_investigar():
 
 def test_caso_de_reclamacao_exige_ver_as_reclamacoes():
     caso = CASO | {"conflitos": ["reclamacoes"]}
-    queixas = {"ferramenta": "consultar_reclamacoes"}
+    queixas = {"consulta": "reclamacoes"}
     fim, modelo = investigar(ESTOQUE, decidir(COMPRA), queixas, decidir(COMPRA, evidencias=[1, 3]), caso=caso)
-    assert "consultar_reclamacoes" in modelo.recebidos[2]["passos"][1]["erro"]
-    assert fim.evidencias == ("consultar_estoque", "consultar_reclamacoes")
+    assert "reclamacoes" in modelo.recebidos[2]["passos"][1]["erro"]
+    assert fim.evidencias == ("estoque", "reclamacoes")
 
 
 def test_recusa_do_validador_volta_para_o_agente():
     def so_ate_dois(acao):
         return Veredito(Nivel.PROIBIDO, ("passa do saldo",)) if acao.lotes > 2 else Veredito(Nivel.SOZINHO)
 
-    simular = {"ferramenta": "simular_compra", "argumentos": {"lotes": 5}}
+    simular = {"consulta": "simulacao", "argumentos": {"lotes": 5}}
     fim, modelo = investigar(simular, decidir({"tipo": "comprar", "lotes": 5}), decidir(COMPRA), validar=so_ate_dois)
     assert "passa do saldo" in modelo.recebidos[2]["passos"][1]["erro"]
     assert fim.acoes[0][0].lotes == 2
@@ -129,6 +129,21 @@ def test_situacoes_de_resposta_conhecida():
     defeito = {d["tipo"]: d["status"] for d in r.decisoes if d["sku"] == "DEFEITO"}
     assert defeito == {"segurar": "executada", "pausar_venda": "aguardando", "avisar_fornecedor": "aguardando"}
     assert r.plano.itens.loc["DEFEITO", "lotes"] > 0  # sem o agente, o plano compraria
+
+
+def test_situacoes_reservadas_tem_o_conflito_que_prometem():
+    r = provar([ModeloSimulado()], situacoes=RESERVADAS)
+    assert notas(r, RESERVADAS)["certo"].all()
+    assert r.alertas[["sku", "tipo"]].values.tolist() == [["REACAO", "reacao"]]
+    assert (r.plano.itens.loc[[s.sku for s in RESERVADAS], "lotes"] > 0).all()  # o plano, sozinho, compraria tudo
+
+
+def test_simulacao_compara_com_nao_comprar():
+    from ferramentas import Consultas
+
+    base, compras, _ = montar_loja()
+    vista = Consultas(base, compras, provar([]).plano, HOJE).para("NORMAL", 1e6)["simulacao"].executar(lotes=16)
+    assert vista["falta_comprando"] < vista["falta_sem_comprar"]
 
 
 def test_a_nota_reprova_quem_decide_errado():
@@ -280,7 +295,7 @@ def test_registro_interrompido_e_registro_corrompido(tmp_path):
 
 def test_ferramentas_mostram_a_diferenca_entre_surto_e_queixa_normal():
     r = provar([ModeloSimulado()])
-    vistas = {d["sku"]: p["resultado"] for d in r.decisoes for p in d.get("passos", []) if p.get("ferramenta") == "consultar_reclamacoes"}
+    vistas = {d["sku"]: p["resultado"] for d in r.decisoes for p in d.get("passos", []) if p.get("consulta") == "reclamacoes"}
     defeito, normal = (vistas[s]["ultimos_14_dias"]["embalagem"] for s in ("DEFEITO", "NORMAL"))
     assert vistas["DEFEITO"]["em_alerta_por"] == ["embalagem"] and vistas["NORMAL"]["em_alerta_por"] == []
     assert defeito["por_mil_vendidas"] > 10 * defeito["por_mil_vendidas_nos_outros_produtos"]
@@ -295,11 +310,11 @@ def test_ferramentas_de_verdade_respondem_em_json():
     caixa = Consultas(base, compras, plano, HOJE).para("PRECISA", saldo=1_500)
     for nome, ferramenta in caixa.items():
         json.dumps(ferramenta.executar(**({"lotes": 2} if ferramenta.argumentos else {})), allow_nan=False)
-    assert caixa["consultar_reclamacoes"].executar()["disponivel"] is False
-    assert caixa["simular_compra"].executar(lotes=2)["cabe_no_saldo"] is False
-    assert caixa["consultar_fornecedor"].executar()["prazo_seguro_dias"] == 40
+    assert caixa["reclamacoes"].executar()["disponivel"] is False
+    assert caixa["simulacao"].executar(lotes=2)["cabe_no_saldo"] is False
+    assert caixa["fornecedor"].executar()["prazo_seguro_dias"] == 40
     with pytest.raises(ErroDeFerramenta):
-        caixa["simular_compra"].executar(lotes="2")
+        caixa["simulacao"].executar(lotes="2")
 
 
 def test_recupera_leituras_sem_chamar_a_ia(tmp_path):

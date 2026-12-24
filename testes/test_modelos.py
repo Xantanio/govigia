@@ -87,6 +87,15 @@ def test_pedido_recusado_mostra_o_motivo_sem_a_chave(provedor):
     assert "segredo" not in str(erro.value)
 
 
+@pytest.mark.parametrize(
+    "erro", [{"code": "json_validate_failed"}, {"message": "Tool choice is none, but model called a tool"}]
+)
+def test_falha_do_proprio_modelo_ganha_nova_tentativa_com_variacao(provedor, erro):
+    modelo, recebidos, _ = provedor((400, json.dumps({"error": erro}), {}), certo())
+    assert modelo.responder_json("r", "t") == {"ok": 1}
+    assert [corpo["temperature"] for _, corpo in recebidos] == [0, 0.4]
+
+
 @pytest.mark.parametrize("instrucoes", [INSTRUCOES_DO_AGENTE, INSTRUCOES_DO_LEITOR])
 def test_instrucoes_pedem_json(instrucoes):
     """O modo JSON do provedor recusa a chamada quando as instruções não falam em JSON."""

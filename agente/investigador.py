@@ -77,17 +77,17 @@ class Investigador:
 
 def _consultar(resposta: dict, ferramentas: Mapping[str, Ferramenta], passos: list[dict]) -> None:
     passo = passos[-1]
-    nome, argumentos = resposta.get("ferramenta"), resposta.get("argumentos") or {}
+    nome, argumentos = resposta.get("consulta"), resposta.get("argumentos") or {}
     if not isinstance(nome, str) or nome not in ferramentas:
-        raise ErroDeFerramenta(f"Ferramenta desconhecida. Use {', '.join(ferramentas)}, ou dê a decisão")
+        raise ErroDeFerramenta(f"Consulta desconhecida. Use {', '.join(ferramentas)}, ou dê a decisão")
     ferramenta = ferramentas[nome]
     if not isinstance(argumentos, dict) or set(argumentos) != set(ferramenta.argumentos):
         raise ErroDeFerramenta(f"{nome} recebe exatamente: {', '.join(ferramenta.argumentos) or 'nenhum argumento'}")
     for p in passos[:-1]:
-        if "resultado" in p and (p["ferramenta"], p["argumentos"]) == (nome, argumentos):
+        if "resultado" in p and (p["consulta"], p["argumentos"]) == (nome, argumentos):
             raise ErroDeFerramenta(f"Consulta repetida. O resultado está no passo {p['passo']}")
     resultado = ferramenta.executar(**argumentos)
-    passo |= {"ferramenta": nome, "argumentos": argumentos, "resultado": resultado}
+    passo |= {"consulta": nome, "argumentos": argumentos, "resultado": resultado}
 
 
 def _conferir(decisao, caso: Mapping, passos: list[dict], validar: Callable[[Acao], Veredito]):
@@ -102,12 +102,12 @@ def _conferir(decisao, caso: Mapping, passos: list[dict], validar: Callable[[Aca
     if not isinstance(citadas, list) or not citadas or any(type(c) is not int or c not in consultas for c in citadas):
         raise DecisaoInvalida(f"Cite em evidencias passos com resultado. Disponíveis: {sorted(consultas) or 'nenhum ainda'}")
     usadas = [consultas[c] for c in dict.fromkeys(citadas)]
-    if "reclamacoes" in caso["conflitos"] and "consultar_reclamacoes" not in {p["ferramenta"] for p in usadas}:
-        raise DecisaoInvalida("O caso tem alerta de reclamações: consulte e cite consultar_reclamacoes")
+    if "reclamacoes" in caso["conflitos"] and "reclamacoes" not in {p["consulta"] for p in usadas}:
+        raise DecisaoInvalida("O caso tem alerta de reclamações: consulte e cite reclamacoes")
 
     acoes = [_montar_acao(a, caso["sku"]) for a in decisao["acoes"]]
     conferir_conjunto(acoes)
-    simulados = {p["argumentos"]["lotes"] for p in consultas.values() if p["ferramenta"] == "simular_compra"}
+    simulados = {p["argumentos"]["lotes"] for p in consultas.values() if p["consulta"] == "simulacao"}
     vereditos = []
     for acao in acoes:
         if acao.tipo == "comprar" and acao.lotes != caso["plano"]["lotes"] and acao.lotes not in simulados:
@@ -116,7 +116,7 @@ def _conferir(decisao, caso: Mapping, passos: list[dict], validar: Callable[[Aca
         if veredito.nivel == Nivel.PROIBIDO:
             raise DecisaoInvalida(f"O validador recusou {acao.tipo}: {'; '.join(veredito.motivos)}")
         vereditos.append((acao, veredito))
-    return tuple(vereditos), justificativa.strip()[:1000], tuple(p["ferramenta"] for p in usadas)
+    return tuple(vereditos), justificativa.strip()[:1000], tuple(p["consulta"] for p in usadas)
 
 
 def _montar_acao(bruta, sku: str) -> Acao:
