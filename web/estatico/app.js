@@ -16,9 +16,11 @@ const filtros = {
 function h(nome, atributos = {}, ...filhos) {
   const no = document.createElement(nome);
   for (const [chave, valor] of Object.entries(atributos)) {
-    if (chave.startsWith("on")) no.addEventListener(chave.slice(2), valor);
-    else if (valor === true) no.setAttribute(chave, "");
-    else if (valor !== false && valor != null) no.setAttribute(chave, valor);
+    if (!valor && valor !== 0 && valor !== "") continue;
+    if (chave.startsWith("on")) {
+      if (typeof valor === "function") no.addEventListener(chave.slice(2), valor);
+    } else if (valor === true) no.setAttribute(chave, "");
+    else no.setAttribute(chave, valor);
   }
   no.append(...filhos.flat(Infinity).filter((f) => f != null && f !== false && f !== ""));
   return no;
@@ -147,8 +149,9 @@ function ir(destino, mudancas = {}) {
 
 function telaPrecisa() {
   const r = painel.resumo;
-  const cartao = (valor, texto, ao, classe) =>
-    h(ao ? "button" : "div", { class: classe, onclick: ao, type: ao && "button" }, h("b", {}, valor), h("span", {}, texto));
+  // Com zero, o número aparece, mas não há lista para abrir.
+  const cartao = (valor, texto, ao, perigo) =>
+    h(ao ? "button" : "div", { class: perigo ? "perigo" : null, onclick: ao || null, type: ao ? "button" : null }, h("b", {}, valor), h("span", {}, texto));
   const pedido = (x) => h("li", { class: "pedido", "data-id": x.id },
     produto(x.sku),
     h("div", {},
@@ -166,10 +169,10 @@ function telaPrecisa() {
   return [
     h("h1", {}, r.aguardando ? `${contar(r.aguardando, "decisão espera", "decisões esperam")} sua aprovação` : "Tudo respondido por hoje"),
     h("div", { class: "resumo" },
-      cartao(inteiro(r.urgentes), r.urgentes === 1 ? "compra para pedir em até 7 dias" : "compras para pedir em até 7 dias", r.urgentes && (() => ir("precisa", { urgentes: true, tipo: "comprar" })), r.urgentes && "perigo"),
+      cartao(inteiro(r.urgentes), r.urgentes === 1 ? "compra para pedir em até 7 dias" : "compras para pedir em até 7 dias", r.urgentes && (() => ir("precisa", { urgentes: true, tipo: "comprar" })), r.urgentes > 0),
       cartao(reais(r.valor_aguardando, 0), "em compras aguardando aprovação"),
       r.em_alerta == null ? cartao("?", "produtos em alerta: reclamações não lidas")
-        : cartao(inteiro(r.em_alerta), r.em_alerta === 1 ? "produto em alerta de reclamações" : "produtos em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta && "perigo"),
+        : cartao(inteiro(r.em_alerta), r.em_alerta === 1 ? "produto em alerta de reclamações" : "produtos em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta > 0),
       cartao(inteiro(r.fora_do_orcamento), "produtos com compra cortada pelo orçamento", r.fora_do_orcamento && (() => ir("plano", { lista: "fora" }))),
       cartao(reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados")))),
     r.sem_decisao > 0 && h("p", {}, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
@@ -359,7 +362,12 @@ function desenhar() {
   const abas = $("abas"), atual = $(`aba-${aba}`);
   abas.scrollLeft = atual.offsetLeft - abas.offsetLeft - (abas.clientWidth - atual.offsetWidth) / 2;
   $("tela").setAttribute("aria-labelledby", `aba-${aba}`);
-  $("tela").replaceChildren(...telas[aba]().filter(Boolean));
+  try {
+    $("tela").replaceChildren(...telas[aba]().filter(Boolean));
+  } catch (erro) {  // sem isto, ficaria na página o conteúdo da aba anterior
+    console.error(erro);
+    $("tela").replaceChildren(h("p", { class: "vazio" }, "Esta aba teve um erro ao ser montada. Suas respostas estão gravadas. As outras abas continuam funcionando."));
+  }
 }
 
 function trocarDeAba() {
@@ -382,7 +390,7 @@ addEventListener("hashchange", trocarDeAba);
 
 try {
   painel = await buscar("/api/painel");
-  trocarDeAba();
 } catch {
-  $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. Confira se o servidor está aberto e recarregue a página."));
+  $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. O servidor parece fechado. No terminal, abra a tela de novo com o mesmo comando e recarregue a página."));
 }
+if (painel) trocarDeAba();
