@@ -1,6 +1,7 @@
 # Chaves e segredos
 api groq.txt
 *groq*.txt
+*gemini*.txt
 .env
 .env.*
 !.env.example

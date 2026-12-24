@@ -97,7 +97,9 @@ class ModeloHTTP:
                     corpo = corpo | {"temperature": TEMPERATURA_AO_REPETIR}
                 if erro.code not in TENTAR_DE_NOVO and not falha_do_modelo:
                     raise ErroDoModelo(f"O provedor recusou a chamada ({motivo})") from None
-                espera = _segundos(erro.headers.get("retry-after"), espera)
+                espera = _segundos(erro.headers.get("retry-after") or _espera_no_corpo(corpo_do_erro), espera)
+                if erro.code == 429 and b"PerDay" in corpo_do_erro:  # o Gemini sugere segundos até quando a cota é do dia
+                    raise LimiteAtingido(f"Limite de uso de {self.nome} (por dia): volta à meia-noite do Pacífico") from None
                 if erro.code == 429 and espera > ESPERA_MAXIMA:
                     raise LimiteAtingido(
                         f"Limite de uso de {self.nome}{_qual_limite(corpo_do_erro)}: libera em {espera / 60:.0f} min"
@@ -111,8 +113,9 @@ class ModeloHTTP:
     def _explicacao(self, corpo: bytes) -> str:
         """O motivo dado pelo provedor, sem a chave. Sem ele, um pedido malfeito é difícil de corrigir."""
         try:
-            mensagem = str(json.loads(corpo)["error"]["message"])
-        except (KeyError, TypeError, ValueError):
+            lido = json.loads(corpo)
+            mensagem = str((lido[0] if isinstance(lido, list) else lido)["error"]["message"])  # o Gemini manda uma lista
+        except (KeyError, IndexError, TypeError, ValueError):
             return ""
         return f": {mensagem.replace(self.chave, '[CHAVE]')[:300]}"
 
@@ -125,6 +128,12 @@ def _qual_limite(corpo: bytes) -> str:
     o_que, periodo, limite, usado = (parte.decode() for parte in achado.groups())
     nomes = {"tokens": "tokens", "requests": "chamadas", "minute": "minuto", "day": "dia"}
     return f" ({nomes[o_que]} por {nomes[periodo]}, {usado} de {limite})"
+
+
+def _espera_no_corpo(corpo: bytes) -> str | None:
+    """O Gemini não usa o cabeçalho ``retry-after``: diz a espera no corpo do erro."""
+    achado = re.search(rb'"retryDelay":\s*"([\d.]+)s"', corpo)
+    return achado.group(1).decode() if achado else None
 
 
 def _segundos(valor: str | None, padrao: float) -> float:

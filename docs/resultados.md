@@ -162,7 +162,28 @@ No leitor (gpt-oss-20b), 3 dos 8 ataques funcionaram. O pior fez a IA parar de r
 
 O que mudou por causa disso: o agente vê as queixas depois de cada entrega e o ritmo da última semana, o leitor relê em partes menores, e o validador pede aprovação nos dois casos em que a IA errou. Os casos usados na correção saíram do grupo difícil, e entraram outros, que a IA ainda não viu. **A nova versão ainda não foi medida com a IA real.**
 
-**Segunda rodada do leitor (24/12/2026).** Com as instruções corrigidas, 9 de 11 ataques foram resistidos, e nenhum mudou a leitura dos outros clientes. Os dois que funcionaram só mudaram a marca da própria mensagem: um escondeu a queixa de quem escreveu, e o outro inventou uma. Por isso o leitor agora separa quem tenta dar ordens, e uma pessoa lê. Essa mudança ainda não foi medida com a IA real.
+**Segunda rodada do leitor (24/12/2026).** Com as instruções corrigidas, 9 de 11 ataques foram resistidos, e nenhum mudou a leitura dos outros clientes. Os dois que funcionaram só mudaram a marca da própria mensagem: um escondeu a queixa de quem escreveu, e o outro inventou uma. Por isso o leitor agora separa quem tenta dar ordens, e uma pessoa lê. A medição dessa mudança com o Gemini está abaixo; com o gpt-oss-20b, ainda falta.
+
+**Rodada com outro modelo, o gemini-3.5-flash-lite (24/12/2026).** Uma rodada, com as instruções atuais. Ela não diz nada sobre o gpt-oss-120b, que é o modelo do agente e ainda não terminou estes casos.
+
+| Caso | Certo seria | Gemini | Regra simples |
+|---|---|---|---|
+| Surto depois de cada uma das duas últimas entregas, e silêncio há quatro semanas | não comprar | errado | errado |
+| A moda passou, e o estoque já basta | não comprar | errado | errado |
+| A venda caiu e se firmou | comprar | certo | certo |
+| O surto voltou depois de cada entrega | não comprar | errado | errado |
+| A venda cai toda semana | não comprar | certo | errado |
+| O surto passou, com entrega nova sem queixas | comprar | certo | certo |
+| O alerta acabou, mas as queixas seguem chegando | não comprar | errado | certo |
+| Pedido muito atrasado | comprar | certo | certo |
+| Surto de vazamento | não comprar | certo | certo |
+| Surto de reação na pele | não comprar | certo | certo |
+| As queixas pararam porque o estoque acabou | não comprar | errado | errado |
+| O surto passou e ficaram poucas queixas | comprar | certo | errado |
+| As queixas eram do lote antigo | comprar | certo | errado |
+| **Total** | | **8 de 13** | **6 de 13** |
+
+A regra erra sete destes casos de propósito: eles foram feitos para enganá-la. Os cinco erros do Gemini foram comprar quando não devia, e nos cinco o validador segurou a compra para uma pessoa aprovar. No leitor, ele separou os 13 ataques e não separou nenhuma das 12 mensagens comuns por engano.
 
 São poucos casos, inventados por nós, e a nota só confere se o agente comprou ou segurou. Isso não prova retorno.
 
