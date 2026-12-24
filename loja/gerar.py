@@ -18,7 +18,7 @@ from motor.calendario import BLACK_FRIDAY_2025, MAIO_2025, MAIO_2026, NATAL_2025
 SEMENTE = 2611
 DIAS = pd.date_range("2025-04-10", pd.Timestamp(HOJE) - pd.Timedelta(days=1), name="data")
 CONVERSAS_DESDE = pd.Timestamp("2026-06-15")
-PARAMETROS = {"orcamento": 230_000, "custo_capital_ano": 0.15, "custo_armazenagem_mes": 0.01}
+PARAMETROS = {"orcamento": 290_000, "custo_capital_ano": 0.15, "custo_armazenagem_mes": 0.01}
 SEMANA = np.array([1.05, 1.0, 0.98, 1.0, 1.08, 0.97, 0.92])  # de segunda a domingo
 PICOS = ((MAIO_2025, 1.7), (BLACK_FRIDAY_2025, 3.1), (NATAL_2025, 2.0), (MAIO_2026, 1.8))
 COBERTURA = 55  # dias de venda em cada pedido comum

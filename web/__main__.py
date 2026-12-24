@@ -73,7 +73,9 @@ def preparar_demo(args, base, compras, hoje, fim) -> dict:
         args.registro.unlink(missing_ok=True)
     args.registro.parent.mkdir(parents=True, exist_ok=True)
     historico, exemplos = demo.preparar(
-        base, compras, queixas, hoje, fim, args.registro, gravadas, p=carregar_parametros(args.estoque)
+        base, compras, queixas, hoje, fim, args.registro, gravadas,
+        outra_data=not da_loja,  # a loja inventada já tem um alerta no dia
+        p=carregar_parametros(args.estoque),
     )
     aviso = demo.AVISO_GRAVADAS if gravadas else demo.AVISO
     avisos = [f"{demo.AVISO_LOJA} {aviso}" if da_loja else aviso]

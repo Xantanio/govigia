@@ -31,10 +31,10 @@ def alerta_encerrado(base, queixas, hoje) -> tuple[str, pd.Timestamp] | None:
     return None
 
 
-def preparar(base, compras, queixas, hoje, fim, arquivo: Path, gravadas: Path | None = None, **opcoes) -> tuple[list[dict], dict[str, str]]:
+def preparar(base, compras, queixas, hoje, fim, arquivo: Path, gravadas: Path | None = None, outra_data: bool = True, **opcoes) -> tuple[list[dict], dict[str, str]]:
     """Roda o dia, se ele ainda não foi rodado. Devolve o caso suspenso de outra data e os títulos dos exemplos.
 
-    ``gravadas``: decisões da IA real, usadas no lugar da simulação.
+    ``gravadas``: decisões da IA real, usadas no lugar da simulação. ``outra_data``: se busca no passado um exemplo de compra suspensa.
     """
     tudo = dict(maximo_de_casos=len(base.skus), **opcoes)
     if gravadas and not arquivo.exists():
@@ -45,7 +45,7 @@ def preparar(base, compras, queixas, hoje, fim, arquivo: Path, gravadas: Path | 
     exemplos = {}
     if adiado := next((c for c in de_hoje if c["tom"] == "adiada"), None):
         exemplos[adiado["chave"]] = "Adiar por excesso"
-    if gravadas:  # o caso de outra data é simulado, e não se mistura com o que a IA decidiu
+    if not outra_data:
         suspenso = next((c for c in de_hoje if c["tom"] == "suspensa"), None)
         return [], exemplos | ({suspenso["chave"]: "Suspender por reclamações"} if suspenso else {})
     if not (encerrado := alerta_encerrado(base, queixas, hoje)):

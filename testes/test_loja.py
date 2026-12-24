@@ -32,6 +32,7 @@ def test_a_demonstracao_abre_sem_dados_de_fora_e_traz_as_historias(tmp_path, mon
     assert "não existe" in d["avisos"][0] and "sem IA" in d["avisos"][0]
     assert d["fora"] and {x["tipo"] for x in d["parados"]} >= {"liquidar", "esperar"}
     assert d["resumo"]["em_alerta"] == 1 and casos["BAN-101"]["tom"] == "suspensa"
+    assert {c["exemplo"] for c in d["casos"]} == {"", "Adiar por excesso", "Suspender por reclamações"}
 
 
 def test_gerar_de_novo_da_os_mesmos_arquivos():
