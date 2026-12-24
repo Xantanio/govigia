@@ -198,3 +198,14 @@ dialog input, dialog textarea { width: 100%; resize: vertical; background: var(-
 /* Investigação ao vivo */
 .ao-vivo { background: var(--recuo); border-radius: 10px; padding: 14px 16px; }
 .ao-vivo ol { margin-top: 8px; padding-left: 20px; }
+
+/* O fato do caso e a conferência com a resposta certa */
+.houve { color: var(--tinta); font-weight: 700; }
+.conferencia { border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.conferencia.errada { background: var(--coral-fundo); color: var(--coral); }
+.conferencia.errada b { color: inherit; }
+.conferencia.certa { background: var(--verde-fundo); color: var(--verde); }
+.conferencia.certa b { color: inherit; }
+.pedido .conferencia { margin: 6px 0; }
+.grupo-casos { margin-top: 28px; }
+.grupo-casos .casos { margin-top: 16px; }

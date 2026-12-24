@@ -85,6 +85,8 @@ def preparar_demo(args, base, compras, hoje, fim) -> dict:
     )
     aviso = demo.AVISO_GRAVADAS if gravadas else demo.AVISO
     avisos = [f"{demo.AVISO_LOJA} {aviso}" if da_loja else aviso]
+    if da_loja:  # cada caso da loja já tem título e resposta certa
+        return {"queixas": queixas, "avisos": avisos, "gabarito": loja.CASOS}
     return {"queixas": queixas, "avisos": avisos, "exemplos": exemplos, "historico": historico}
 
 

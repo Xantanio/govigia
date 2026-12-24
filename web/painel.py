@@ -15,6 +15,7 @@ from motor.liquidacao import ESPERAR, INVESTIGAR, LIQUIDAR, MANTER, OUTRA_SAIDA,
 from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
 from validador import Limites
+from loja import Caso
 from web.decisoes import acao, casos, destino, numero, plural, reais, situacao, tom
 
 DIAS_URGENTE = 7
@@ -48,6 +49,7 @@ class Painel:
     avisos: list[str] = field(default_factory=list)
     exemplos: dict[str, str] = field(default_factory=dict)  # chave do caso: título
     historico: list[dict] = field(default_factory=list)  # casos de outra data, só para ver
+    gabarito: dict[str, Caso] = field(default_factory=dict)  # só da loja inventada: a resposta certa de cada caso
     referencias: dict = field(default_factory=lambda: REFERENCIAS_2026)
 
     def __post_init__(self) -> None:
@@ -79,6 +81,10 @@ class Painel:
         investigados = casos(decisoes)
         for c in investigados:
             c["exemplo"] = self.exemplos.get(c["chave"], "")
+            c["gabarito"] = self._conferir(c)
+        if self.gabarito:
+            ordem = list(self.gabarito)
+            investigados.sort(key=lambda c: ordem.index(c["sku"]) if c["gabarito"] else len(ordem))
         historico = [c | {"historico": True, "exemplo": self.exemplos.get(c["chave"], "")} for c in self.historico]
         pendentes = [self._pendente(d) for d in decisoes if d["status"] == AGUARDANDO]
         respondidas = self._respondidas(decisoes)
@@ -114,6 +120,12 @@ class Painel:
                 {"tipo": tipo, "titulo": titulo, "explicacao": explicacao} for tipo, titulo, explicacao in PARADOS.values()
             ],
         }
+
+    def _conferir(self, c: dict) -> dict | None:
+        certo = self.gabarito.get(c["sku"])
+        if certo is None or c["por_regra"] or c["tom"] == "sem_decisao":
+            return None
+        return {"titulo": certo.titulo, "acertou": (c["tom"] == "comprar") == certo.comprar, "porque": certo.porque}
 
     def _avisos(self, decisoes: list[dict]) -> list[str]:
         avisos = list(self.avisos)

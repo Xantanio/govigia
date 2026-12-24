@@ -23,6 +23,9 @@ CONSULTAS = {
 }
 
 
+QUEIXAS = {"embalagem": "Embalagem com defeito", "reacao": "Irritação ou alergia"}
+
+
 def numero(valor, casas=0) -> str:
     return f"{float(valor):,.{casas}f}".translate(str.maketrans(",.", ".,"))
 
@@ -171,6 +174,47 @@ def fatos(nome: str, r: dict) -> list[str]:
     return frases
 
 
+def o_que_houve(conflitos: list[str], vistas: dict) -> str:
+    """O fato que levou o caso ao agente, tirado dos dados. Vale mesmo que a decisão esteja errada."""
+    frases = []
+    if {"reclamacoes", "reclamacoes_recentes"} & set(conflitos):
+        frases.append(_houve_queixa(vistas.get("reclamacoes", {}), vistas.get("estoque", {})))
+    ultimas_8 = vistas.get("vendas", {}).get("semanas", [])[-8:]
+    semanas = [s["vendidas"] for s in ultimas_8]
+    faltou = any(s.get("dias_sem_estoque") for s in ultimas_8)  # vender pouco porque acabou não é queda de procura
+    if "venda_mudou" in conflitos and len(semanas) == 8 and sum(semanas[:4]) and not faltou:
+        mudanca = sum(semanas[4:]) / sum(semanas[:4]) - 1
+        ultimas = ", ".join(map(numero, semanas[-4:-1])) + f" e {numero(semanas[-1])}"
+        frases.append(f"A venda {'subiu' if mudanca > 0 else 'caiu'} {numero(abs(100 * mudanca))}% em 4 semanas. Vendeu {ultimas} unidades em cada uma.")
+    atrasados = [a for a in vistas.get("fornecedor", {}).get("abertos", []) if a.get("dias_alem_do_prazo_seguro")]
+    if "pedido_atrasado" in conflitos and atrasados:
+        a = atrasados[0]
+        frases.append(f"Um pedido de {plural(a['unidades'], 'unidade', 'unidades')} passou {plural(a['dias_alem_do_prazo_seguro'], 'dia', 'dias')} do prazo.")
+    return " ".join(f for f in frases if f)
+
+
+def _houve_queixa(r: dict, estoque: dict) -> str:
+    periodo, prazo = r.get("ultimos_14_dias" if r.get("em_alerta_por") else "ultimos_90_dias"), 14 if r.get("em_alerta_por") else 90
+    if not periodo:
+        return ""
+    tipo = max(QUEIXAS, key=lambda t: periodo[t]["pedidos_com_queixa"])
+    if not (pedidos := periodo[tipo]["pedidos_com_queixa"]):
+        return ""
+    queixa = f"{QUEIXAS[tipo]} em {plural(pedidos, 'pedido', 'pedidos')} nos últimos {prazo} dias."
+    if r.get("em_alerta_por"):
+        return queixa
+    entregas = r.get("depois_de_cada_entrega", [])
+    com = [e for e in entregas if e["pedidos_com_queixa_ate_a_entrega_seguinte"]]
+    if len(com) > 1:
+        vezes = " e ".join(f"{data(e['chegou_em'])[:5]} ({e['pedidos_com_queixa_ate_a_entrega_seguinte']})" for e in com[-2:])
+        return f"{queixa} Voltou depois das entregas de {vezes}."
+    if estoque.get("estoque") == 0:
+        return f"{queixa} As queixas pararam, mas o produto está sem estoque."
+    if entregas and not entregas[-1]["pedidos_com_queixa_ate_a_entrega_seguinte"]:
+        return f"{queixa} Nenhuma depois da entrega de {data(entregas[-1]['chegou_em'])[:5]}."
+    return queixa
+
+
 def _numeros(d: dict, vistas: dict) -> list[dict]:
     """Dois ou três números que resumem a decisão."""
     estoque, simulacao = vistas.get("estoque", {}), vistas.get("simulacao", {})
@@ -227,6 +271,8 @@ def caso(decisoes: list[dict]) -> dict:
         "acao": acao(d),
         "valor": d["valor"],
         "situacao": situacao(d),
+        "houve": o_que_houve(d.get("conflitos", []), vistas),
+        "autor": "" if por_regra else "Regra, sem IA" if modelo == "simulado" else "Decisão da IA",
         "motivo": d.get("justificativa", "").removeprefix("[simulado] "),
         "sinais": [CONFLITOS.get(c, c) for c in d.get("conflitos", [])],
         "sugestao": _sugestao_do_plano(d.get("plano")),

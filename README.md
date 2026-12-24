@@ -384,7 +384,7 @@ O `render.yaml` descreve a publicação no plano gratuito do Render.
 | Garrafa térmica | A venda subiu de patamar |
 | Chaleira de bico fino | Um pedido passou muito do prazo |
 
-Por enquanto, as respostas do agente nessa loja são **simuladas por regra**: servem para ver a tela, não para medir a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
+Cada cartão mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. Por enquanto, as decisões do agente nessa loja são **simuladas por regra**, e a regra erra três das oito: o creme, o spray e a vela. É para casos assim que serve a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
 Sem `--demo`, os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela só responde no próprio computador.
 

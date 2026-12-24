@@ -7,15 +7,11 @@ from avaliacao.agente import ModeloSimulado
 from avaliacao.ataques import LeitorSimulado
 from loja import gerar, gravar
 from modelos import LimiteAtingido
+from motor.dados import carregar, carregar_compras
 from motor.parametros import Parametros, carregar_parametros
+from motor.plano import montar_plano
 from web import __main__ as web
 from web.servidor import criar_app
-
-HISTORIAS = {
-    "BAN-101": "reclamacoes", "ARO-204": "reclamacoes_recentes", "BAN-112": "reclamacoes_recentes", "ARO-209": "reclamacoes_recentes",
-    "ARO-215": "venda_mudou", "CAS-410": "venda_mudou", "COZ-303": "venda_mudou", "COZ-307": "pedido_atrasado",
-}
-
 
 def abrir(tmp_path, monkeypatch):
     montados = []
@@ -28,11 +24,28 @@ def abrir(tmp_path, monkeypatch):
 def test_a_demonstracao_abre_sem_dados_de_fora_e_traz_as_historias(tmp_path, monkeypatch):
     d = abrir(tmp_path, monkeypatch)
     casos = {c["sku"]: c for c in d["casos"] if not c["por_regra"]}
-    assert set(casos) == set(HISTORIAS)
+    assert set(casos) == set(loja.CASOS)
     assert "não existe" in d["avisos"][0] and "sem IA" in d["avisos"][0]
     assert d["fora"] and {x["tipo"] for x in d["parados"]} >= {"liquidar", "esperar"}
     assert d["resumo"]["em_alerta"] == 1 and casos["BAN-101"]["tom"] == "suspensa"
-    assert {c["exemplo"] for c in d["casos"]} == {"", "Adiar por excesso", "Suspender por reclamações"}
+    assert [c["sku"] for c in d["casos"] if not c["por_regra"]] == list(loja.CASOS)
+    assert all(c["houve"] and "sem IA" in c["autor"] for c in casos.values())
+    # A regra cai nestas três, e a tela diz isso.
+    assert {s for s, c in casos.items() if not c["gabarito"]["acertou"]} == {"BAN-112", "ARO-209", "ARO-215"}
+
+
+def test_os_fatos_de_cada_caso_sustentam_a_resposta_certa(tmp_path, monkeypatch):
+    houve = {c["sku"]: c["houve"] for c in abrir(tmp_path, monkeypatch)["casos"]}
+    assert "Irritação" in houve["BAN-112"] and "Voltou depois das entregas" in houve["BAN-112"]
+    assert "sem estoque" in houve["ARO-209"] and "Nenhuma depois da entrega" in houve["ARO-204"]
+    assert "14 dias" in houve["BAN-101"] and "do prazo" in houve["COZ-307"]
+    base = carregar(loja.DADOS / "estoque")
+    plano = montar_plano(base, carregar_compras(loja.DADOS / "estoque"), loja.HOJE, loja.FIM).itens
+    semana = base.vendas[-7:].mean()
+    for sku, basta in (("ARO-215", True), ("CAS-410", False), ("COZ-303", False)):
+        i = plano.loc[sku]
+        precisa = i["demanda_esperada"] / i["por_dia"] * semana[sku]
+        assert bool(i["estoque"] >= precisa) is basta, sku
 
 
 def test_gerar_de_novo_da_os_mesmos_arquivos():
@@ -85,7 +98,7 @@ def test_gravacao_continua_de_onde_parou_e_a_tela_passa_a_usar(tmp_path, monkeyp
     assert not loja.DECISOES.exists()
     assert "Pronto" in gravar.gravar([Leitor()], [ModeloSimulado()])
     d = abrir(tmp_path / "tela", monkeypatch)
-    assert "IA real" in d["avisos"][0] and {c["sku"] for c in d["casos"] if not c["por_regra"]} == set(HISTORIAS)
+    assert "IA real" in d["avisos"][0] and {c["sku"] for c in d["casos"] if not c["por_regra"]} == set(loja.CASOS)
 
 
 def _ler_certo(textos, memoria, certo):

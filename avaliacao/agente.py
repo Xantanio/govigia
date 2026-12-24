@@ -210,7 +210,7 @@ class ModeloSimulado:
             motivo = f"Sem comprar, faltariam {estoque['falta_sem_comprar']} unidades, e nada indica defeito"
             if "reclamacoes_recentes" in conflitos:
                 vendidas = sum(semana["vendidas"] for semana in ultimas)
-                motivo = f"Nenhuma queixa nas últimas {SEMANAS_SEM_QUEIXA} semanas, com {vendidas} unidades vendidas. O problema passou"
+                motivo = f"Nenhuma queixa nas últimas {SEMANAS_SEM_QUEIXA} semanas, com {vendidas} unidades vendidas. Para a regra, o problema passou"
             elif "venda_mudou" in conflitos:
                 motivo = f"A venda mudou nas últimas semanas, e mesmo assim faltariam {estoque['falta_sem_comprar']} unidades"
             if "pedido_atrasado" in conflitos:

@@ -180,10 +180,13 @@ function telaPrecisa() {
   // Com zero, o número aparece, mas não há lista para abrir.
   const atalho = (valor, texto, ao, perigo) =>
     h(ao ? "button" : "div", { class: perigo ? "perigo" : null, onclick: ao || null, type: ao ? "button" : null }, h("b", {}, valor), h("span", {}, texto));
+  const doCaso = (x) => painel.casos.find((c) => c.chave === x.caso);
   const pedido = (x) => h("li", { class: "pedido", "data-id": x.id },
     produto(x.sku),
     h("div", {},
       h("p", { class: "acao" }, x.acao),
+      doCaso(x)?.houve && h("p", { class: "por" }, doCaso(x).houve),
+      x.tipo === "comprar" && doCaso(x)?.gabarito?.acertou === false && conferencia(doCaso(x)),
       x.motivos.map((m) => h("p", { class: "por" }, m)),
       x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
       x.bloqueio && h("p", { class: "bloqueio" }, x.bloqueio),
@@ -276,6 +279,10 @@ function propostas(c) {
       h("button", { class: "link", onclick: () => ir("precisa", { busca: c.sku }) }, "Responder"));
 }
 
+/** Só na loja inventada, onde a resposta certa é conhecida. */
+const conferencia = (c) => c.gabarito && h("p", { class: `conferencia ${c.gabarito.acertou ? "certa" : "errada"}` },
+  h("b", {}, c.gabarito.acertou ? "Confere com a resposta certa. " : "Esta resposta está errada. "), c.gabarito.porque);
+
 function cartaoDoCaso(c) {
   const aberto = abertos.has(c.chave);
   const alternar = () => {
@@ -286,11 +293,14 @@ function cartaoDoCaso(c) {
     novo.querySelector("[aria-expanded]").focus();
   };
   const no = h("article", { "data-chave": c.chave, class: `caso${aberto ? " aberto" : ""}` },
+    c.gabarito && h("p", { class: "exemplo" }, c.gabarito.titulo),
     c.exemplo && h("p", { class: "exemplo" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`),
-    h("div", {}, selo(c.situacao)),
+    h("div", {}, selo(c.situacao), c.autor && h("span", { class: "miudos" }, c.autor)),
     produto(c.sku),
+    c.houve && h("p", { class: "houve" }, c.houve),
     h("p", { class: "decisao" }, c.acao, c.valor > 0 && ` por ${reais(c.valor)}`),
     c.motivo && h("p", {}, c.motivo),
+    conferencia(c),
     resposta(c.situacao),
     c.numeros.length > 0 && h("dl", { class: "numeros" }, c.numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),
     c.outras.length > 0 && propostas(c),
@@ -340,12 +350,19 @@ function botaoFechar() {
 const oQueEhAutomatica = () => h("p", { class: "apoio" }, h("b", {}, "Automática"),
   ` é a decisão que não depende de você. O sistema pode adiar ou suspender uma compra, e pode comprar até ${reais(painel.limite_automatico, 0)} por produto. Uma compra espera você se o produto está ou esteve em alerta de reclamações nos últimos ${painel.dias_de_alerta_recente} dias, se a venda caiu ${painel.queda_relevante}% ou mais em 4 semanas ou se sobraria estoque.`);
 
+function agruparCasos(casos) {
+  return [["Investigados pelo agente", "As pistas não bastam para uma regra.", (c) => !c.por_regra], ["Adiados por regra", "A resposta é direta, e a IA não é chamada.", (c) => c.por_regra]]
+    .map(([titulo, explica, cabe]) => [titulo, explica, casos.filter(cabe)]).filter(([, , dele]) => dele.length)
+    .map(([titulo, explica, dele]) => h("section", { class: "grupo-casos" }, h("h2", {}, `${titulo} (${inteiro(dele.length)})`), h("p", { class: "miudos" }, explica),
+      h("div", { class: "casos" }, dele.map(cartaoDoCaso))));
+}
+
 function telaDecisoes() {
   return [
     h("h1", {}, "O que foi decidido e por quê"),
     oQueEhAutomatica(),
     usoDaIA(),
-    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto."),
+    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto.", agruparCasos),
     botaoFechar(),
   ];
 }
