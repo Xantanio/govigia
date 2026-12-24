@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from motor.dados import carregar, carregar_compras
+from motor.parametros import carregar_parametros
 from motor.plano import Plano, montar_plano
 
 META = 0.98
@@ -48,7 +49,7 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     base = carregar(sys.argv[1])
-    plano = montar_plano(base, carregar_compras(sys.argv[1]), base.ultimo_dia + pd.Timedelta(days=1), "2026-12-29")
+    plano = montar_plano(base, carregar_compras(sys.argv[1]), base.ultimo_dia + pd.Timedelta(days=1), "2026-12-29", carregar_parametros(sys.argv[1]))
     s = por_produto(plano, base.skus["custo_unitario"])
     procura = plano.itens["demanda_esperada"].reindex(s.index)
     for nome, coluna in (("Sem comprar", "sem_comprar"), ("Com o plano", "com_plano"), ("Máximo possível", "maximo_possivel")):

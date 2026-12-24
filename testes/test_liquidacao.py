@@ -9,7 +9,7 @@ from agente.rotina import trabalhar
 from ferramentas import Consultas
 from motor.dados import carregar_compras, montar_base
 from motor.liquidacao import DESCONTOS, ESPERAR, INVESTIGAR, LIQUIDAR, OUTRA_SAIDA, recomendar, simular
-from motor.parametros import Parametros
+from motor.parametros import Parametros, carregar_parametros
 from motor.plano import montar_plano
 from validador import Limites, Nivel, Veredito
 
@@ -38,14 +38,14 @@ def test_reacao_maior_vende_mais():
 @pytest.fixture(scope="module")
 def real(base_real, pasta_real):
     compras = carregar_compras(pasta_real)
-    parados = montar_plano(base_real, compras, "2026-09-30", "2026-12-29").parados
+    parados = montar_plano(base_real, compras, "2026-09-30", "2026-12-29", carregar_parametros(pasta_real)).parados
     return base_real, compras, parados
 
 
 @pytest.mark.dados_reais
-def test_limites_nos_dados_reais(real):
+def test_limites_nos_dados_reais(real, pasta_real):
     base, compras, parados = real
-    r = recomendar(base, parados, compras, "2026-09-30")
+    r = recomendar(base, parados, compras, "2026-09-30", carregar_parametros(pasta_real))
     assert len(r) == len(parados)
     assert max(DESCONTOS) <= Limites().desconto_maximo
     liquidar = r[r["acao"] == LIQUIDAR]

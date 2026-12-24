@@ -7,7 +7,7 @@ import pytest
 from avaliacao.plano import comparar
 from motor.dados import DadosInvalidos, carregar_compras, em_unidades, montar_base
 from motor.fornecedores import a_caminho, prazos
-from motor.parametros import Parametros
+from motor.parametros import Parametros, carregar_parametros
 from motor.plano import escolher_lotes, montar_plano, simular_faltas
 
 HOJE = pd.Timestamp("2026-03-01")
@@ -152,7 +152,7 @@ def test_pesos_dos_cenarios_precisam_somar_um():
 
 @pytest.mark.dados_reais
 def test_plano_com_dados_reais(base_real, pasta_real):
-    plano = montar_plano(base_real, carregar_compras(pasta_real), "2026-09-30", "2026-12-29")
+    plano = montar_plano(base_real, carregar_compras(pasta_real), "2026-09-30", "2026-12-29", carregar_parametros(pasta_real))
     itens = plano.itens
     assert 0.99 * plano.parametros.orcamento < plano.gasto <= plano.parametros.orcamento
     assert (itens["ganho_esperado"] >= 0).all()

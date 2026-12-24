@@ -15,7 +15,7 @@ import pandas as pd
 
 from motor.dados import BaseEstoque, carregar, carregar_compras
 from motor.fornecedores import a_caminho, prazos
-from motor.parametros import Parametros
+from motor.parametros import Parametros, carregar_parametros
 from motor.plano import montar_plano
 
 DESCONTO_JA_VISTO = 0.25
@@ -119,7 +119,8 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     base, compras = carregar(sys.argv[1]), carregar_compras(sys.argv[1])
     hoje = base.ultimo_dia + pd.Timedelta(days=1)
-    r = recomendar(base, montar_plano(base, compras, hoje, "2026-12-29").parados, compras, hoje)
+    p = carregar_parametros(sys.argv[1])
+    r = recomendar(base, montar_plano(base, compras, hoje, "2026-12-29", p).parados, compras, hoje, p)
     colunas = ["valor_parado", "custo_por_mes", "ganho_fraca", "ganho_media", "ganho_forte", "ganho_esperado", "ganho_com_25"]
     print(r.groupby("acao")[colunas].sum().assign(produtos=r["acao"].value_counts()).to_string(float_format="{:,.0f}".format))
     print(r["desconto"].value_counts().to_string())
