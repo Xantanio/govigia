@@ -30,6 +30,11 @@ def marcar(conversas: pd.DataFrame) -> pd.DataFrame:
     return conversas.assign(**{q: texto.str.contains(p) for q, p in PALAVRAS.items()})
 
 
+def produto_com_defeito(queixas: pd.DataFrame) -> str:
+    """O produto com mais pedidos com falha de embalagem. Sai do fundo quando se inventa um surto."""
+    return queixas[queixas["embalagem"]].drop_duplicates("order_id")["sku"].value_counts().index[0]
+
+
 def dias_em_alerta(queixas, vendas, dias: Iterable[pd.Timestamp], regra=RegraDeAlerta()) -> pd.Series:
     """Quantos dias cada (produto, tipo) ficou em alerta."""
     vistos = [alertas(queixas, vendas, d, regra)[["sku", "tipo"]] for d in dias]
@@ -88,7 +93,7 @@ if __name__ == "__main__":
             for nome, dias in (("ajuste", ajuste), ("teste", teste)):
                 d = dias_em_alerta(queixas, base.vendas, dias, regra)
                 print(f"{janela} dias, acaso {acaso}: {nome} ({len(dias)} dias)", {f"{s} {t}": int(n) for (s, t), n in d.items()})
-    com_defeito = "APC-1067"
+    com_defeito = produto_com_defeito(queixas)
     fundo = queixas[(queixas["sku"] != com_defeito)]
     venda = base.vendas.loc[DIVISAO:].sum().sort_values(ascending=False)
     venda = venda[venda > 0].drop(com_defeito, errors="ignore")
@@ -101,6 +106,6 @@ if __name__ == "__main__":
     print(f"Sem defeito nenhum: {queixas_ao_acaso(base.vendas, teste, ritmo, 20):.2f} alarmes falsos em {len(teste)} dias")
     topo = fundo[fundo["embalagem"]].drop_duplicates("order_id")["sku"].value_counts().head(8)
     alertados = set(dias_em_alerta(queixas, base.vendas, ajuste.union(teste)).index.get_level_values(0))
-    print("Mais queixas de embalagem fora o APC-1067:", {s: (int(n), "alerta" if s in alertados else "segue comprando") for s, n in topo.items()})
+    print(f"Mais queixas de embalagem fora o {com_defeito}:", {s: (int(n), "alerta" if s in alertados else "segue comprando") for s, n in topo.items()})
     hoje = alertas(queixas, base.vendas, fim)
     print(f"Em alerta em {fim:%d/%m/%Y}:\n{hoje.to_string(index=False)}")

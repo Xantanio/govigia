@@ -76,9 +76,9 @@ def montar(args, erro) -> Painel:
     if args.recomecar:
         REGISTRO_DA_DEMO.unlink(missing_ok=True)
     REGISTRO_DA_DEMO.parent.mkdir(parents=True, exist_ok=True)
-    historico = demo.preparar(base, compras, queixas, hoje, comum["fim"], REGISTRO_DA_DEMO)
+    historico, exemplos = demo.preparar(base, compras, queixas, hoje, comum["fim"], REGISTRO_DA_DEMO)
     return Painel(
-        **comum, registro=REGISTRO_DA_DEMO, queixas=queixas, avisos=[demo.AVISO], exemplos=demo.exemplos(hoje), historico=historico
+        **comum, registro=REGISTRO_DA_DEMO, queixas=queixas, avisos=[demo.AVISO], exemplos=exemplos, historico=historico
     )
 
 
