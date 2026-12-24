@@ -31,6 +31,7 @@ button { cursor: pointer; }
 .faixa:first-child { justify-content: space-between; padding-top: 16px; padding-bottom: 10px; gap: 16px; }
 .faixa[role=tablist] { padding-bottom: 14px; padding-left: 18px; }
 .marca { display: flex; align-items: center; gap: 12px; font-weight: 900; font-size: 21px; letter-spacing: -.01em; color: var(--marinho); text-decoration: none; }
+.loja { font-weight: 700; margin-right: auto; padding-left: 16px; border-left: 2px solid #20265c40; }
 .datas { font-size: 14px; text-align: right; }
 [role=tab] { background: none; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; white-space: nowrap; color: var(--marinho); }
 [role=tab]:hover { background: #ffffff59; }
@@ -40,6 +41,8 @@ button { cursor: pointer; }
 .conta:empty { display: none; }
 
 #avisos p { max-width: 1240px; margin: auto; padding: 14px 32px 0; font-size: 14px; color: var(--suave); }
+#avisos .apresentacao { font-size: 16px; padding-top: 24px; }
+#avisos .apresentacao + p { padding-top: 4px; }
 main { max-width: 1240px; margin: auto; padding: 36px 32px 88px; }
 .carregando { padding: 72px 0; text-align: center; color: var(--suave); }
 .apoio { margin-top: 8px; font-size: 17px; max-width: 70ch; }

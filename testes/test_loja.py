@@ -25,7 +25,8 @@ def test_a_demonstracao_abre_sem_dados_de_fora_e_traz_as_historias(tmp_path, mon
     d = abrir(tmp_path, monkeypatch)
     casos = {c["sku"]: c for c in d["casos"] if not c["por_regra"]}
     assert set(casos) == set(loja.CASOS)
-    assert "não existe" in d["avisos"][0] and "sem IA" in d["avisos"][0]
+    assert d["loja"]["nome"] == "Casa Aurora" and "inventada" in d["loja"]["sobre"] and "sem IA" in d["avisos"][0]
+    assert "Aurora Casa" not in {p["marca"] for p in d["produtos"].values()}  # confundia com o nome da loja
     assert d["fora"] and {x["tipo"] for x in d["parados"]} >= {"liquidar", "esperar"}
     assert d["resumo"]["em_alerta"] == 1 and casos["BAN-101"]["tom"] == "suspensa"
     assert [c["sku"] for c in d["casos"] if not c["por_regra"]] == list(loja.CASOS)

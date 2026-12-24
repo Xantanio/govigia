@@ -543,7 +543,9 @@ $("formulario").addEventListener("submit", async (e) => {
 function desenhar() {
   const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados, historico: telaHistorico };
   $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
-  $("avisos").replaceChildren(...painel.avisos.map((a) => h("p", {}, a)), ...(painel.visita ? [h("p", {}, `O que você responder aqui só aparece para você e some depois de ${painel.visita.horas} horas sem uso. `,
+  $("loja").hidden = !painel.loja;
+  $("loja").textContent = painel.loja?.nome ?? "";
+  $("avisos").replaceChildren(...(painel.loja ? [h("p", { class: "apresentacao" }, h("strong", {}, `A ${painel.loja.nome}`), ` ${painel.loja.sobre}`)] : []), ...painel.avisos.map((a) => h("p", {}, a)), ...(painel.visita ? [h("p", {}, `O que você responder aqui só aparece para você e some depois de ${painel.visita.horas} horas sem uso. `,
     painel.visita.iniciada && h("button", { class: "link", onclick: () => pedir("/api/recomecar") }, "Recomeçar"))] : []));
   $("conta-precisa").textContent = painel.resumo.aguardando || "";
   for (const nome of ABAS) {

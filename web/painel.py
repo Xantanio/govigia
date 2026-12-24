@@ -48,6 +48,7 @@ class Painel:
     fornecedores: dict[str, str] = field(default_factory=dict)
     parametros: Parametros = Parametros()
     avisos: list[str] = field(default_factory=list)
+    loja: dict[str, str] | None = None  # nome e apresentação, só na loja inventada
     exemplos: dict[str, str] = field(default_factory=dict)  # chave do caso: título
     historico: list[dict] = field(default_factory=list)  # casos de outra data, só para ver
     gabarito: dict[str, Caso] = field(default_factory=dict)  # só da loja inventada: a resposta certa de cada caso
@@ -99,6 +100,7 @@ class Painel:
             "hoje": f"{self.hoje:%Y-%m-%d}",
             "dados_ate": f"{self.base.ultimo_dia:%Y-%m-%d}",
             "fim": f"{pd.Timestamp(self.fim):%Y-%m-%d}",
+            "loja": self.loja,
             "avisos": self._avisos(decisoes),
             "resumo": {
                 "aguardando": len(pendentes),
