@@ -84,6 +84,22 @@ def situacao(d: dict) -> dict:
     }
 
 
+def destino(d: dict) -> str:
+    """O que muda depois da resposta. Nenhuma ação sai do sistema: tudo é simulado."""
+    aprovada, valor = d["status"] == EXECUTADA, reais(d["valor"])
+    if d["tipo"] == "comprar":
+        if aprovada:
+            return f"Usa {valor} do orçamento. Nos próximos dias, o plano conta com ela como pedido a caminho."
+        return f"{valor} voltam para o orçamento. O agente pode propor de novo em outro dia."
+    if d["tipo"] == "liquidar":
+        return ("O desconto fica autorizado." if aprovada else "O preço continua o mesmo.") + " O agente não propõe de novo por 30 dias."
+    if d["tipo"] == "pausar_venda":
+        return "A ordem de pausar a venda fica registrada." if aprovada else "O produto continua à venda."
+    if d["tipo"] == "avisar_fornecedor":
+        return "A mensagem está pronta, mas o sistema ainda não envia. Copie e mande ao fornecedor." if aprovada else "A mensagem foi descartada."
+    return ""
+
+
 def fatos(nome: str, r: dict) -> list[str]:
     """O resultado de uma consulta em frases. Campo ausente some, em vez de virar zero."""
     frases = []

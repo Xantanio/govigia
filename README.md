@@ -330,7 +330,7 @@ pip install -r requirements.txt
 python -m web --demo
 ```
 
-O navegador abre sozinho em `http://127.0.0.1:8000`. São quatro abas:
+O navegador abre sozinho em `http://127.0.0.1:8000`. São cinco abas:
 
 | Aba | O que mostra |
 |---|---|
@@ -338,8 +338,9 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. São quatro abas:
 | **Decisões do agente** | O que o agente investigou e o que uma regra adiou, com o motivo e os números que pesaram |
 | **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
 | **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
+| **Histórico** | O que foi aprovado, recusado ou resolvido pelo sistema, com quem respondeu, quando, o motivo e o que muda |
 
-Cada resposta fica gravada com o nome da pessoa e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
+Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 
 **Com `--demo`**, as respostas do agente são **simuladas por regra** e as queixas são contadas por busca de palavras. Serve para ver a tela, não para medir a IA. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
