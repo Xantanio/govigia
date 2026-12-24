@@ -47,7 +47,7 @@ class Painel:
     queixas: pd.DataFrame | None = None  # None: ninguém leu as reclamações
     fornecedores: dict[str, str] = field(default_factory=dict)
     parametros: Parametros = Parametros()
-    avisos: list[str] = field(default_factory=list)
+    rodape: str = ""  # na demonstração, diz o que é inventado e de onde vêm as decisões
     loja: dict[str, str] | None = None  # nome e apresentação, só na loja inventada
     exemplos: dict[str, str] = field(default_factory=dict)  # chave do caso: título
     historico: list[dict] = field(default_factory=list)  # casos de outra data, só para ver
@@ -102,6 +102,7 @@ class Painel:
             "fim": f"{pd.Timestamp(self.fim):%Y-%m-%d}",
             "loja": self.loja,
             "avisos": self._avisos(decisoes),
+            "rodape": self.rodape,
             "resumo": {
                 "aguardando": len(pendentes),
                 "valor_aguardando": sum(d["valor"] for d in pendentes),
@@ -149,7 +150,7 @@ class Painel:
         return {"titulo": certo.titulo, "acertou": (c["tom"] == "comprar") == certo.comprar, "porque": certo.porque}
 
     def _avisos(self, decisoes: list[dict]) -> list[str]:
-        avisos = list(self.avisos)
+        avisos = []
         ultimo = max((d["dia"] for d in decisoes), default=None)
         lidas = all(d.get("reclamacoes_lidas") for d in decisoes if d["dia"] == ultimo)
         if self.queixas is None or not lidas:

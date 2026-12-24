@@ -228,11 +228,11 @@ def test_demonstracao_traz_o_caso_de_outra_data_sem_pedir_resposta(tmp_path, mon
     demo.preparar(base, compras, queixas, HOJE, FIM, arquivo, **opcoes)
     assert arquivo.read_bytes() == gravadas  # não apaga as respostas já dadas
     assert set(exemplos.values()) == {"Adiar por excesso", "Suspender por reclamações"}
-    painel = Painel(base, compras, HOJE, pd.Timestamp(FIM), arquivo, queixas, parametros=P, referencias={}, avisos=[demo.AVISO], historico=historico)
+    painel = Painel(base, compras, HOJE, pd.Timestamp(FIM), arquivo, queixas, parametros=P, referencias={}, rodape=demo.AVISO, historico=historico)
     d = painel.dados()
     antigo = next(c for c in d["casos"] if c.get("historico"))
     assert antigo["outras"][0]["situacao"]["texto"] == "Precisaria de aprovação"
-    assert "sem IA" in d["avisos"][0]
+    assert "sem IA" in d["rodape"]
 
 
 def test_exemplo_suspenso_vem_de_um_alerta_que_acabou():

@@ -41,9 +41,8 @@ button { cursor: pointer; }
 .conta:empty { display: none; }
 
 #avisos p { max-width: 1240px; margin: auto; padding: 14px 32px 0; font-size: 14px; color: var(--suave); }
-#avisos .apresentacao { font-size: 16px; padding-top: 24px; }
-#avisos .apresentacao + p { padding-top: 4px; }
-main { max-width: 1240px; margin: auto; padding: 36px 32px 88px; }
+main { max-width: 1240px; margin: auto; padding: 36px 32px 56px; }
+#rodape { max-width: 1240px; margin: auto; padding: 0 32px 40px; font-size: 14px; color: var(--suave); display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .carregando { padding: 72px 0; text-align: center; color: var(--suave); }
 .apoio { margin-top: 8px; font-size: 17px; max-width: 70ch; }
 
@@ -184,7 +183,7 @@ dialog input, dialog textarea { width: 100%; resize: vertical; background: var(-
   .topo .faixa:first-child { flex-wrap: wrap; row-gap: 2px; }
   .datas { width: 100%; text-align: left; }
   h1 { font-size: 25px; } .apoio { font-size: 16px; }
-  .faixa { padding: 0 16px; } main { padding: 26px 16px 56px; } #avisos p { padding: 12px 16px 0; }
+  .faixa { padding: 0 16px; } main { padding: 26px 16px 56px; } #avisos p { padding: 12px 16px 0; } #rodape { padding: 0 16px 32px; }
   .faixa:first-child { padding-top: 12px; padding-bottom: 6px; }
   .faixa[role=tablist] { padding: 0 8px 10px; overflow-x: auto; }
   [role=tab] { padding: 8px 12px; font-size: 15px; }

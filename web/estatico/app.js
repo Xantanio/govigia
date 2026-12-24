@@ -425,7 +425,6 @@ function agruparCasos(casos) {
 function telaDecisoes() {
   return [
     h("h1", {}, "O que foi decidido e por quê"),
-    oQueEhAutomatica(),
     usoDaIA(),
     ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto.", agruparCasos),
     botaoFechar(),
@@ -597,8 +596,12 @@ function desenhar() {
   $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
   $("loja").hidden = !painel.loja;
   $("loja").textContent = painel.loja?.nome ?? "";
-  $("avisos").replaceChildren(...(painel.loja ? [h("p", { class: "apresentacao" }, h("strong", {}, `A ${painel.loja.nome}`), ` ${painel.loja.sobre}`)] : []), ...painel.avisos.map((a) => h("p", {}, a)), ...(painel.visita ? [h("p", {}, "O que você responder aqui fica só no seu navegador e some quando você fecha esta aba. ",
-    painel.visita.estado && !aoVivo && h("button", { class: "link", onclick: recomecar }, "Recomeçar"))] : []));
+  $("avisos").replaceChildren(...painel.avisos.map((a) => h("p", {}, a)));
+  $("rodape").replaceChildren(...[
+    painel.rodape && h("p", {}, painel.rodape),
+    painel.visita && h("p", {}, "Suas respostas ficam só nesta aba do navegador. ",
+      painel.visita.estado && !aoVivo && h("button", { class: "link", onclick: recomecar }, "Recomeçar")),
+  ].filter(Boolean));
   $("conta-precisa").textContent = painel.resumo.aguardando || "";
   for (const nome of ABAS) {
     $(`aba-${nome}`).setAttribute("aria-selected", String(nome === aba));
