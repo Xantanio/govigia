@@ -78,6 +78,20 @@ def test_limite_diz_o_que_acabou_sem_citar_a_conta(provedor):
     assert str(erro.value) == "Limite de uso de m (tokens por dia, 199500 de 200000): libera em 14 min"
 
 
+def do_gemini(cota):
+    detalhes = [{"violations": [{"quotaId": f"GenerateRequests{cota}PerProjectPerModel-FreeTier"}]}, {"retryDelay": "34s"}]
+    return 429, json.dumps([{"error": {"code": 429, "message": "Quota exceeded", "details": detalhes}}]), {}
+
+
+def test_gemini_espera_no_limite_por_minuto_e_para_no_limite_do_dia(provedor):
+    modelo, _, esperas = provedor(do_gemini("PerMinute"), certo())
+    assert modelo.responder_json("r", "t") == {"ok": 1} and esperas == [34.5]
+    modelo, recebidos, _ = provedor(do_gemini("PerDay"))
+    with pytest.raises(LimiteAtingido, match="por dia"):
+        modelo.responder_json("r", "t")
+    assert len(recebidos) == 1
+
+
 def test_chave_recusada_para_na_hora_e_nao_aparece_no_erro(provedor):
     modelo, recebidos, _ = provedor((401, "chave segredo inválida", {}))
     with pytest.raises(ErroDoModelo) as erro:
