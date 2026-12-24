@@ -62,7 +62,7 @@ pip install -r requirements.txt
 python -m web --demo
 ```
 
-O navegador abre a **Casa Aurora**, uma loja inventada com oito casos para investigar. Cada cartão mostra o que houve e se a decisão está certa. Por enquanto, as respostas são simuladas por regra, sem IA, e ela erra três dos oito de propósito: são os casos em que a investigação faz diferença.
+O navegador abre a **Casa Aurora**, uma loja inventada com oito casos para investigar. Cada caso mostra o que houve e se a decisão está certa. Por enquanto, as respostas são simuladas por regra, sem IA, e ela erra três dos oito de propósito: são os casos em que a investigação faz diferença.
 
 Para rodar os testes, use `pytest`. Para usar a IA real, outros dados ou refazer as medições, veja [como rodar](docs/como-rodar.md). Para publicar, veja [publicar no Vercel](docs/publicar-no-vercel.md).
 

@@ -102,12 +102,13 @@ function barraDeFiltros(itens, corpo) {
       lista.map(([v, t]) => h("option", { value: v, selected: f[campo] === v }, todos ? t : `Ordem: ${t.toLocaleLowerCase("pt-BR")}`))));
   const tipos = opcoesDeTipo(aba, itens, f.tipo, painel.recomendacoes);
   const situacoes = aba === "plano" && f.lista === "fora" ? undefined : opcoesDeSituacao(aba, itens, f.situacao);
+  const comMarca = !["decisoes", "log"].includes(aba);  // listas curtas: a busca já acha marca e fornecedor
   const modelos = aba === "log" ? [...new Set(itens.map((x) => x.modelo).filter(Boolean))].sort() : [];
   const [rotulo, todos] = { decisoes: ["Decisão", "Todas as decisões"], parados: ["Recomendação", "Todas as recomendações"], log: ["Decisão", "Todas as decisões"] }[aba] ?? ["Tipo", "Todos os tipos"];
   return h("div", { class: "filtros", role: "search" },
     h("label", { class: "busca" }, h("span", { class: "oculto" }, "Buscar"), h("input", { type: "search", placeholder: "Buscar produto, marca ou código", value: f.busca || "", oninput: mudar("busca") })),
-    aba !== "log" && escolha("Marca", "marca", opcoes("marca"), "Todas as marcas"),
-    aba !== "log" && escolha("Fornecedor", "fornecedor", opcoes("fornecedor"), "Todos os fornecedores"),
+    comMarca && escolha("Marca", "marca", opcoes("marca"), "Todas as marcas"),
+    comMarca && escolha("Fornecedor", "fornecedor", opcoes("fornecedor"), "Todos os fornecedores"),
     tipos && escolha(rotulo, "tipo", tipos, todos),
     situacoes && escolha(aba === "log" ? "Resultado" : "Situação", "situacao", situacoes, aba === "log" ? "Todos os resultados" : "Todas as situações"),
     modelos.length > 1 && escolha("Modelo", "modelo", modelos.map((m) => [m, m]), "Todos os modelos"),
@@ -310,7 +311,7 @@ async function investigar(sku) {
     const novo = await enviar("/api/visita", { estado: copia, troca: fim.troca ?? null });
     receber(novo);
     if (fim.fim === "pronto") {
-      texto = novo.trocou ? "A IA terminou. O cartão mostra a decisão nova."
+      texto = novo.trocou ? "A IA terminou. A lista mostra a decisão nova."
         : novo.trocou === false ? "Você respondeu este caso enquanto a IA investigava. Sua resposta continua valendo." : FALHOU;
       if (novo.trocou) abertos.add(painel.casos.find((c) => c.sku === sku && !c.historico)?.chave);
     }
@@ -324,7 +325,7 @@ async function investigar(sku) {
 }
 
 const passosAoVivo = (a) => h("div", { class: "ao-vivo", "data-andamento": true, role: "status" },
-  h("b", {}, "A IA está investigando"), h("p", { class: "miudos" }, "Costuma levar de 1 a 3 minutos. Você pode olhar as outras abas."),
+  h("b", {}, "A IA está investigando"), h("p", { class: "miudos" }, "Costuma levar de 1 a 3 minutos. Você pode olhar as outras seções."),
   a.passos.length > 0 && h("ol", {}, a.passos.map((p) => h("li", {}, p))));
 
 function investigarAgora(c) {
@@ -350,39 +351,35 @@ function usoDaIA() {
 function propostas(c) {
   return h("div", { class: "propostas" },
     h("p", { class: "miudos" }, "Também propôs"),
-    h("ul", {}, c.outras.map((x) => h("li", {}, h("b", {}, x.acao), `: ${x.situacao.texto.toLocaleLowerCase("pt-BR")}`, resposta(x.situacao)))),
-    c.outras.some((x) => x.situacao.fase === "aguardando") &&
-      h("button", { class: "link", onclick: () => ir("precisa", { busca: c.sku }) }, "Responder"));
+    h("ul", {}, c.outras.map((x) => h("li", {}, h("b", {}, x.acao), `: ${x.situacao.texto.toLocaleLowerCase("pt-BR")}`, resposta(x.situacao)))));
 }
 
 /** Só na loja inventada, onde a resposta certa é conhecida. */
 const conferencia = (c) => c.gabarito && h("p", { class: `conferencia ${c.gabarito.acertou ? "certa" : "errada"}` },
   h("b", {}, c.gabarito.acertou ? "Confere com a resposta certa. " : "Esta resposta está errada. "), c.gabarito.porque);
 
-function cartaoDoCaso(c) {
-  const aberto = abertos.has(c.chave);
-  const alternar = () => {
-    aberto ? abertos.delete(c.chave) : abertos.add(c.chave);
+const quemDecidiu = (c) => (c.autor === "Decisão da IA" ? "A IA" : "A regra");
+const propostasEsperando = (c) => c.outras.filter((x) => x.situacao.fase === "aguardando").length;
+const esperaResposta = (c) => !c.historico && (["aguardando", "analise"].includes(c.situacao.fase) || propostasEsperando(c) > 0);
+
+/** Fechada, a linha diz só o que houve, o que foi decidido e em que pé está. O resto vem ao abrir. */
+function linhaDoCaso(c) {
+  const esperando = propostasEsperando(c);
+  const no = h("details", { "data-chave": c.chave, class: "caso", open: abertos.has(c.chave) },
+    h("summary", {},
+      h("div", {}, h("h3", {}, painel.produtos[c.sku].nome), h("p", { class: "resumido" }, c.houve || c.motivo),
+        c.exemplo && h("p", { class: "miudos" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`)),
+      h("div", {}, h("p", { class: "acao" }, c.acao), c.valor > 0 && h("p", { class: "miudos" }, reais(c.valor))),
+      h("div", {}, selo(c.situacao),
+        esperando > 0 && h("p", { class: "miudos" }, contar(esperando, "outra proposta espera", "outras propostas esperam"), " resposta"),
+        c.gabarito?.acertou === false && h("p", { class: "miudos errou" }, `${quemDecidiu(c)} errou este caso`))));
+  const encher = () => no.children.length === 1 && no.append(detalhes(c));
+  if (no.open) encher();
+  no.addEventListener("toggle", () => {
+    no.open ? abertos.add(c.chave) : abertos.delete(c.chave);
+    encher();
     atualizarFechar();
-    const novo = cartaoDoCaso(c);
-    no.replaceWith(novo);
-    novo.querySelector("[aria-expanded]").focus();
-  };
-  const no = h("article", { "data-chave": c.chave, class: `caso${aberto ? " aberto" : ""}` },
-    c.gabarito && h("p", { class: "exemplo" }, c.gabarito.titulo),
-    c.exemplo && h("p", { class: "exemplo" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`),
-    h("div", {}, selo(c.situacao), c.autor && h("span", { class: "miudos" }, c.autor)),
-    produto(c.sku),
-    c.houve && h("p", { class: "houve" }, c.houve),
-    h("p", { class: "decisao" }, c.acao, c.valor > 0 && ` por ${reais(c.valor)}`),
-    c.motivo && h("p", {}, c.motivo),
-    conferencia(c),
-    resposta(c.situacao),
-    c.numeros.length > 0 && h("dl", { class: "numeros" }, c.numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),
-    c.outras.length > 0 && propostas(c),
-    investigarAgora(c),
-    h("div", {}, h("button", { class: "link", "aria-expanded": String(aberto), onclick: alternar }, aberto ? "Fechar detalhes" : "Ver detalhes")),
-    aberto && detalhes(c));
+  });
   return no;
 }
 
@@ -400,7 +397,18 @@ const noLog = (c) => !c.historico && painel.log.some((x) => x.chave === c.chave)
 
 function detalhes(c) {
   const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
+  const numeros = c.numeros.filter((n) => n.rotulo !== "Valor");  // o valor já está na linha
   return h("div", { class: "detalhes" },
+    h("div", { class: "porque" },
+      h("p", { class: "miudos" }, c.gabarito && h("b", {}, `${c.gabarito.titulo}. `), [painel.produtos[c.sku].marca, painel.produtos[c.sku].fornecedor, c.sku].filter(Boolean).join(" · ")),
+      c.houve && c.motivo && h("p", {}, h("b", {}, c.autor === "Decisão da IA" ? "Motivo da IA: " : "Motivo da regra: "), c.motivo),
+      conferencia(c),
+      resposta(c.situacao),
+      numeros.length > 0 && h("dl", { class: "numeros" }, numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),
+      c.outras.length > 0 && propostas(c),
+      h("div", { class: "botoes" },
+        esperaResposta(c) && c.situacao.fase !== "analise" && h("button", { class: "botao sim", onclick: () => ir("precisa", { busca: c.sku }) }, "Responder"),
+        investigarAgora(c))),
     c.mensagens?.length > 0 && bloco("O que os clientes escreveram", mensagens(c.mensagens)),
     c.sinais.length > 0 && bloco(c.por_regra ? "Sinais" : "Por que foi investigado", sinais(c.sinais), h("p", {}, c.sugestao)),
     c.provas.length > 0 && bloco("O que pesou", h("div", { class: "provas" },
@@ -426,32 +434,36 @@ function atualizarFechar() {
 function botaoFechar() {
   const n = quantosAbertos();
   return h("button", { id: "fechar-todos", class: "botao flutua", hidden: !n, onclick: () => {
-    const topo = document.querySelector(".topo").offsetHeight;
+    const topo = document.querySelector(".barra-do-celular").offsetHeight;  // zero no computador
     // A página encolhe: sem isto, a pessoa perderia o lugar em que estava.
     const vendo = [...document.querySelectorAll(".caso")].find((c) => c.getBoundingClientRect().bottom > topo)?.dataset.chave;
     abertos.clear();
     desenhar();
     const cartao = [...document.querySelectorAll(".caso")].find((c) => c.dataset.chave === vendo);
     if (cartao && scrollY > 0) cartao.scrollIntoView({ block: "start" });
-    (cartao?.querySelector("[aria-expanded]") ?? $("tela")).focus({ preventScroll: true });
+    (cartao?.querySelector("summary") ?? $("tela")).focus({ preventScroll: true });
   } }, textoFechar(n));
 }
 
 const oQueEhAutomatica = () => h("p", { class: "apoio" }, h("b", {}, "Automática"),
   ` é a decisão que não depende de você. O sistema pode adiar ou suspender uma compra, e pode comprar até ${reais(painel.limite_automatico, 0)} por produto. Uma compra espera você se o produto está ou esteve em alerta de reclamações nos últimos ${painel.dias_de_alerta_recente} dias, se a venda caiu ${painel.queda_relevante}% ou mais em 4 semanas ou se sobraria estoque.`);
 
+/** Cada caso entra em um grupo só. O que espera resposta vem primeiro, para ficar claro por onde começar. */
 function agruparCasos(casos) {
-  return [["Investigados pelo agente", "As pistas não bastam para uma regra.", (c) => !c.por_regra], ["Adiados por regra", "A resposta é direta, e a IA não é chamada.", (c) => c.por_regra]]
-    .map(([titulo, explica, cabe]) => [titulo, explica, casos.filter(cabe)]).filter(([, , dele]) => dele.length)
-    .map(([titulo, explica, dele]) => h("section", { class: "grupo-casos" }, h("h2", {}, `${titulo} (${inteiro(dele.length)})`), h("p", { class: "miudos" }, explica),
-      h("div", { class: "casos" }, dele.map(cartaoDoCaso))));
+  let restam = casos;
+  return [["Esperam sua resposta", "", esperaResposta], ["Resolvidos pelo agente", "", (c) => !c.por_regra], ["Adiados por regra", "A resposta é direta, e a IA não é chamada.", () => true]].flatMap(([titulo, explica, cabe]) => {
+    const dele = restam.filter(cabe);
+    restam = restam.filter((c) => !cabe(c));
+    return dele.length ? [h("section", { class: "grupo-casos" }, h("h2", {}, `${titulo} (${inteiro(dele.length)})`), explica && h("p", { class: "miudos" }, explica),
+      h("div", { class: "casos" }, dele.map(linhaDoCaso)))] : [];
+  });
 }
 
 function telaDecisoes() {
   return [
     h("h1", {}, "O que foi decidido e por quê"),
     usoDaIA(),
-    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(cartaoDoCaso)), "O agente ainda não investigou nenhum produto.", agruparCasos),
+    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(linhaDoCaso)), "O agente ainda não investigou nenhum produto.", agruparCasos),
     botaoFechar(),
   ];
 }
@@ -670,7 +682,7 @@ $("formulario").addEventListener("submit", async (e) => {
 
 function desenhar() {
   const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados, historico: telaHistorico, log: telaLog };
-  $("datas").textContent = `Hoje: ${dia(painel.hoje)} · dados até ${dia(painel.dados_ate)}`;
+  $("datas").replaceChildren(`Dados até ${dia(painel.dados_ate)}.`, h("br"), `Prazos contados de ${dia(painel.hoje)}.`);
   $("loja").hidden = !painel.loja;
   $("loja").textContent = painel.loja?.nome ?? "";
   $("avisos").replaceChildren(...painel.avisos.map((a) => h("p", {}, a)));
@@ -680,13 +692,10 @@ function desenhar() {
       painel.visita.estado && !aoVivo && h("button", { class: "link", onclick: recomecar }, "Recomeçar")),
   ].filter(Boolean));
   $("conta-precisa").textContent = painel.resumo.aguardando || "";
-  for (const nome of ABAS) {
-    $(`aba-${nome}`).setAttribute("aria-selected", String(nome === aba));
-    $(`aba-${nome}`).tabIndex = nome === aba ? 0 : -1;
+  for (const link of document.querySelectorAll("[data-aba]")) {
+    if (link.dataset.aba === aba) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
-  const abas = $("abas"), atual = $(`aba-${aba}`);
-  abas.scrollLeft = atual.offsetLeft - abas.offsetLeft - (abas.clientWidth - atual.offsetWidth) / 2;
-  $("tela").setAttribute("aria-labelledby", `aba-${aba}`);
   try {
     $("tela").replaceChildren(...telas[aba]().filter(Boolean));
   } catch (erro) {  // sem isto, ficaria na página o conteúdo da aba anterior
@@ -701,16 +710,42 @@ function trocarDeAba() {
   if (painel) { desenhar(); scrollTo(0, 0); }
 }
 
-for (const nome of ABAS) {
-  $(`aba-${nome}`).addEventListener("click", () => { location.hash = nome; });
-  $(`aba-${nome}`).addEventListener("keydown", (e) => {
-    const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!passo) return;
-    const outra = ABAS[(ABAS.indexOf(nome) + passo + ABAS.length) % ABAS.length];
-    location.hash = outra;
-    $(`aba-${outra}`).focus();
-  });
+/* Barra lateral: recolhe no computador e vira menu no celular */
+
+const noCelular = matchMedia("(max-width: 860px)");
+
+function recolher(sim) {
+  document.body.classList.toggle("recolhida", sim);
+  $("recolher").setAttribute("aria-expanded", String(!sim));
+  $("recolher").title = sim ? "Expandir a barra" : "Recolher a barra";
+  $("recolher").setAttribute("aria-label", $("recolher").title);
 }
+
+function abrirMenu(sim) {
+  document.body.classList.toggle("menu-aberto", sim);
+  $("abrir-menu").setAttribute("aria-expanded", String(sim));
+  document.querySelector(".conteudo").inert = sim;
+  if (sim) document.querySelector(".lado [aria-current]")?.focus();
+}
+
+const fecharMenu = () => {
+  if (!document.body.classList.contains("menu-aberto")) return;
+  abrirMenu(false);
+  $("abrir-menu").focus();
+};
+
+recolher(localStorage.getItem("govigia-barra") === "recolhida");
+$("recolher").addEventListener("click", () => {
+  if (noCelular.matches) return fecharMenu();
+  const sim = !document.body.classList.contains("recolhida");
+  recolher(sim);
+  localStorage.setItem("govigia-barra", sim ? "recolhida" : "aberta");
+});
+$("abrir-menu").addEventListener("click", () => abrirMenu(true));
+$("fundo-do-menu").addEventListener("click", fecharMenu);
+addEventListener("keydown", (e) => { if (e.key === "Escape") fecharMenu(); });
+document.querySelector(".lado").addEventListener("click", (e) => { if (e.target.closest("a")) fecharMenu(); });
+noCelular.addEventListener("change", () => abrirMenu(false));
 addEventListener("hashchange", trocarDeAba);
 
 async function carregar() {

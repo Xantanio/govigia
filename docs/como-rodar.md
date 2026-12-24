@@ -11,12 +11,12 @@ pip install -r requirements.txt
 python -m web --demo
 ```
 
-O navegador abre sozinho em `http://127.0.0.1:8000`. São seis abas:
+O navegador abre sozinho em `http://127.0.0.1:8000`. A barra da esquerda leva às seis seções, e recolhe para dar mais espaço. No pé dela está o último dia dos dados. Os prazos são contados do dia seguinte:
 
-| Aba | O que mostra |
+| Seção | O que mostra |
 |---|---|
 | **Precisa de você** | O que responder primeiro (em alerta ou para pedir em até 7 dias). O resto fica em grupos fechados, pela data limite do pedido |
-| **Decisões do agente** | O que o agente investigou e o que uma regra adiou, com o motivo e os números que pesaram. Cada cartão tem uma situação, a da etiqueta, e é por ela que o filtro procura |
+| **Decisões do agente** | O que o agente investigou e o que uma regra adiou, com o que espera resposta primeiro. Ao abrir uma linha, aparecem o motivo e os números que pesaram. Cada linha tem uma situação, a da etiqueta, e é por ela que o filtro procura |
 | **Plano de compras** | O uso do orçamento, o prazo de cada pedido e o que ficou de fora |
 | **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
 | **Histórico** | O que foi aprovado, recusado ou resolvido pelo sistema, com quem respondeu, quando, o motivo e o que muda |
@@ -37,7 +37,7 @@ Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto
 | Garrafa térmica | A venda subiu de patamar |
 | Chaleira de bico fino | Um pedido passou muito do prazo |
 
-Cada cartão mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. Por enquanto, as decisões do agente nessa loja são **simuladas por regra**, e a regra erra três das oito: o creme, o spray e a vela. É para casos assim que serve a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
+Cada caso mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. Por enquanto, as decisões do agente nessa loja são **simuladas por regra**, e a regra erra três das oito: o creme, o spray e a vela. É para casos assim que serve a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
 Sem `--demo`, os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela só responde no próprio computador.
 
