@@ -109,7 +109,7 @@ TOPICOS = (
     Topico(
         "aprovacao", "Por que algumas compras precisam de aprovação?",
         f"Compras de até {SOZINHO} por produto, sem risco, valem na hora. As do mesmo produto em {L.janela_dias} dias são somadas. Esperam uma pessoa as maiores e as de produto que está ou esteve em alerta nos últimos {DIAS_DE_MEMORIA} dias, "
-        f"com venda em queda de {MUDANCA_RELEVANTE:.0%} ou mais, com mensagem que tenta dar ordens à IA, ou que deixariam estoque para mais de {P.dias_para_excesso} dias.",
+        f"com venda em queda de {MUDANCA_RELEVANTE:.0%} ou mais, de menos da metade do que o plano pede, com mensagem que tenta dar ordens à IA, ou que deixariam estoque para mais de {P.dias_para_excesso} dias.",
         ("precisa", "decisoes"), ("o que é aprovado sozinho", "qual o limite de compra automática", "quais compras esperam aprovação", "até quanto o agente compra sozinho", "decisão automática"), "precisa",
     ),
     Topico(

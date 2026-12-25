@@ -25,6 +25,7 @@ class Nivel(StrEnum):
 class Limites:
     compra_sozinho: float = 10_000
     janela_dias: int = 7  # compras do mesmo produto neste período são somadas
+    parte_do_plano: float = 0.5  # comprar menos que isto do que o plano pede é conferido por uma pessoa
     desconto_maximo: float = 0.40
     dias_segurando: int = 30
 
@@ -73,6 +74,7 @@ class Produto:
     excesso: float = 0.0  # unidades que podem ser liquidadas
     preco_venda: float = 0.0
     ativo: bool = True  # descontinuado pode ser liquidado, mas não comprado
+    lotes_do_plano: int = 0  # quanto o plano compra com o dinheiro que há
 
 
 @dataclass(frozen=True)
@@ -143,6 +145,8 @@ def _compra(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) 
         motivos.append(f"Compra de {_reais(anterior + valor)}{soma} acima de {_reais(limites.compra_sozinho)}")
     if acao.lotes > produto.lotes_recomendados:
         motivos.append(f"Pede {acao.lotes} lote(s) e o cálculo recomenda no máximo {produto.lotes_recomendados}")
+    if acao.lotes < limites.parte_do_plano * produto.lotes_do_plano:
+        motivos.append(f"Compra {acao.lotes} de {produto.lotes_do_plano} lotes do plano, menos da metade: o produto pode faltar")
     total = produto.estoque + produto.a_caminho + acao.lotes * produto.unidades_por_lote
     if not total <= produto.limite_de_estoque:
         motivos.append(f"Deixaria {total:.0f} unidades, mais do que se vende em 180 dias ({produto.limite_de_estoque:.0f})")

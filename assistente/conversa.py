@@ -5,7 +5,6 @@ não pode trazer número que não esteja nos dados. O que ela consultou aparece 
 """
 
 import json
-import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -17,6 +16,7 @@ from assistente.manual import POR_ID, Topico
 from ferramentas import ErroDeFerramenta
 from leitor.mascara import mascarar
 from modelos import ErroDoModelo, LimiteAtingido, Modelo, ModeloHTTP
+from web.conferencia import ler_numeros
 from web.cota import CotaLocal, CotaRedis, NaoPode
 
 TAMANHO_DA_PERGUNTA = 300
@@ -183,20 +183,6 @@ def _conferir(r: Mapping, feitas: list[dict], trechos: Mapping[str, Topico]) -> 
     if len(texto) > TAMANHO_DA_RESPOSTA:
         raise ErroDeFerramenta(f"A resposta passou de {TAMANHO_DA_RESPOSTA} letras. Encurte")
     return _montar("ia", texto, usadas, usadas[-1]["secao"] if usadas else topicos[0].abrir)
-
-
-_NUMERO = re.compile(r"(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?:\s*(mil|milh(?:ão|ões))\b)?")
-
-
-def ler_numeros(texto: str) -> list[tuple[str, float, float]]:
-    """O número como foi escrito, o valor e a folga do arredondamento: "R$ 145 mil" vale para 144.600."""
-    lidos = []
-    for m in _NUMERO.finditer(texto):
-        inteiro, decimais, escala = m.groups()
-        vezes = 1 if not escala else 1e3 if escala == "mil" else 1e6
-        valor = float(inteiro.replace(".", "") + "." + (decimais or "0")) * vezes
-        lidos.append((m.group(), valor, 0.5 * vezes / 10 ** len(decimais or "")))
-    return lidos
 
 
 def numeros_soltos(texto: str, fontes: str) -> list[str]:

@@ -485,6 +485,7 @@ function detalhes(c) {
     h("div", { class: "porque" },
       h("p", { class: "miudos" }, c.gabarito && h("b", {}, `${c.gabarito.titulo}. `), [painel.produtos[c.sku].marca, painel.produtos[c.sku].fornecedor, c.sku].filter(Boolean).join(" · ")),
       c.houve && c.motivo && h("p", {}, h("b", {}, c.autor === "Decisão da IA" ? "Motivo da IA: " : "Motivo da regra: "), c.motivo),
+      c.a_conferir?.length > 0 && h("p", { class: "a-conferir" }, h("b", {}, c.a_conferir.length > 1 ? "Confira estes números: " : "Confira este número: "), `${c.a_conferir.join("; ")}. A IA escreveu, mas ele${c.a_conferir.length > 1 ? "s não estão" : " não está"} nos dados que ela consultou. Pode ser uma conta dela ou um erro.`),
       conferencia(c),
       resposta(c.situacao),
       numeros.length > 0 && h("dl", { class: "numeros" }, numeros.map((n) => h("div", {}, h("dt", {}, n.rotulo), h("dd", {}, n.valor)))),

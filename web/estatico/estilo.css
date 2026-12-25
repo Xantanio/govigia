@@ -252,6 +252,7 @@ th.numero, td.numero { text-align: right; white-space: nowrap; }
 td.numero { color: var(--tinta); }
 td.nome { min-width: 200px; } td.quebra { min-width: 210px; }
 td.data { white-space: nowrap; }
+.a-conferir { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: var(--amarelo-fundo); color: var(--amarelo); }
 .nota { margin-top: 16px; }
 
 /* Janela de resposta */
