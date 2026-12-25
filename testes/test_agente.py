@@ -6,7 +6,7 @@ import pytest
 
 from agente.investigador import IAIndisponivel, Investigador
 from agente.registro import Registro, RegistroCorrompido
-from agente.rotina import trabalhar
+from agente.rotina import _motivo_da_recusa, trabalhar
 from agente.triagem import escolher_casos
 from avaliacao.agente import CONTROLES, CORRIGIDAS, FIM, HOJE, INVESTIGACOES, RESERVADAS, SITUACOES, ModeloSimulado, montar_loja, notas, provar
 from ferramentas import Consultas, ErroDeFerramenta, Ferramenta
@@ -333,6 +333,34 @@ def test_recusa_devolve_o_dinheiro():
     assert registro.comprometido() == 500
     registro.responder(item["id"], False, "Ana", 1000)
     assert registro.comprometido() == 0
+
+
+def test_motivo_da_recusa_chega_ao_agente_so_quando_existe():
+    registro = Registro()
+    d = registro.anotar(HOJE, Acao("comprar", "A", lotes=2), Veredito(Nivel.APROVACAO, ("teste",), 100.0), justificativa="vai faltar")
+    assert _motivo_da_recusa(d) == {}
+    assert _motivo_da_recusa(registro.responder(d["id"], False, "Ana", 0.0)) == {}
+    outra = registro.anotar(HOJE, Acao("comprar", "A", lotes=2), Veredito(Nivel.APROVACAO, ("teste",), 100.0))
+    assert _motivo_da_recusa(registro.responder(outra["id"], False, "Ana", 0.0, "Trocar de fornecedor")) == {"motivo_da_recusa": "Trocar de fornecedor"}
+
+
+def test_agente_recebe_o_motivo_no_dia_seguinte():
+    registro, vistos = Registro(), []
+
+    class Espiao(ModeloSimulado):
+        def responder_json(self, instrucoes, conteudo):
+            vistos.append(json.loads(conteudo)["caso"])
+            return super().responder_json(instrucoes, conteudo)
+
+    passou = next(s for s in INVESTIGACOES if s.nome == "PASSOU")
+    provar([Espiao()], registro, [passou])
+    assert vistos and not any(c["decisoes_anteriores"] for c in vistos)
+    compra = next(d for d in registro.itens(passou.sku) if d["tipo"] == "comprar")
+    registro.responder(compra["id"], False, "Ana", 0.0, "Esperar o laudo do lote novo")
+    base, compras, queixas = montar_loja([passou])
+    vistos.clear()
+    trabalhar(base, compras, HOJE + pd.Timedelta(days=1), FIM, [Espiao()], registro, queixas, Parametros(orcamento=100_000), referencias={})
+    assert "Esperar o laudo do lote novo" in [d.get("motivo_da_recusa") for d in vistos[0]["decisoes_anteriores"]]
 
 
 def test_registro_interrompido_e_registro_corrompido(tmp_path):

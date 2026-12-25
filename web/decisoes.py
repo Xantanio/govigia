@@ -7,6 +7,7 @@ nunca os interpreta como código.
 import pandas as pd
 
 from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, SEM_DECISAO
+from web.conferencia import fora_dos_dados
 
 CONFLITOS = {
     "reclamacoes": "Reclamações",
@@ -258,6 +259,15 @@ def _passo(p: dict) -> dict:
     return {"fez": fez, "pensou": p.get("pensamento", "")}
 
 
+def _a_conferir(d: dict, decisoes: list[dict], passos: list[dict], houve: str) -> list[str]:
+    """Os números que a IA escreveu e que não estão no que ela viu nem no que ela propôs."""
+    if d.get("origem") != "agente" or d.get("modelo") == "simulado":
+        return []
+    consultas = [(p["argumentos"], p["resultado"]) for p in passos if "resultado" in p]
+    propostas = [(x["parametros"], x["valor"]) for x in decisoes]
+    return fora_dos_dados(d.get("justificativa", ""), consultas, propostas, d.get("plano"), d.get("visto"), d["dia"], houve)
+
+
 def caso(decisoes: list[dict]) -> dict:
     """Um produto em um dia: a decisão principal e o que mais foi proposto."""
     d, *outras = sorted(decisoes, key=lambda x: x["tipo"] not in ("comprar", "segurar"))
@@ -265,6 +275,7 @@ def caso(decisoes: list[dict]) -> dict:
     # Decisão por regra não tem passos: guarda a conta que usou. Consulta repetida: vale a última.
     vistas = d.get("calculo") or {p["consulta"]: p["resultado"] for p in passos if "resultado" in p}
     modelo, por_regra = d.get("modelo", ""), d.get("origem") == "regra"
+    houve = o_que_houve(d.get("conflitos", []), vistas)
     return {
         "chave": f"{d['dia']}-{d['sku']}",
         "sku": d["sku"],
@@ -273,10 +284,11 @@ def caso(decisoes: list[dict]) -> dict:
         "acao": acao(d),
         "valor": d["valor"],
         "situacao": situacao(d),
-        "houve": o_que_houve(d.get("conflitos", []), vistas),
+        "houve": houve,
         "de_queixa": bool({"reclamacoes", "reclamacoes_recentes"} & set(d.get("conflitos") or ())),
         "autor": "" if por_regra else "Regra, sem IA" if modelo == "simulado" else "Decisão da IA",
         "motivo": d.get("justificativa", "").removeprefix("[simulado] "),
+        "a_conferir": _a_conferir(d, decisoes, passos, houve),
         "sinais": [CONFLITOS.get(c, c) for c in d.get("conflitos", [])],
         "sugestao": sugestao_do_plano(d.get("plano")),
         "numeros": _numeros(d, vistas),

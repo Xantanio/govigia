@@ -35,6 +35,7 @@ MAXIMO_DE_CASOS = 10  # cada caso usa de 3 a 8 chamadas, e o plano gratuito do G
 
 MAXIMO_DE_LIQUIDACOES = 10  # propostas novas por dia, para a pessoa conseguir avaliar
 DIAS_ATE_REPROPOR = 30
+TAMANHO_DO_MOTIVO = 300
 
 
 @dataclass
@@ -79,10 +80,17 @@ def _sugestao(item: pd.Series) -> dict:
     }
 
 
+def _motivo_da_recusa(d: dict) -> dict:
+    """Só existe quando houve recusa com motivo. Sem isto, o agente poderia repetir a proposta sem saber o que estava errado."""
+    motivo = d.get("motivo_da_resposta") if d["status"] == RECUSADA else None
+    return {"motivo_da_recusa": motivo[:TAMANHO_DO_MOTIVO]} if motivo else {}
+
+
 def _montar_caso(sku: str, sinais: list[str], plano: Plano, base: BaseEstoque, hoje, saldo: float, registro: Registro, limites: Limites) -> dict:
     item, cadastro = plano.itens.loc[sku], base.skus.loc[sku]
     anteriores = [
-        {c: d.get(c) for c in ("dia", "tipo", "parametros", "status", "justificativa")} for d in registro.itens(sku)
+        {c: d.get(c) for c in ("dia", "tipo", "parametros", "status", "justificativa")} | _motivo_da_recusa(d)
+        for d in registro.itens(sku)
     ]
     return {
         "hoje": f"{hoje:%Y-%m-%d}",
@@ -208,7 +216,7 @@ def trabalhar(
         i = itens.loc[sku]
         return Produto(
             sku, custo, int(i["unidades_por_lote"]), float(i["estoque"]), int(i["lotes_sem_limite"]),
-            float(i["a_caminho"]), float(i["limite_de_estoque"]), excesso, preco,
+            float(i["a_caminho"]), float(i["limite_de_estoque"]), excesso, preco, lotes_do_plano=int(i["lotes"]),
         )
 
     consultas = Consultas(base, compras, plano, hoje, queixas, alertas, parados)
@@ -250,7 +258,8 @@ def trabalhar(
             break
         contexto = {
             "origem": "agente", "conflitos": caso["conflitos"], "justificativa": fim_do_caso.justificativa,
-            "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo, "plano": caso["plano"], **lidas,
+            "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo, "plano": caso["plano"],
+            "visto": {c: caso[c] for c in ("margem_por_unidade", "saldo_disponivel", "compra_sem_aprovacao_ate")}, **lidas,
         }
         do_log = {"passos": fim_do_caso.passos, "execucao": fim_do_caso.execucao}
         if not fim_do_caso.decidiu:

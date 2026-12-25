@@ -15,6 +15,7 @@ from avaliacao.agente import FIM, HOJE, ModeloSimulado, montar_loja
 from motor.parametros import Parametros
 from web import demo
 from web.__main__ import conferir_periodo, ler_data, main, nomes_dos_fornecedores
+from web.conferencia import fora_dos_dados
 from web.decisoes import caso, casos, reais, situacao
 from web.painel import Painel
 from web.servidor import criar_app
@@ -242,6 +243,27 @@ def test_exemplo_suspenso_vem_de_um_alerta_que_acabou():
     antigas = queixas.assign(dia=queixas["dia"] - pd.Timedelta(days=40))
     sku, dia = demo.alerta_encerrado(base, antigas, HOJE)
     assert sku == "P-7391" and HOJE - pd.Timedelta(days=60) < dia < HOJE - pd.Timedelta(days=20)
+
+
+@pytest.mark.parametrize("texto, soltos", [
+    ("Faltariam 1.234 unidades, 80.36 por mil (passo 1)", []),
+    ("Queda de 25%, e o limite é 180 dias", []),
+    ("1-2 mostram que as queixas pararam; estoque para 20 dias", []),
+    ("Vende cerca de 170 por semana", []),  # 168, arredondado
+    ("Faltariam 5.678 unidades, e o ganho é de R$ 99,50", ["5.678", "99,50"]),
+])
+def test_numero_que_nao_esta_nos_dados_e_apontado(texto, soltos):
+    assert fora_dos_dados(texto, {"falta": 1234, "taxa": 80.36, "queda": 0.25, "semanas": [{"vendidas": 168}], "dura": 20}) == soltos
+
+
+def test_aviso_de_numero_so_vale_para_a_ia():
+    d = {
+        "dia": "2026-03-01", "sku": "A", "tipo": "segurar", "parametros": {"dias": 21}, "valor": 0.0, "status": "executada", "motivos": [],
+        "origem": "agente", "modelo": "ia", "justificativa": "Há 500 unidades. Rever em 21 dias. A queda foi de 77%", "plano": {"lotes": 3, "valor": 900.0},
+        "passos": [{"passo": 1, "consulta": "estoque", "argumentos": {}, "resultado": {"estoque": 500}}],
+    }
+    assert caso([d])["a_conferir"] == ["77"]
+    assert caso([d | {"modelo": "simulado"}])["a_conferir"] == []
 
 
 def test_texto_da_ia_passa_como_texto():

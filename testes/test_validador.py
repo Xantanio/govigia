@@ -54,6 +54,14 @@ def test_mais_do_que_o_calculo_recomenda_pede_aprovacao():
     assert comprar(3, produto=pouco).nivel == Nivel.APROVACAO
 
 
+def test_bem_menos_do_que_o_plano_pede_aprovacao():
+    com_plano = replace(PRODUTO, lotes_do_plano=7)
+    assert comprar(4, produto=com_plano).nivel == Nivel.SOZINHO
+    veredito = comprar(3, produto=com_plano)
+    assert veredito.nivel == Nivel.APROVACAO and "3 de 7 lotes" in veredito.motivos[0]
+    assert comprar(1, produto=replace(PRODUTO, lotes_do_plano=2)).nivel == Nivel.SOZINHO  # metade exata
+
+
 def test_compra_que_vira_estoque_parado_pede_aprovacao():
     justo = Produto("A", 1.0, 100, estoque=500, lotes_recomendados=50, a_caminho=200, limite_de_estoque=900)
     assert comprar(2, produto=justo).nivel == Nivel.SOZINHO
