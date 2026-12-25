@@ -127,9 +127,13 @@ A soma em 7 dias, o prazo máximo de 30 dias para segurar e o limite de 10 casos
 
 ### Log da IA
 
-Cada investigação guarda o modelo, a hora, a duração e os tokens de cada chamada, além das propostas recusadas e das falhas. Nada disso entra no que a IA recebe. A investigação que para no meio também fica no log, mas não conta como decisão, e o caso volta para a fila.
+Cada investigação guarda a versão das instruções e, em cada chamada, o modelo, a hora, a duração e os tokens lidos e escritos, além das propostas recusadas e das falhas. Nada disso entra no que a IA recebe. A investigação que para no meio também fica no log, mas não conta como decisão, e o caso volta para a fila.
 
 - A **simulação por regra** aparece marcada como simulada, sem hora nem tokens.
+- A **versão das instruções** tem um número e um código calculado do texto (`agente/prompt.py`). Qualquer alteração muda o código.
+- O **custo é uma estimativa** em dólares: os tokens vezes o preço do plano pago, que fica em `modelos/precos.py` com a data e a fonte. No plano gratuito, nada é cobrado. A conta não inclui o desconto para texto repetido nem tentativas que caíram na rede. Modelo sem preço na tabela fica sem custo.
+- O **resumo** no alto da tela traz as médias por investigação e só conta o que a IA fez.
+- As respostas da Ajuda e a mensagem ao fornecedor ainda não registram modelo, tokens nem custo.
 - O log não guarda chaves nem mensagens de clientes.
 - No link público, a investigação ao vivo que falha não entra no log, porque a decisão anterior continua valendo.
 - O texto da IA em cada passo ajuda a conferir a decisão, mas não prova tudo o que pesou nela.

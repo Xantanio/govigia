@@ -213,8 +213,18 @@ TOPICOS = (
     ),
     Topico(
         "log", "Para que serve o Log da IA?",
-        "Ele mostra como a IA chegou a cada decisão: o que escreveu, os dados que recebeu, o que o validador disse, o tempo e os tokens. Dá para baixar em Excel ou em CSV. O Histórico é outra coisa: guarda o que as pessoas responderam.",
+        "Ele mostra como a IA chegou a cada decisão: o que escreveu, os dados que recebeu, o que o validador disse, o tempo, os tokens e o custo estimado. Dá para baixar em Excel ou em CSV. O Histórico é outra coisa: guarda o que as pessoas responderam.",
         ("log", "historico"), ("o que é o log", "diferença entre log e histórico", "como ver o raciocínio da ia", "baixar csv", "baixar o log", "exportar"), "log",
+    ),
+    Topico(
+        "custo", "Quanto custa usar a IA?",
+        "O Log da IA mostra uma estimativa em dólares: os tokens lidos e escritos vezes o preço do modelo no plano pago. No plano gratuito, nada é cobrado. Decisões simuladas por regra não têm custo.",
+        ("log",), ("custo da ia", "quanto a ia gasta", "preço dos tokens", "quantos tokens a ia usa"), "log",
+    ),
+    Topico(
+        "versao", "O que é a versão das instruções?",
+        "É um código do texto que orienta a IA do agente comprador. Se o texto muda, o código muda. Assim dá para saber quais decisões seguiram as mesmas instruções.",
+        ("log",), ("versão do prompt", "qual prompt foi usado", "código das instruções"), "log",
     ),
     Topico(
         "dados", "Os dados são reais?",

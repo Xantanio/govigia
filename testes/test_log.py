@@ -1,13 +1,16 @@
 import json
+from hashlib import sha256
 
+import pytest
 
+from agente.prompt import INSTRUCOES, VERSAO
 from agente.registro import Registro
 from agente.rotina import trabalhar
 from avaliacao.agente import FIM, HOJE, ModeloSimulado, montar_loja
-from modelos import ErroDoModelo, LimiteAtingido, ModeloHTTP, Uso
+from modelos import ErroDoModelo, LimiteAtingido, ModeloHTTP, Uso, custo
 from motor.parametros import Parametros
 from web.ao_vivo import _Narrado
-from web.log import linhas
+from web.log import linhas, resumo
 
 P = Parametros(orcamento=100_000)
 DEFEITO = "P-7391"
@@ -103,3 +106,34 @@ def test_uso_ao_vivo_nao_soma_o_de_outro_visitante():
     modelo = ModeloHTTP("http://x", "m", "chave")
     um, outro = (_Narrado(modelo, print, 1e12) for _ in range(2))
     assert um.uso is um._modelo.uso and um.uso is not outro.uso and um.uso is not modelo.uso
+
+
+def test_log_guarda_a_versao_das_instrucoes_e_estima_o_custo():
+    ia = Medido()
+    ia.nome = "openai/gpt-oss-120b"
+    registro, _ = rodar(ia)
+    itens = do_log(registro)
+    x, = itens
+    chamadas = len(ia.recebidos)
+    assert x["instrucoes"] == VERSAO and sha256(INSTRUCOES.encode()).hexdigest()[:8] in VERSAO
+    assert (x["entrada"], x["saida"]) == (100 * chamadas, 10 * chamadas)
+    assert x["custo"] == pytest.approx(chamadas * (100 * 0.33 + 10 * 0.71) / 1_000_000)
+    assert not any(VERSAO in recebido for recebido in ia.recebidos)
+    r = resumo(itens)
+    assert r["medidas"] == 1 and r["custo"] == x["custo"] and r["instrucoes"] == [VERSAO] and r["fontes"][0]["modelo"] == ia.nome
+
+
+def test_custo_fica_em_branco_quando_nao_da_para_saber():
+    assert custo("modelo-sem-preco", 100, 10) is custo("openai/gpt-oss-120b", None, None) is custo("openai/gpt-oss-120b", 0, 0) is None
+    registro, _ = rodar(Medido())  # o modelo de teste não está na tabela de preços
+    x, = do_log(registro)
+    assert x["custo"] is None and x["tokens"] > 0 and resumo([x])["custo"] is None
+
+
+def test_resumo_nao_mistura_a_simulacao_com_o_que_a_ia_fez():
+    ia = Medido()
+    ia.nome = "openai/gpt-oss-120b"
+    medida, simulada = do_log(rodar(ia)[0]), do_log(rodar(ModeloSimulado())[0])
+    junto = resumo(medida + simulada)
+    assert junto["medidas"] == junto["simuladas"] == 1 and junto["custo"] == medida[0]["custo"]
+    assert resumo(simulada)["medidas"] == 0 and resumo(simulada)["custo"] is None and simulada[0]["instrucoes"] == ""

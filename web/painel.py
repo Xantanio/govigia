@@ -21,6 +21,7 @@ from validador import Limites
 from loja import Caso
 from web.decisoes import QUEIXAS, acao, casos, destino, numero, plural, reais, situacao, tom
 from web.log import linhas as linhas_do_log
+from web.log import resumo as resumo_do_log
 
 DIAS_URGENTE = 7
 TAMANHO_DA_MENSAGEM = 400
@@ -155,6 +156,7 @@ class Painel:
             "conferir": conferir,
             "casos": historico_junto(investigados, historico),
             "log": log,
+            "uso_da_ia": resumo_do_log(log),
             "plano": plano,
             "fora": fora,
             "parados": parados,
