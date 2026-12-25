@@ -298,6 +298,14 @@ dialog.largo { width: min(640px, calc(100vw - 32px)); }
   .caso > summary { grid-template-columns: 14px 1fr; gap: 6px 14px; padding: 16px; } .caso > summary > * { grid-column: 2; }
   .caso > .detalhes { margin: 0 12px 14px; } .detalhes { padding: 18px; }
 }
+/* O cartão que está filtrando a lista: contorno na cor dele, fundo leve e um sinal de marcado no lugar da seta */
+.indicador { --cor: #e39a1f; } .indicador:has(> .esperar) { --cor: #8f98d3; } .indicador:has(> .manter) { --cor: #6f7bf0; } .indicador:has(> .investigar) { --cor: #c45fa0; } .indicador:has(> .outra_saida) { --cor: #e0644a; }
+button.indicador[aria-pressed="true"] { background: color-mix(in srgb, var(--cor) 9%, #fff); box-shadow: 0 0 0 2px var(--cor); }
+button.indicador[aria-pressed="true"]::before { content: ""; position: absolute; right: 18px; top: 28px; width: 24px; height: 24px; border-radius: 50%; background: var(--marinho); }
+button.indicador[aria-pressed="true"]::after { right: 27px; top: 33px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; }
+@media (max-width: 640px) {
+  button.indicador[aria-pressed="true"]::before { right: 12px; top: calc(50% - 12px); } button.indicador[aria-pressed="true"]::after { right: 21px; top: calc(50% - 7px); }
+}
 /* Movimento: só quando algo muda por ação da pessoa, e só para quem não pediu menos movimento no sistema */
 @media (prefers-reduced-motion: no-preference) {
   :root { interpolate-size: allow-keywords; }
