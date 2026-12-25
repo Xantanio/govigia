@@ -12,11 +12,11 @@
 
 Nos dados do desafio, alguns produtos faltam enquanto outros ficam parados:
 
-- A falta de produto custou cerca de **R$ 650 mil de margem em 12 meses**, quase três quartos disso na Black Friday e no Natal.
-- Há cerca de **R$ 1,2 milhão** em estoque para mais de 180 dias de venda, sem contar lançamentos.
+- A falta de produto custou de **R$ 490 mil a R$ 600 mil de margem em 12 meses**, três quartos disso na Black Friday e no Natal.
+- Há cerca de **R$ 2,2 milhões** em estoque além de 180 dias de venda. Desses, R$ 1 milhão é de produtos lançados há menos de 180 dias.
 - O cálculo de estoque não enxerga reclamações. Ele pode mandar comprar mais de um produto que está chegando vazado ao cliente.
 
-São estimativas do tamanho do problema, não ganhos garantidos.
+São estimativas do tamanho do problema, não ganhos garantidos. As contas e a nossa recomendação estão em [as cinco perguntas do case](docs/perguntas-do-case.md).
 
 ## Como funciona
 
