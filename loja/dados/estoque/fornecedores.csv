@@ -1,7 +1,7 @@
-fornecedor,nome_fornecedor
-SAB,Saboaria Morro Alto
-ESS,Essências do Vale
-CER,Cerâmica Pedra Clara
-TEX,Tecelagem Rio Manso
-INO,Inox Bela Forja
-PAP,Papelaria Três Pontas
+fornecedor,nome_fornecedor,email
+SAB,Saboaria Morro Alto,vendas@saboariamorroalto.example
+ESS,Essências do Vale,vendas@essenciasdovale.example
+CER,Cerâmica Pedra Clara,vendas@ceramicapedraclara.example
+TEX,Tecelagem Rio Manso,vendas@tecelagemriomanso.example
+INO,Inox Bela Forja,vendas@inoxbelaforja.example
+PAP,Papelaria Três Pontas,vendas@papelariatrespontas.example

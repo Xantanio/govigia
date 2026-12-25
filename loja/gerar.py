@@ -7,6 +7,7 @@ Uso: python -m loja.gerar
 """
 
 import json
+import unicodedata
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -179,6 +180,12 @@ class Loja:
     compras: list = field(default_factory=list)
 
 
+def _email(nome: str) -> str:
+    """Endereço inventado. O final .example é reservado: não existe e nunca vai existir."""
+    sem_acento = unicodedata.normalize("NFD", nome.lower()).encode("ascii", "ignore").decode()
+    return f"vendas@{sem_acento.replace(' ', '')}.example"
+
+
 def _demanda(item: Item, sorteio) -> np.ndarray:
     media = item.por_dia * SEMANA[DIAS.dayofweek]
     for pico, forca in PICOS:
@@ -270,7 +277,7 @@ def gerar() -> dict[str, pd.DataFrame]:
             columns=["sku", "marca", "descricao", "categoria", "status", "custo_unitario", "preco_venda", "fornecedor", "unidade_compra", "moq"],
         ),
         "estoque/fornecedores.csv": pd.DataFrame(
-            [(codigo, nome) for codigo, (nome, *_) in FORNECEDORES.items()], columns=["fornecedor", "nome_fornecedor"]
+            [(codigo, nome, _email(nome)) for codigo, (nome, *_) in FORNECEDORES.items()], columns=["fornecedor", "nome_fornecedor", "email"]
         ),
         "estoque/vendas_diarias.csv": vendas,
         "estoque/estoque_diario.csv": pd.DataFrame(loja.estoque, columns=["sku", "data", "estoque_disponivel"]),

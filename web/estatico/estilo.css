@@ -252,6 +252,7 @@ dialog form { display: grid; gap: 8px; }
 dialog label { font-weight: 700; font-size: 15px; margin-top: 12px; color: var(--tinta); }
 dialog input, dialog textarea { width: 100%; resize: vertical; background: var(--fundo); color: var(--tinta); border: 0; border-radius: 9px; padding: 11px 14px; }
 dialog.largo { width: min(640px, calc(100vw - 32px)); }
+.redacao .links { flex: none; } .redacao #para { margin-top: 2px; } .enviada .miudos { margin-top: 6px; }
 .redacao .cabeca { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: baseline; gap: 16px; } .redacao textarea { margin-top: 8px; line-height: 1.55; font-size: 15px; }
 .ajuda-da-ia { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .ajuda-da-ia .botao { flex: none; white-space: nowrap; }
 @media (max-width: 560px) { .ajuda-da-ia { flex-direction: column; align-items: stretch; gap: 8px; } }

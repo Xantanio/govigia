@@ -70,7 +70,8 @@ CAPITULOS = (
         (("Na janela da mensagem", (
             ("Texto padrão", "O sistema monta com o produto, as datas e as quantidades."),
             ("Escrever com IA", "Uma IA redige com os mesmos dados. O sistema confere os números e as datas antes de mostrar. O botão só aparece quando a IA está ligada."),
-            ("Desfazer", "Volta ao texto que estava antes da IA."),
+            ("Desfazer e Refazer", "Desfazer volta ao texto de antes da IA. Refazer traz de novo o texto seguinte, com o que você tinha mudado."),
+            ("Para", "O e-mail do fornecedor. Na loja da demonstração, ele é inventado."),
             ("Dados usados na mensagem", "Tudo o que o sistema sabe do caso, para você conferir."),
         )),),
         ("mensagem",), "precisa", DIA,

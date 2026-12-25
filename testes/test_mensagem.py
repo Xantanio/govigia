@@ -174,6 +174,18 @@ def test_link_publico_sem_chave_fica_no_texto_padrao(painel):
     assert aviso(cliente.get("/api/painel").json())["mensagem"]
 
 
+def test_o_email_aparece_na_tela_e_nao_vai_para_a_ia(painel):
+    redator, ia = com_ia({"mensagem": BOA})
+    cliente = abrir(painel, redator)
+    d = cliente.get("/api/painel").json()
+    x = aviso(d)
+    assert x["para"] == "vendas@inoxbelaforja.example" and all(e.endswith(".example") for e in painel.emails.values())
+    assert {y["para"] for y in d["pendentes"] if y["tipo"] != "avisar_fornecedor"} == {""}
+    cliente.post(f"/api/decisoes/{x['id']}/mensagem", json={})
+    do_comprador = json.dumps([d_ for d_ in Registro(painel.registro).itens()], ensure_ascii=False)
+    assert "@" not in json.dumps(ia.recebidos) + do_comprador + json.dumps(painel._consultas.fornecedor("COZ-307"))
+
+
 def test_limpar_mantem_os_paragrafos():
     assert limpar(" Olá.  Tudo\tbem?\r\n\r\n\r\n\r\nFim.\u202e ") == "Olá. Tudo bem?\n\nFim."
 

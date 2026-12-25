@@ -636,7 +636,7 @@ function telaHistorico() {
     produto(x.sku),
     h("div", {},
       comFigura(x.tipo, x.acao),
-      x.mensagem && h("details", { class: "enviada" }, h("summary", {}, "Ver a mensagem"), h("p", { class: "carta" }, x.mensagem)),
+      x.mensagem && h("details", { class: "enviada" }, h("summary", {}, "Ver a mensagem"), x.para && h("p", { class: "miudos" }, `Para: ${x.para}`), h("p", { class: "carta" }, x.mensagem)),
       h("p", { class: "por" }, x.destino),
       h("div", { class: "links" },
         x.mensagem && x.situacao.fase === "aprovada" && copiar(x.mensagem),
@@ -725,11 +725,31 @@ function prepararMensagem(x, mostrar) {
   $("mensagem").value = x.mensagem;
   $("mensagem").setSelectionRange(0, 0);
   $("mensagem").scrollTop = 0;
-  $("desfazer").hidden = true;
+  versoes = [x.mensagem];
+  versao = 0;
+  $("para").hidden = !x.para;
+  $("para").textContent = `Para: ${x.para}${painel.loja ? " (endereço inventado)" : ""}`;
   $("fatos-da-mensagem").hidden = !x.fatos.length;
   $("fatos-da-mensagem").open = false;
   $("fatos-da-mensagem").querySelector("dl").replaceChildren(...x.fatos.map((f) => h("div", {}, h("dt", {}, f.rotulo), h("dd", {}, f.valor))));
   mostrarRedator(x.fatos.length ? "Texto padrão, preenchido pelo sistema. Mude o que quiser." : "Texto escrito pelo comprador. Mude o que quiser.");
+}
+
+let versoes = [], versao = 0;  // os textos desta janela. O que a pessoa digitou fica guardado na versão em que ela estava
+
+function irParaVersao(qual) {
+  versoes[versao] = $("mensagem").value;
+  versao = qual;
+  $("mensagem").value = versoes[versao];
+  $("mensagem").scrollTop = 0;
+}
+
+for (const [botao, passo, estado] of [["desfazer", -1, "O texto anterior voltou."], ["refazer", 1, "O texto seguinte voltou, com o que você tinha mudado."]]) {
+  $(botao).addEventListener("click", () => {
+    irParaVersao(versao + passo);
+    mostrarRedator(estado);
+    if ($(botao).hidden) $(passo < 0 ? "refazer" : "desfazer").focus();
+  });
 }
 
 function mostrarRedator(estado, escrevendo = false) {
@@ -738,6 +758,8 @@ function mostrarRedator(estado, escrevendo = false) {
   $("redigir").disabled = $("confirmar").disabled = $("mensagem").readOnly = escrevendo;
   $("redigir").textContent = escrevendo ? "Escrevendo…" : "Escrever com IA";
   $("estado-da-mensagem").textContent = estado;
+  $("desfazer").hidden = escrevendo || versao === 0;
+  $("refazer").hidden = escrevendo || versao === versoes.length - 1;
 }
 
 $("redigir").addEventListener("click", async () => {
@@ -749,10 +771,10 @@ $("redigir").addEventListener("click", async () => {
     redator = r;
     if (pergunta !== desta) return;
     // Sem a IA, o que a pessoa já tinha mudado vale mais que o texto padrão.
-    if (r.da_ia) $("mensagem").value = r.texto;
-    $("mensagem").scrollTop = 0;
-    $("desfazer").hidden = !r.da_ia;
-    $("desfazer").onclick = () => { $("mensagem").value = antes; $("desfazer").hidden = true; mostrarRedator("O texto anterior voltou."); };
+    if (r.da_ia) {
+      versoes = [...versoes.slice(0, versao + 1), r.texto];
+      irParaVersao(versao + 1);
+    }
     estado = r.da_ia ? "Escrito pela IA, com os números conferidos. Leia antes de aprovar." : antes === x.mensagem ? r.motivo : r.motivo.replace("Ficou o texto padrão, com os mesmos dados.", "O seu texto continua aqui.");
   } catch (erro) {
     estado = `${semResposta(erro)} O texto continua aqui.`;

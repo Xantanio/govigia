@@ -67,6 +67,13 @@ def nomes_dos_fornecedores(pasta: Path) -> dict[str, str]:
     return dict(pd.read_csv(arquivo)[["fornecedor", "nome_fornecedor"]].values) if arquivo.exists() else {}
 
 
+def emails_dos_fornecedores(pasta: Path) -> dict[str, str]:
+    """Só para a tela mostrar. O comprador e a IA não recebem o endereço."""
+    arquivo = pasta / "fornecedores.csv"
+    tabela = pd.read_csv(arquivo) if arquivo.exists() else pd.DataFrame()
+    return dict(tabela[["fornecedor", "email"]].dropna().values) if "email" in tabela else {}
+
+
 def preparar_demo(args, base, compras, hoje, fim) -> dict:
     """As queixas, as decisões e o rodapé da demonstração, com a loja inventada ou com outra pasta."""
     da_loja = args.atendimento == loja.DADOS / "atendimento"
@@ -101,7 +108,7 @@ def montar(args, erro) -> Painel:
         erro(problema)
     comum = {
         "base": base, "compras": compras, "hoje": hoje, "fim": pd.Timestamp(args.fim),
-        "fornecedores": nomes_dos_fornecedores(args.estoque), "parametros": carregar_parametros(args.estoque),
+        "fornecedores": nomes_dos_fornecedores(args.estoque), "emails": emails_dos_fornecedores(args.estoque), "parametros": carregar_parametros(args.estoque),
         "registro": args.registro,
     }
     if not args.demo:

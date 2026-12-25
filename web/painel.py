@@ -50,6 +50,7 @@ class Painel:
     registro: Path
     queixas: pd.DataFrame | None = None  # None: ninguém leu as reclamações
     fornecedores: dict[str, str] = field(default_factory=dict)
+    emails: dict[str, str] = field(default_factory=dict)  # por fornecedor, só para mostrar na mensagem
     parametros: Parametros = Parametros()
     rodape: str = ""  # na demonstração, diz o que é inventado e de onde vêm as decisões
     loja: dict[str, str] | None = None  # nome e apresentação, só na loja inventada
@@ -85,6 +86,9 @@ class Painel:
         with self._tranca:  # lê o arquivo de novo: o agente pode ter gravado algo pelo terminal
             registro = registro or Registro(self.registro)
             return registro.responder(id_, aprovar, pessoa, self.parametros.orcamento, motivo, self.em_alerta, mensagem)
+
+    def _para(self, d: dict) -> str:
+        return self.emails.get(self.base.skus.loc[d["sku"], "fornecedor"], "") if d["tipo"] == "avisar_fornecedor" else ""
 
     def ocorrencia(self, sku: str) -> Ocorrencia | None:
         """O pedido atrasado ou o surto de defeito deste produto, para a mensagem ao fornecedor."""
@@ -254,7 +258,7 @@ class Painel:
         return {
             "id": d["id"], "sku": d["sku"], "dia": d["dia"], "tipo": d["tipo"], "acao": acao(d), "valor": d["valor"],
             "motivos": d["motivos"],
-            "mensagem": rascunho, "fatos": fatos,
+            "mensagem": rascunho, "fatos": fatos, "para": self._para(d),
             "numeros": [{"rotulo": r, "valor": v} for r, v in numeros],
             "prazo": self._prazo(d["sku"]) if d["tipo"] == "comprar" else None,
             "caso": f"{d['dia']}-{d['sku']}" if d.get("origem") == "agente" else None,
@@ -276,6 +280,7 @@ class Painel:
                     "pessoa": "" if feita_sozinha or quem == "regra" else quem,
                     "quando": d.get("respondido_em", ""),  # respostas antigas não guardavam a hora
                     "situacao": situacao(d), "destino": destino(d), "mensagem": d.get("mensagem_aprovada") or d["parametros"].get("mensagem", ""),
+                    "para": self._para(d),
                     "caso": f"{d['dia']}-{d['sku']}" if d.get("origem") == "agente" else None,
                 }
             )
