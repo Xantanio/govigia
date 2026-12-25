@@ -363,6 +363,35 @@ def test_agente_recebe_o_motivo_no_dia_seguinte():
     assert "Esperar o laudo do lote novo" in [d.get("motivo_da_recusa") for d in vistos[0]["decisoes_anteriores"]]
 
 
+@pytest.mark.parametrize("texto, nivel", [("Sem comprar, vai faltar", "executada"), ("Sem comprar, faltariam 98.765 unidades", "aguardando")])
+def test_compra_com_numero_inventado_espera_uma_pessoa(texto, nivel):
+    class Escreve(ModeloSimulado):
+        def responder_json(self, instrucoes, conteudo):
+            r = super().responder_json(instrucoes, conteudo)
+            if "decisao" in r:
+                r["decisao"]["justificativa"] = texto
+            return r
+
+    atrasado = next(s for s in INVESTIGACOES if s.nome == "ATRASADO")
+    decisoes = [d for d in provar([Escreve()], situacoes=[atrasado]).decisoes if d["origem"] == "agente"]
+    compra = next(d for d in decisoes if d["tipo"] == "comprar")
+    assert compra["status"] == nivel
+    assert ("98.765" in " ".join(compra["motivos"])) == (nivel == "aguardando") == (compra.get("numeros_a_conferir") == ["98.765"])
+
+
+def test_segurar_com_numero_inventado_continua_valendo():
+    class Escreve(ModeloSimulado):
+        def responder_json(self, instrucoes, conteudo):
+            r = super().responder_json(instrucoes, conteudo)
+            if "decisao" in r:
+                r["decisao"]["justificativa"] = "São 98.765 queixas"
+            return r
+
+    defeito = next(s for s in SITUACOES if s.nome == "DEFEITO")
+    segurou = next(d for d in provar([Escreve()], situacoes=[defeito]).decisoes if d["tipo"] == "segurar")
+    assert segurou["status"] == "executada" and segurou["numeros_a_conferir"] == ["98.765"]
+
+
 def test_registro_interrompido_e_registro_corrompido(tmp_path):
     arquivo = tmp_path / "r.jsonl"
     segurar = Acao("segurar", "A", dias=3)

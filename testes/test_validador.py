@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from validador import Acao, AcaoInvalida, Limites, Nivel, Produto, Situacao, conferir_conjunto, validar
+from validador import Acao, AcaoInvalida, Limites, Nivel, Produto, Situacao, com_numeros_a_conferir, conferir_conjunto, fora_dos_dados, validar
 
 PRODUTO = Produto("A", custo_unitario=10.0, unidades_por_lote=100, estoque=500, lotes_recomendados=50, a_caminho=0, limite_de_estoque=9_000, excesso=400, preco_venda=15.0)  # lote: R$ 1.000
 LIVRE = Situacao(orcamento=100_000, em_alerta=())
@@ -139,3 +139,27 @@ def test_decisao_nao_se_contradiz(tipos, vale):
     else:
         with pytest.raises(AcaoInvalida):
             conferir_conjunto(acoes)
+
+
+@pytest.mark.parametrize("texto, soltos", [
+    ("Faltariam 1.234 unidades, 80.36 por mil (passo 1)", []),
+    ("Queda de 25%, e o limite é 180 dias", []),
+    ("1-2 mostram que as queixas pararam; estoque para 20 dias", []),
+    ("Vende cerca de 170 por semana", []),  # 168, arredondado
+    ("Faltariam 5.678 unidades, e o ganho é de R$ 99,50", ["5.678", "99,50"]),
+])
+def test_numero_que_nao_esta_nos_dados_e_apontado(texto, soltos):
+    assert fora_dos_dados(texto, {"falta": 1234, "taxa": 80.36, "queda": 0.25, "semanas": [{"vendidas": 168}], "dura": 20}) == soltos
+
+
+def test_conta_com_as_semanas_e_conhecida():
+    semanas = [{"inicio": "2026-01-04", "vendidas": v} for v in (100, 100, 100, 100, 50, 60, 70, 57)]
+    assert fora_dos_dados("Vendeu 237 em 4 semanas, contra 400: caiu 41%", {"semanas": semanas}) == []
+    assert fora_dos_dados("Vendeu 251 em 4 semanas", {"semanas": semanas}) == ["251"]
+
+
+def test_numero_fora_dos_dados_tira_a_compra_do_automatico():
+    livre, barrada = comprar(1), comprar(1, produto=None)
+    assert com_numeros_a_conferir(livre, []) is livre and com_numeros_a_conferir(barrada, ["77"]) is barrada
+    conferida = com_numeros_a_conferir(livre, ["77", "5.678"])
+    assert conferida.nivel == Nivel.APROVACAO and "77; 5.678" in conferida.motivos[-1] and conferida.valor == livre.valor

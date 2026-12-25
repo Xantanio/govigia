@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 import pandas as pd
 
 from agente.fornecedor import DIAS_ATE_COBRAR_DE_NOVO, achar
-from agente.investigador import IAIndisponivel, Investigador
+from agente.investigador import IAIndisponivel, Investigacao, Investigador
 from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, Registro, alerta_novo
 from agente.triagem import RECLAMACOES, alertas_recentes, decidir_por_regra, escolher_casos, vendas_em_queda
 from ferramentas import Consultas
@@ -23,7 +23,7 @@ from motor.dados import BaseEstoque, em_unidades
 from motor.liquidacao import LIQUIDAR, recomendar
 from motor.parametros import Parametros
 from motor.plano import Plano, montar_plano
-from validador import Acao, Limites, Nivel, Produto, Situacao, validar
+from validador import Acao, Limites, Nivel, Produto, Situacao, com_numeros_a_conferir, fora_dos_dados, validar
 
 # Sinais do plano. Sozinhos, uma regra resolve. No caso do agente, servem de contexto.
 CONFLITOS = {
@@ -103,6 +103,15 @@ def _montar_caso(sku: str, sinais: list[str], plano: Plano, base: BaseEstoque, h
         "compra_sem_aprovacao_ate": limites.compra_sozinho,
         "decisoes_anteriores": anteriores[-5:],
     }
+
+
+def _numeros_a_conferir(fim: Investigacao, caso: dict) -> list[str]:
+    """Os números da justificativa que não estão no que o agente viu nem no que ele propôs."""
+    consultas = [(p["argumentos"], p["resultado"]) for p in fim.passos if "resultado" in p]
+    propostas = [(a.lotes, a.dias, a.unidades, a.desconto, v.valor) for a, v in fim.acoes]
+    # O que a própria IA escreveu antes não serve de prova.
+    visto = caso | {"decisoes_anteriores": [d | {"justificativa": None} for d in caso["decisoes_anteriores"]]}
+    return fora_dos_dados(fim.justificativa, consultas, propostas, visto)
 
 
 def _cancelar(registro: Registro, venceu, motivo: str) -> list[tuple[str, str]]:
@@ -258,13 +267,16 @@ def trabalhar(
             break
         contexto = {
             "origem": "agente", "conflitos": caso["conflitos"], "justificativa": fim_do_caso.justificativa,
-            "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo, "plano": caso["plano"],
-            "visto": {c: caso[c] for c in ("margem_por_unidade", "saldo_disponivel", "compra_sem_aprovacao_ate")}, **lidas,
+            "evidencias": list(fim_do_caso.evidencias), "modelo": fim_do_caso.modelo, "plano": caso["plano"], **lidas,
         }
         do_log = {"passos": fim_do_caso.passos, "execucao": fim_do_caso.execucao}
         if not fim_do_caso.decidiu:
             resultado.decisoes.append(registro.anotar_sem_decisao(hoje, sku, **contexto, **do_log))
+        if a_conferir := _numeros_a_conferir(fim_do_caso, caso):
+            contexto["numeros_a_conferir"] = a_conferir
         for n, (acao, veredito) in enumerate(fim_do_caso.acoes):
+            if acao.tipo == "comprar":
+                veredito = com_numeros_a_conferir(veredito, a_conferir)
             resultado.decisoes.append(registro.anotar(hoje, acao, veredito, **contexto, **(do_log if n == 0 else {})))  # uma vez por caso basta
         # Se o comprador não escreveu ao fornecedor, a regra propõe quando há atraso ou surto de defeito.
         if not _avisado(sku, hoje, registro) and (achado := achar(consultas, sku, str(base.skus.loc[sku].get("descricao") or sku))):
