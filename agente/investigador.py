@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
-from agente.prompt import INSTRUCOES, montar_conteudo
+from agente.prompt import INSTRUCOES, VERSAO, montar_conteudo
 from agente.triagem import PEDIDO_ATRASADO, RECLAMACOES, RECLAMACOES_RECENTES, VENDA_MUDOU
 from ferramentas import ErroDeFerramenta, Ferramenta
 from modelos import ErroDoModelo, LimiteAtingido, Modelo
@@ -108,6 +108,7 @@ def _medir(modelo: Modelo, passo: int, execucao: dict):
     uso = getattr(modelo, "uso", None)
     if uso:
         execucao.setdefault("inicio", f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}")
+        execucao["instrucoes"] = VERSAO
         antes, relogio = replace(uso), time.monotonic()
     try:
         yield

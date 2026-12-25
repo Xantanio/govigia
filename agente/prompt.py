@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Mapping
+from hashlib import sha256
 
 from ferramentas import Ferramenta
 
@@ -40,6 +41,10 @@ Como pesar:
 - Dado que falta não é boa notícia. Diga que ele falta.
 Antes de comprar uma quantidade diferente da do plano, simule essa quantidade.
 Um validador confere os limites depois de você. Se ele recusar, corrija a decisão."""
+
+
+# O código muda com qualquer alteração do texto, mesmo que ninguém troque o número. Fica só no log: a IA não recebe.
+VERSAO = f"v7-{sha256(INSTRUCOES.encode()).hexdigest()[:8]}"
 
 
 def montar_conteudo(caso: Mapping, ferramentas: Mapping[str, Ferramenta], passos: list[dict], restantes: int) -> str:

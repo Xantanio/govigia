@@ -85,7 +85,7 @@ main { max-width: 1240px; margin: auto; padding: 36px 32px 56px; container-type:
 .dia { display: grid; grid-template-columns: minmax(0, 1.75fr) repeat(3, minmax(0, 1fr)); gap: 14px; }
 .destaque { display: flex; flex-direction: column; background: var(--marinho); color: #dfe2f6; border-radius: var(--canto); padding: 26px 28px 24px; }
 
-.destaque h1 { color: #fff; text-wrap: balance; } .destaque > p { margin-top: 10px; }
+.destaque :is(h1, h2) { color: #fff; font-size: 28px; line-height: 1.2; text-wrap: balance; } .destaque > p { margin-top: 10px; }
 .andamento { margin-top: auto; padding-top: 24px; font-size: 14px; } .andamento p { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .trilha { height: 6px; border-radius: 3px; background: #ffffff2b; overflow: hidden; } .trilha i { display: block; height: 100%; border-radius: 3px; background: var(--marca); }
 .destaque .link { color: var(--marca); font-size: 14px; } .destaque :focus-visible { outline-color: var(--marca); }
@@ -96,6 +96,7 @@ main { max-width: 1240px; margin: auto; padding: 36px 32px 56px; container-type:
 .indicador.perigo b { color: var(--coral); }
 .dia .barra { height: 12px; border-radius: 6px; margin: 0; background: #ffffff2b; } .destaque .cores { flex-wrap: wrap; justify-content: flex-start; gap: 2px 16px; } .cores i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; background: #ffffff4d; }
 .indicador > .cor + b { margin-top: 0; } .indicador > .cor { width: 20px; height: 20px; border-radius: 6px; margin: 8px 0 18px; } .indicador strong { display: block; color: var(--tinta); } .indicador .miudos { display: block; margin-top: 4px; }
+.apoio + .dia { margin-top: 22px; }
 .dia.solto { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } .solto .destaque { grid-column: 1 / -1; }
 button.indicador::after { content: ""; position: absolute; right: 26px; top: 38px; width: 8px; height: 8px; border: solid var(--suave); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 button.indicador:hover { box-shadow: 0 0 0 1px var(--linha), 0 6px 18px #1c21481f; } button.indicador:hover::after { border-color: var(--acao); }
@@ -365,6 +366,7 @@ button.indicador[aria-pressed="true"]::after { right: 27px; top: 33px; width: 6p
 .investigacao > summary > *, .caso > summary > * { min-width: 0; }
 .investigacao .acao, .investigacao .modelo { font-weight: 700; color: var(--tinta); }
 .investigacao .selo { margin-bottom: 4px; }
+.medidas { margin: 14px 24px 0; }
 .etapas { list-style: none; margin: 0 24px; padding: 8px 0 24px; }
 .etapa { position: relative; padding: 0 0 24px 30px; }
 .etapa:last-child { padding-bottom: 0; }
@@ -382,7 +384,7 @@ button.indicador[aria-pressed="true"]::after { right: 27px; top: 33px; width: 6p
 @container (max-width: 880px) { .investigacao > summary { grid-template-columns: 14px 1fr 1fr; } .investigacao > summary > :nth-child(3), .investigacao > summary > :nth-child(4) { grid-column: 2; } .investigacao > summary > :nth-child(4) { grid-column: 3; } }
 @media (max-width: 640px) {
   .investigacao > summary { grid-template-columns: 14px 1fr; padding: 16px; } .investigacao > summary > * { grid-column: 2 !important; }
-  .etapas { margin: 0 16px; }
+  .medidas { margin: 12px 16px 0; } .etapas { margin: 0 16px; }
 }
 
 /* Cenários. A mesma cor quer dizer a mesma coisa nos dois gráficos: cinza é o que já existe, azul é o plano atual, laranja é o cenário. */

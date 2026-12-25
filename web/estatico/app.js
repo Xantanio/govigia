@@ -35,7 +35,7 @@ const sinais = (lista) => lista.map((s) => h("span", { class: "sinal" }, s));
 const FIGURAS = {
   comprar: "M4 5h2l2 9h9l2-6.500H6.700M9.500 18.500h.01M16 18.500h.01", adiada: "M12 7.500V12l3 2M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",
   suspensa: "M9 7v10M15 7v10", pausar_venda: "M9 7v10M15 7v10", liquidar: "M5 5h6l8 8-6 6-8-8zM8.500 8.500h.01",
-  avisar_fornecedor: "M4 6.500h16v11H4zM4.500 7l7.500 6 7.500-6", sem_decisao: "M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 17h.01",
+  texto: "M5 7h14M5 12h14M5 17h8", avisar_fornecedor: "M4 6.500h16v11H4zM4.500 7l7.500 6 7.500-6", sem_decisao: "M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 17h.01",
   alerta: "M12 5 4 19h16zM12 10.500v3.500M12 16.500h.01", orcamento: "M4 7.500h16v10H4zM4 11h16", parado: "M12 4l7 4v8l-7 4-7-4V8zM5 8l7 4 7-4M12 12v8", espera: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 8.500V12l2.500 2", feito: "M5.500 12.500 10 17l8.500-9.500",
 };
 function figura(nome) {
@@ -703,6 +703,25 @@ function telaHistorico() {
 const quandoFoi = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 const duracao = (s) => (s < 60 ? `${s.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
 const gasto = (x) => [x.segundos != null && duracao(x.segundos), x.tokens != null && contar(x.tokens, "token", "tokens")].filter(Boolean).join(", ");
+const dolares = (v) => (v > 0 && v < 0.0001 ? "menos de US$ 0,0001" : v.toLocaleString("pt-BR", { style: "currency", currency: "USD", maximumFractionDigits: 4 }));
+
+/** Só o que foi medido com a IA. O que a regra simulou não gastou nada e não entra nas médias. */
+function resumoDaIA() {
+  const u = painel.uso_da_ia;
+  if (!u.medidas) return u.simuladas > 0 && h("p", { class: "apoio" }, "Estas investigações foram simuladas por regra, sem IA. Por isso não há tempo, tokens nem custo para mostrar.");
+  const versao = u.instrucoes.length > 0 && ` ${u.instrucoes.length > 1 ? "Versões" : "Versão"} das instruções: ${u.instrucoes.join(", ")}.`;
+  const numero = (icone, ...resto) => indicador(figura(icone), ...resto);
+  return h("div", { class: "dia" },
+    h("section", { class: "destaque" },
+      h("h2", {}, u.custo == null ? "Custo não calculado" : `${dolares(u.custo)} por investigação`),
+      h("p", {}, u.custo == null ? "Falta o preço de um dos modelos ou o uso de uma das chamadas." : "É o que custaria no plano pago. No plano gratuito, nada é cobrado."),
+      h("div", { class: "andamento" },
+        h("p", {}, `${contar(u.medidas, "investigação", "investigações")} com ${u.modelos.join(" e ")}.`, versao),
+        u.custo != null && h("p", {}, h("span", {}, `Preços de ${dia(u.precos_de)}: `, u.fontes.map((f, i) => [i > 0 && ", ", h("a", { class: "link", href: f.endereco, target: "_blank", rel: "noopener" }, f.modelo)]))))),
+    numero("texto", u.entrada == null ? "?" : contar(u.entrada + u.saida, "token", "tokens"), u.entrada == null ? "não medidos" : `por investigação: ${inteiro(u.entrada)} lidos e ${inteiro(u.saida)} escritos`),
+    numero("espera", duracao(u.segundos), "por investigação, com a espera pelo modelo"),
+    numero("alerta", contar(u.falhas, "falha", "falhas"), `do modelo, e ${contar(u.recusadas, "resposta recusada", "respostas recusadas")}`, null, u.falhas > 0));
+}
 
 function etapaDoLog(e, simulada) {
   const lado = (titulo, ...conteudo) => h("div", {}, h("h5", {}, titulo), conteudo);
@@ -724,8 +743,9 @@ function linhaDoLog(x) {
       h("div", {}, comFigura(x.tom, x.acao, x.valor > 0 && ` por ${reais(x.valor)}`), x.mais.length > 0 && h("p", { class: "miudos" }, `Também: ${x.mais.join(", ").toLocaleLowerCase("pt-BR")}`)),
       h("div", {}, selo(x.situacao), tropecos && h("p", { class: "miudos" }, tropecos)),
       h("div", {}, h("p", { class: "modelo" }, x.modelo), h("p", { class: "miudos" }, x.inicio ? `Rodou em ${quandoFoi(x.inicio)}` : `Decisão do dia ${dia(x.dia)}`),
-        gasto(x) ? h("p", { class: "miudos" }, gasto(x)) : !x.simulada && h("p", { class: "miudos" }, "Tempo e tokens não medidos"))));
-  const encher = () => no.children.length === 1 && no.append(h("ol", { class: "etapas" }, x.etapas.map((e) => etapaDoLog(e, x.simulada))));
+        gasto(x) ? h("p", { class: "miudos" }, [gasto(x), x.custo > 0 && dolares(x.custo)].filter(Boolean).join(", ")) : !x.simulada && h("p", { class: "miudos" }, "Tempo e tokens não medidos"))));
+  const medidas = [x.instrucoes && `Versão das instruções: ${x.instrucoes}.`, x.entrada != null && `${contar(x.entrada, "token lido", "tokens lidos")} e ${contar(x.saida, "escrito", "escritos")}.`].filter(Boolean).join(" ");
+  const encher = () => no.children.length === 1 && no.append(medidas && h("p", { class: "miudos medidas" }, medidas), h("ol", { class: "etapas" }, x.etapas.map((e) => etapaDoLog(e, x.simulada))));
   if (no.open) encher();
   no.querySelector("summary").addEventListener("click", encher);
   no.addEventListener("toggle", () => { no.open ? logAbertos.add(x.chave) : logAbertos.delete(x.chave); encher(); });
@@ -739,6 +759,7 @@ function telaLog() {
         [nome, "As investigações da lista, com os filtros", () => baixar("log", formato, "log-da-ia", { chaves: aplicar(painel.log).map((x) => x.chave) })]))),
     h("p", { class: "apoio" }, "O texto da IA ajuda a conferir a decisão, mas não prova tudo o que pesou nela. Por isso, os dados que ela recebeu aparecem ao lado. ",
       h("button", { class: "link", onclick: () => ir("historico") }, "As respostas das pessoas estão no Histórico")),
+    resumoDaIA(),
     ...listagem(painel.log, (lista) => h("div", { class: "log" }, lista.map(linhaDoLog)), "A IA ainda não investigou nenhum produto."),
   ];
 }
