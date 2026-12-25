@@ -31,7 +31,9 @@ O link já funciona assim, com as decisões prontas e sem gastar IA.
 
 3. Em **Deployments**, use **Redeploy** na publicação mais recente. As variáveis novas só valem depois disso.
 
-A chave nunca vai para o navegador nem para o repositório.
+A chave nunca vai para o navegador nem para o repositório. Não crie `GOVIGIA_IA_MODELO_RESERVA`: sem ela, só responde o modelo que testamos.
+
+O site faz até 10 investigações por dia, e a conta zera às 21h de Fortaleza (meia-noite UTC). Cada uma gasta em média 4 chamadas e 10 mil tokens. As dez usam cerca de metade da cota gratuita do Groq, de 200 mil tokens por dia. Se a cota acabar, a decisão gravada continua valendo.
 
 ## 3. Ligar a IA da Ajuda e da mensagem ao fornecedor (opcional)
 

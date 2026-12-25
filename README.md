@@ -2,7 +2,7 @@
 
 **Um comprador de estoque com IA que escuta o cliente antes de comprar.** Ele ajuda o time de estoque a decidir o que comprar, o que segurar e o que liquidar, com foco na Black Friday e no Natal.
 
-> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada. As decisões do agente comprador são de uma IA real e já vêm gravadas. Para ver no seu computador, siga [Como rodar](#como-rodar).
+> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada. As decisões do agente comprador são de uma IA real e já vêm gravadas. Dentro de um caso, o botão **Investigar agora com a IA** chama o agente ao vivo, até 10 vezes por dia. Para ver no seu computador, siga [Como rodar](#como-rodar).
 
 ![Tela com as decisões do agente comprador](docs/tela-decisoes.png)
 
@@ -21,7 +21,7 @@ São estimativas do tamanho do problema, não ganhos garantidos. As contas e a n
 ## Como funciona
 
 1. **Um cálculo** prevê a demanda e monta o plano de compras que cabe no orçamento.
-2. **A IA lê as reclamações** dos clientes, com os dados pessoais mascarados. Uma regra avisa quando há um surto.
+2. **A IA lê as reclamações** dos clientes. Antes, o código esconde CPF, telefone, e-mail, cartão, CEP e número do pedido. Uma regra avisa quando há um surto.
 3. **O agente comprador investiga os casos difíceis**: consulta vendas, estoque, fornecedor e reclamações, um passo de cada vez, e decide.
 4. **Um validador em código** barra o que passa dos limites, mesmo que a IA erre.
 5. **Uma pessoa aprova** o que é caro ou arriscado.
@@ -78,8 +78,13 @@ Para rodar os testes, use `pytest`. Para usar a IA real, outros dados ou refazer
 
 ## Próximos passos
 
-- **Aprender com as recusas.** Hoje o agente já lê por que uma pessoa recusou uma compra do mesmo produto. A ideia é juntar os motivos de todas as recusas e sugerir regras novas. Cada regra seria testada no histórico e só valeria com a aprovação de uma pessoa.
-- **Medir mais.** Repetir os testes várias vezes, com mais casos, e avaliar também a quantidade comprada.
+1. **Aprender com as recusas.** Juntar os motivos das recusas e sugerir regras novas, testadas no histórico e aprovadas por uma pessoa.
+2. **Medir mais.** Repetir os testes, com mais casos, e avaliar também a quantidade comprada.
+3. **Conferir o resultado depois.** Comparar cada decisão com o que aconteceu na venda, para saber se a IA acertou na prática.
+4. **Registrar todo uso da IA.** Guardar modelo, tokens, custo e versão das instruções também na Ajuda e na mensagem ao fornecedor.
+5. **Proteger mais os dados.** Esconder também nomes e endereços nas mensagens dos clientes, o que o uso real exigiria.
+6. **Ligar aos sistemas da empresa.** Ler o estoque do ERP e enviar compras e mensagens de verdade, com login e permissões por pessoa.
+7. **Avisar o time.** Mandar por Slack ou e-mail as decisões que esperam aprovação.
 
 ## Dados
 
