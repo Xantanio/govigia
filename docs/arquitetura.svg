@@ -107,6 +107,12 @@
 <text x="945" y="492" font-size="19" font-weight="700" fill="#111827">Situações inventadas</text>
 <text x="945" y="517" font-size="15" font-weight="400" fill="#374151">Casos de resposta conhecida,</text>
 <text x="945" y="539" font-size="15" font-weight="400" fill="#374151">comparados a uma regra</text>
+<rect x="905" y="640" width="300" height="139" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
+<text x="925" y="667" font-size="13" font-weight="700" fill="#2563EB">SERVIDOR MCP</text>
+<text x="925" y="692" font-size="19" font-weight="700" fill="#111827">Claude Desktop</text>
+<text x="925" y="717" font-size="15" font-weight="400" fill="#374151">Usa as mesmas consultas do</text>
+<text x="925" y="739" font-size="15" font-weight="400" fill="#374151">assistente, só na loja inventada.</text>
+<text x="925" y="761" font-size="15" font-weight="400" fill="#374151">Só lê, e fica fora do site</text>
 <path d="M860 960 L901 960" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
 <rect x="905" y="890" width="300" height="139" rx="12" fill="#FFF1D6" stroke="#B45309" stroke-width="2"/>
 <text x="925" y="917" font-size="13" font-weight="700" fill="#B45309">IA SIMPLES</text>

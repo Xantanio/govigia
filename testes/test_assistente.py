@@ -13,6 +13,7 @@ from assistente.manual import TOPICOS
 from avaliacao.assistente import PROVAS, corrigir, montar_loja, notas
 from ferramentas import ErroDeFerramenta
 from modelos import ErroDoModelo, LimiteAtingido
+from web.decisoes import reais
 from web.cota import INVESTIGACOES, PERGUNTAS, CotaLocal, CotaRedis, NaoPode
 from web.publico import criar_publico
 from web.servidor import criar_app
@@ -101,7 +102,11 @@ def test_ia_recebe_o_que_ha_na_tela_aberta(consultas):
 def test_consultas_batem_com_a_tela(painel, consultas):
     d = painel.dados()
     fatos = {f["rotulo"]: f["valor"] for f in consultas.resumo()["fatos"]}
-    assert fatos["Decisões esperando aprovação"] == str(d["resumo"]["aguardando"])
+    assert fatos["Decisões esperando aprovação"].startswith(f"{d['resumo']['aguardando']} decisões: ")
+    compras = [x["valor"] for x in d["pendentes"] if x["tipo"] == "comprar"]
+    assert len(compras) < d["resumo"]["aguardando"]  # nem toda decisão é uma compra
+    assert fatos["Só as compras que esperam aprovação"] == f"{len(compras)} compras, {reais(sum(compras))}"
+    assert consultas.lista("esperando_resposta")["fatos"][0]["valor"] == fatos["Decisões esperando aprovação"]
     for quais in LISTAS:
         assert consultas.lista(quais)["fatos"][0]["rotulo"] == "Total"
     metade = consultas.cenario(orcamento_em_porcento=50)
@@ -206,7 +211,7 @@ def test_visitante_ve_as_proprias_respostas_no_resumo(painel):
     d = cliente.get("/api/painel").json()
     estado = cliente.post(f"/api/decisoes/{d['pendentes'][0]['id']}/resposta", json={"aprovar": False, "pessoa": "Ana", "motivo": "x"}).json()["visita"]["estado"]
     r = cliente.post("/api/assistente", json={"topico": "resumo", "estado": estado}).json()
-    assert r["consultas"][0]["fatos"][0]["valor"] == str(d["resumo"]["aguardando"] - 1)
+    assert r["consultas"][0]["fatos"][0]["valor"].startswith(f"{d['resumo']['aguardando'] - 1} decisões: ")
     assert cliente.post("/api/assistente", json={"topico": "resumo", "estado": "falso"}).status_code == 410
 
 

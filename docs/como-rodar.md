@@ -44,6 +44,8 @@ Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto
 
 Cada caso mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. Por enquanto, as decisões do agente comprador nessa loja são **simuladas por regra**, e a regra erra três das oito: o creme, o spray e a vela. É para casos assim que serve a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
+Para consultar a loja inventada em uma conversa com o Claude Desktop, veja [mcp.md](mcp.md).
+
 Sem `--demo`, os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela só responde no próprio computador.
 
 As cores se inspiram nas da Gocase, mas este não é um produto oficial da marca. A fonte Lato vem junto, com a licença em `web/estatico/fontes`. O visual usa só HTML, CSS e JavaScript do navegador, sem nada a mais para instalar.

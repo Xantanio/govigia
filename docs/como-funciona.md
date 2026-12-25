@@ -54,6 +54,8 @@ O código garante o que importa. A IA não recebe nenhuma ferramenta que compre,
 
 A IA do assistente só liga com a loja inventada. Com outros dados, ele fica nos degraus sem IA, para nada sair da empresa.
 
+**As mesmas consultas no Claude Desktop.** O `servidor_mcp.py` as oferece pelo padrão MCP, sem repetir nenhuma conta. Ele roda só no computador da pessoa, com a loja inventada, e não oferece nada que compre ou aprove. A Ajuda e o agente comprador não passam por ele: chamar o código direto é mais simples. Veja [como ligar](mcp.md).
+
 ## Mensagem ao fornecedor
 
 É um uso simples de IA, com uma única chamada. Não é um terceiro agente: não consulta, não decide e não envia.
@@ -154,6 +156,7 @@ assistente/     manual, consultas e respostas da Ajuda, e a mensagem ao forneced
 loja/           a loja inventada da demonstração e o gerador dela
 web/            tela do usuário
 testes/         testes automáticos
+servidor_mcp.py as consultas da Ajuda para o Claude Desktop
 ```
 
 O agente comprador conversa com qualquer modelo pela mesma interface: trocar de modelo ou de provedor é mudar variáveis de ambiente. Se a IA cair, há nova tentativa, modelo reserva e, no fim, o plano por regras continua disponível.

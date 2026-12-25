@@ -27,6 +27,13 @@ LISTAS = {
     "esperando_resposta": "decisões que esperam aprovação",
     "casos_do_agente": "casos investigados pelo agente e o que foi decidido",
 }
+# Nem toda decisão é uma compra: cada tipo é contado com o próprio nome
+TIPOS = {
+    "comprar": ("compra", "compras"),
+    "liquidar": ("desconto para produto parado", "descontos para produtos parados"),
+    "avisar_fornecedor": ("aviso a fornecedor", "avisos a fornecedores"),
+    "pausar_venda": ("pausa de venda", "pausas de venda"),
+}
 
 
 def _cheio(valor: float) -> str:
@@ -88,14 +95,24 @@ class Consultas:
 
     def resumo(self) -> dict:
         r, o = self._dados["resumo"], self._dados["orcamento"]
+        compras = [d["valor"] for d in self._dados["pendentes"] if d["tipo"] == "comprar"]
         fatos = [
-            ("Decisões esperando aprovação", numero(r["aguardando"])), ("Valor das compras que esperam", reais(r["valor_aguardando"])),
+            ("Decisões esperando aprovação", self._por_tipo()),
+            ("Só as compras que esperam aprovação", f"{plural(len(compras), 'compra', 'compras')}, {reais(sum(compras))}"),
             ("Compras para pedir em até 7 dias", numero(r["urgentes"])),
             ("Produtos em alerta de reclamações", "reclamações não lidas" if r["em_alerta"] is None else numero(r["em_alerta"])),
             ("Produtos com compra cortada pelo orçamento", numero(r["fora_do_orcamento"])), ("Dinheiro em estoque parado", reais(r["valor_parado"])),
-            ("Orçamento total", reais(o["total"])), ("Já comprado", reais(o["feito"])), ("Reservado para o que espera aprovação", reais(o["reservado"])), ("Livre", reais(o["livre"])),
+            ("Orçamento total", reais(o["total"])), ("Já comprado", reais(o["feito"])), ("Reservado para as compras que esperam aprovação", reais(o["reservado"])), ("Livre", reais(o["livre"])),
         ]
         return _resposta("Resumo de agora", fatos, "precisa")
+
+    def _por_tipo(self) -> str:
+        """Quantas decisões esperam e de que tipo: "3 decisões: 2 compras e 1 pausa de venda"."""
+        tipos = [d["tipo"] for d in self._dados["pendentes"]]
+        partes = [plural(tipos.count(t), *nomes) for t, nomes in TIPOS.items() if t in tipos]
+        if outras := sum(t not in TIPOS for t in tipos):
+            partes.append(plural(outras, "de outro tipo", "de outros tipos"))
+        return plural(len(tipos), "decisão", "decisões") + (f": {' e '.join([', '.join(partes[:-1]), partes[-1]] if partes[1:] else partes)}" if partes else "")
 
     def produto(self, nome: str) -> dict:
         if not isinstance(nome, str) or not nome.strip():
@@ -151,7 +168,7 @@ class Consultas:
         }[quais]()
         if quais == "em_alerta" and self._painel.queixas is None:
             raise ErroDeFerramenta("As reclamações não foram lidas, então não dá para saber")
-        fatos = [("Total", plural(len(linhas), "produto", "produtos") if quais != "esperando_resposta" else plural(len(linhas), "decisão", "decisões")), *([("Soma", reais(soma))] if soma else []), *((self._nome(s), v) for s, v in linhas[:NA_LISTA])]
+        fatos = [("Total", plural(len(linhas), "produto", "produtos") if quais != "esperando_resposta" else self._por_tipo()), *([("Soma" if quais != "esperando_resposta" else "Soma das compras", reais(soma))] if soma else []), *((self._nome(s), v) for s, v in linhas[:NA_LISTA])]
         return _resposta(LISTAS[quais][0].upper() + LISTAS[quais][1:], fatos, secao)
 
     def cenario(self, orcamento: float | None = None, orcamento_em_porcento: float | None = None, black_friday_em_porcento: float | None = None) -> dict:
@@ -191,7 +208,7 @@ class Consultas:
 
 
 DESCRICOES = {
-    "resumo": {"faz": "números do dia: o que espera aprovação, orçamento usado e livre, alertas, dinheiro parado", "argumentos": {}},
+    "resumo": {"faz": "números do dia: o que espera aprovação, por tipo, orçamento usado e livre, alertas, dinheiro parado", "argumentos": {}},
     "produto": {"faz": "estoque, venda, prazo, compra, alerta e decisão de um produto", "argumentos": {"nome": "nome ou código do produto"}},
     "lista": {"faz": "até 8 produtos e o total", "argumentos": {"quais": LISTAS}},
     "cenario": {
