@@ -1,6 +1,7 @@
 """Confere se os números da justificativa da IA existem nos dados que ela consultou.
 
-É um aviso, não uma trava: a IA pode ter feito uma conta certa com os dados. Quem responde decide se confere.
+Um número que não está lá não prova erro, porque a IA pode ter feito uma conta certa. Por isso a compra não é
+barrada: ela espera uma pessoa.
 """
 
 import re
@@ -23,6 +24,7 @@ def ler_numeros(texto: str) -> list[tuple[str, float, float]]:
 # "Passo 3", "(3)", "1-2 mostram" e "1:" apontam para os passos da investigação
 _PASSOS = re.compile(r"\bpassos?\s+\d+(?:\s*(?:,|e|a|-)\s*\d+)*|\(\d\)|(?:^|(?<=[.;]\s))\d(?:\s*-\s*\d)?(?=:|\s+(?:mostra|indica))", re.I)
 _DECIMAL_COM_PONTO = re.compile(r"(?<![\d.])(\d+)\.(\d{1,2})(?![\d.])")
+SEMANAS = 4  # somar as últimas semanas e comparar com as anteriores é a conta mais comum
 DAS_REGRAS = (180, 30, 40, 90, 14)  # os limites e prazos que estão nas instruções do agente
 
 
@@ -47,6 +49,20 @@ def _numeros_dos_dados(valor) -> Iterable[float]:
         case list() | tuple():
             for v in valor:
                 yield from _numeros_dos_dados(v)
+            yield from _contas_das_semanas(valor)
+
+
+def _contas_das_semanas(linhas) -> Iterable[float]:
+    """As somas das últimas semanas, das anteriores e a mudança em %, de cada campo da série."""
+    if len(linhas) < 2 * SEMANAS or not all(isinstance(x, Mapping) for x in linhas):
+        return
+    for campo in linhas[-1]:
+        serie = [x.get(campo) for x in linhas[-2 * SEMANAS :]]
+        if all(type(v) in (int, float) for v in serie):
+            antes, agora = sum(serie[:SEMANAS]), sum(serie[SEMANAS:])
+            yield from (antes, agora)
+            if antes:
+                yield abs(100 * (agora / antes - 1))
 
 
 def fora_dos_dados(justificativa: str, *dados) -> list[str]:

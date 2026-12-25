@@ -16,7 +16,7 @@ from assistente.manual import POR_ID, Topico
 from ferramentas import ErroDeFerramenta
 from leitor.mascara import mascarar
 from modelos import ErroDoModelo, LimiteAtingido, Modelo, ModeloHTTP
-from web.conferencia import ler_numeros
+from validador.numeros import ler_numeros
 from web.cota import CotaLocal, CotaRedis, NaoPode
 
 TAMANHO_DA_PERGUNTA = 300

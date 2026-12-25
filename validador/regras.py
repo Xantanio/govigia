@@ -5,7 +5,7 @@ confia em quem propôs a ação, seja o agente ou o plano, e refaz as contas.
 """
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
 TIPOS = ("comprar", "segurar", "pausar_venda", "liquidar", "avisar_fornecedor")
@@ -151,6 +151,14 @@ def _compra(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) 
     if not total <= produto.limite_de_estoque:
         motivos.append(f"Deixaria {total:.0f} unidades, mais do que se vende em 180 dias ({produto.limite_de_estoque:.0f})")
     return Veredito(Nivel.APROVACAO if motivos else Nivel.SOZINHO, tuple(motivos), valor)
+
+
+def com_numeros_a_conferir(veredito: Veredito, numeros: Collection[str]) -> Veredito:
+    """Uma compra explicada com um número que não está nos dados não sai sozinha. ``numeros``: veja ``validador.numeros``."""
+    if not numeros or veredito.nivel == Nivel.PROIBIDO:
+        return veredito
+    motivo = f"A IA se justificou com número que não está nos dados que ela consultou: {'; '.join(numeros)}"
+    return replace(veredito, nivel=Nivel.APROVACAO, motivos=(*veredito.motivos, motivo))
 
 
 def _liquidacao(acao: Acao, produto: Produto, situacao: Situacao, limites: Limites) -> Veredito:

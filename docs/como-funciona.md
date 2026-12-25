@@ -112,7 +112,7 @@ Nas cinco datas que conferimos, entre junho e setembro de 2026, isso deu de 5 a 
 - As ferramentas só leem e já vêm presas ao produto do caso. O agente não consegue agir sobre outro.
 - O texto dos clientes não chega ao agente, só a contagem. A tela mostra as mensagens para a pessoa, com os dados pessoais mascarados. Uma mensagem que tente dar ordens não alcança quem decide compras.
 - Toda decisão cita as consultas que a sustentam. O motivo do caso diz o que ele é obrigado a ver: reclamações em caso de alerta, vendas e estoque se a venda mudou, fornecedor se há pedido atrasado.
-- Um número da justificativa que não está nos dados consultados gera um aviso na tela. É só um aviso, porque a IA pode ter feito uma conta certa.
+- Um número da justificativa que não está nos dados consultados gera um aviso na tela, e a compra espera uma pessoa. Ela não é barrada, porque a IA pode ter feito uma conta certa.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
 - Compras do mesmo produto em 7 dias são somadas, para que uma compra grande não passe dividida.
 - Comprar mais do que o cálculo recomenda, ou deixar estoque para mais de 180 dias de venda, pede aprovação. Produto em alerta não pode ser liquidado, nem unidade além do excesso.
@@ -139,7 +139,7 @@ Cada investigação guarda o modelo, a hora, a duração e os tokens de cada cha
 | Nível | Ações |
 |---|---|
 | **Faz sozinho** | Investigar, segurar compra sob suspeita, comprar até R$ 10 mil dentro do orçamento |
-| **Pede aprovação** | Comprar acima de R$ 10 mil, para mais de 180 dias de venda, depois de um alerta recente, com a venda em queda, de menos da metade do plano ou com mensagem de cliente que tenta dar ordens à IA, liquidar, pausar venda, enviar mensagem ao fornecedor |
+| **Pede aprovação** | Comprar acima de R$ 10 mil, para mais de 180 dias de venda, depois de um alerta recente, com a venda em queda, de menos da metade do plano, explicada com um número que não está nos dados ou com mensagem de cliente que tenta dar ordens à IA, liquidar, pausar venda, enviar mensagem ao fornecedor |
 | **Nunca faz** | Passar do orçamento, ignorar o lote mínimo, dar mais de 40% de desconto, comprar produto em alerta sem uma pessoa |
 
 Olhando só o valor, 100 das 169 compras do plano ficam abaixo desse limite e somam 19% do dinheiro. As travas de risco ainda mandam parte delas para aprovação. As pessoas cuidam das que concentram o dinheiro. O limite pode subir conforme ele acerta.
