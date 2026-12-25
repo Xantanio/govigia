@@ -84,7 +84,7 @@ CAPITULOS = (
         (
             ("Olhe o prazo", "Peça até é o último dia para pedir e receber a tempo."),
             ("Veja quanto resta", "O bloco no alto diz quanto do orçamento está livre. A barra separa o comprado, o que espera aprovação e o livre."),
-            ("Confira o que ficou fora", "Fora do orçamento traz o que valeria comprar a mais se houvesse dinheiro."),
+            ("Confira o que ficou fora", "Fora do orçamento traz o que valeria comprar a mais se houvesse dinheiro. O cartão dos produtos cortados abre a mesma lista."),
         ),
         (
             ("Baixar o plano", (
@@ -112,7 +112,7 @@ CAPITULOS = (
         "Mostra o dinheiro preso em estoque além do que se vende, e o que fazer com cada produto.",
         (
             ("Só o excesso conta", f"É o que passa de {P.dias_para_excesso} dias de venda."),
-            ("Cada produto tem uma saída", "Cada cartão no alto é uma recomendação, com a mesma cor da barra. Clique nele para ver só esses produtos."),
+            ("Cada produto tem uma saída", "Cada cartão no alto é uma recomendação, com a mesma cor da barra. Clique nele para ver só esses produtos. Ele fica marcado, e outro clique mostra todos."),
             ("Desconto espera você", "Ele só vale depois da aprovação."),
         ),
         (

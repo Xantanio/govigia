@@ -138,12 +138,13 @@ function limparFiltros() {
   desenhar();
 }
 
-/** Desenha os filtros uma vez e refaz só a lista, para a busca não perder o foco. ``agrupar`` vale enquanto não há filtro. */
-function listagem(itens, mostrar, vazio, agrupar) {
+/** Desenha os filtros uma vez e refaz só a lista, para a busca não perder o foco. ``agrupar`` vale enquanto não há filtro. ``aoMudar`` é chamado a cada filtro. */
+function listagem(itens, mostrar, vazio, agrupar, aoMudar) {
   const lugar = h("div");
   const corpo = () => {
     const f = filtros[aba];
     const achados = aplicar(itens);
+    aoMudar?.();
     const filtrado = f.busca || f.marca || f.fornecedor || f.tipo || f.situacao || f.modelo || f.urgentes || f.alerta;
     if (agrupar && !filtrado && achados.length) return lugar.replaceChildren(...agrupar(achados));
     lugar.replaceChildren(
@@ -223,6 +224,18 @@ function paraConferir() {
 /** Um número do resumo. Com zero, ele aparece, mas não há lista para abrir. */
 const indicador = (marca, valor, textos, ao, perigo) =>
   h(ao ? "button" : "div", { class: `indicador${perigo ? " perigo" : ""}`, onclick: ao || null, type: ao ? "button" : null }, marca, h("b", {}, valor), h("span", {}, textos));
+
+/** O cartão que filtra a lista da própria tela: fica marcado enquanto o filtro vale, e o segundo clique tira o filtro. */
+function cartaoDeFiltro(chave, { vale, ligar, desligar }, ...resto) {
+  const no = indicador(...resto, () => {
+    (vale() ? desligar : ligar)();
+    document.querySelector(`[data-filtro="${chave}"]`)?.focus({ preventScroll: true });  // a tela foi refeita
+  });
+  no.dataset.filtro = chave;
+  const marcar = () => no.setAttribute("aria-pressed", String(vale()));
+  marcar();
+  return { no, marcar };
+}
 
 /** O dia em um olhar: à esquerda, o que fazer; ao lado, os três números que levam às outras seções. */
 function resumoDoDia() {
@@ -580,6 +593,7 @@ function telaPlano() {
       h("th", { class: "numero" }, fora ? "Ganho perdido" : "Ganho estimado"), h("th", {}, "Sinais"), h("th", {}, "Situação"))),
     h("tbody", {}, lista.map(linha))));
   const itens = fora ? painel.fora : painel.plano;
+  const cortados = [figura("orcamento"), contar(painel.fora.length, "produto", "produtos"), "com compra cortada pelo orçamento"];
   return [
     h("div", { class: "dia" },
       h("section", { class: "destaque" },
@@ -588,7 +602,7 @@ function telaPlano() {
         h("div", { class: "andamento" }, barra, h("p", { class: "cores" }, cor("feito", "Comprado"), cor("reservado", "Aguardando"), cor("", "Livre")))),
       indicador(figura("feito"), reais(o.feito, 0), "já comprados"),
       indicador(figura("espera"), reais(o.reservado, 0), "aguardando aprovação", o.reservado > 0 && (() => ir("precisa", { tipo: "comprar" }))),
-      indicador(figura("orcamento"), contar(painel.fora.length, "produto", "produtos"), "com compra cortada pelo orçamento", painel.fora.length > 0 && (() => ir("plano", { lista: "fora" })))),
+      painel.fora.length ? cartaoDeFiltro("fora", { vale: () => fora, ligar: () => ir("plano", { lista: "fora" }), desligar: () => ir("plano") }, ...cortados).no : indicador(...cortados)),
     h("div", { class: "cabeca" },
       h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
         segmento("plano", `No plano (${inteiro(painel.plano.length)})`), segmento("fora", `Fora do orçamento (${inteiro(painel.fora.length)})`)),
@@ -623,6 +637,12 @@ function telaParados() {
     h("thead", {}, h("tr", {}, h("th", {}, "Produto"), h("th", { class: "numero" }, "Em excesso (un.)"), h("th", { class: "numero" }, "Vende por dia"),
       h("th", { class: "numero" }, "Valor parado"), h("th", { class: "numero" }, "Custo por mês"), h("th", {}, "Recomendação"))),
     h("tbody", {}, lista.map(linha))));
+  const cartoes = grupos.map((g) => cartaoDeFiltro(g.tipo, {
+    vale: () => filtros.parados.tipo === g.tipo,
+    ligar: () => ir("parados", { tipo: g.tipo }),
+    desligar: () => { Object.assign(filtros.parados, { tipo: "", limite: POR_VEZ }); desenhar(); },
+  }, h("i", { class: `cor ${g.tipo}` }), reais(soma(g.itens, "valor"), 0),
+  [h("strong", {}, g.titulo), h("span", { class: "miudos" }, `${contar(g.itens.length, "produto", "produtos")}. ${g.explicacao}`)]));
   const barra = barraDePartes(grupos.map((g) => [g.tipo, soma(g.itens, "valor")]), soma(itens, "valor"), "Estoque parado por recomendação");
   return [
     h("div", { class: `dia${grupos.length === 3 ? "" : " solto"}` },
@@ -630,9 +650,8 @@ function telaParados() {
         h("h1", {}, itens.length ? `${reais(soma(itens, "valor"), 0)} parados em ${contar(itens.length, "produto", "produtos")}` : "Nenhum estoque parado"),
         h("p", {}, "É o estoque além do que se vende em 180 dias."),
         itens.length > 0 && h("div", { class: "andamento" }, barra, h("p", {}, `Guardar custa cerca de ${reais(soma(itens, "custo_por_mes"), 0)} por mês.`))),
-      grupos.map((g) => indicador(h("i", { class: `cor ${g.tipo}` }), reais(soma(g.itens, "valor"), 0),
-        [h("strong", {}, g.titulo), h("span", { class: "miudos" }, `${contar(g.itens.length, "produto", "produtos")}. ${g.explicacao}`)], () => ir("parados", { tipo: g.tipo })))),
-    ...listagem(itens, tabela, "Nenhum produto passa de 180 dias de venda."),
+      cartoes.map((c) => c.no)),
+    ...listagem(itens, tabela, "Nenhum produto passa de 180 dias de venda.", null, () => cartoes.forEach((c) => c.marcar())),
     itens.some((x) => x.ganho) && h("p", { class: "miudos nota" }, "O ganho é suposição: o histórico só tem um desconto, de 25%, na Black Friday."),
   ];
 }
