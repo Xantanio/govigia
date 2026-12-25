@@ -22,14 +22,17 @@ As decisões são as originais da demonstração. As respostas que você der na 
    .venv\Scripts\python servidor_mcp.py --configurar
    ```
 
-2. No Claude Desktop, abra **Settings > Developer > Edit Config**. Abra o arquivo `claude_desktop_config.json` no Bloco de Notas.
-3. Se o arquivo estiver vazio ou só com `{}`, cole o texto inteiro. Se já tiver conteúdo, **não apague nada**: acrescente só a parte `"mcpServers"`, separada do resto por vírgula. Se já existir um `"mcpServers"`, ponha `"govigia"` dentro dele.
-4. Salve e feche o Claude Desktop por completo, pelo ícone perto do relógio. Abra de novo.
-5. Em uma conversa nova, clique no **+** e veja se `govigia` aparece em **Connectors**. Pergunte: "Use o govigia e me dê o resumo do dia".
+2. No Claude Desktop, abra **Configurações > Aplicativo para desktop > Extensões > Servidores MCP locais > Editar configuração**. A pasta do arquivo `claude_desktop_config.json` se abre. Os nomes podem mudar com a versão do aplicativo.
+3. **Feche o Claude Desktop por completo**, pelo ícone perto do relógio, antes de editar. Com ele aberto, a alteração pode se perder.
+4. Abra o arquivo no Bloco de Notas, cole a parte que serve para o seu caso e salve:
+   - **O arquivo já tem conteúdo** (o próprio aplicativo costuma gravar ali): não apague nada. Cole o trecho `"mcpServers"` logo depois da primeira `{`, com a vírgula do final.
+   - **O arquivo está vazio ou só com `{}`:** troque tudo pelo texto inteiro.
+   - **Já existe um `"mcpServers"`:** ponha só o `"govigia"` dentro dele, separado dos outros por vírgula.
+5. Abra o Claude Desktop de novo e veja se `govigia` aparece em **Servidores MCP locais**. Em uma conversa nova, pergunte: "Use o govigia e me dê o resumo do dia".
 
-O Claude pede permissão antes de usar cada consulta. Para desligar, tire o `"govigia"` do arquivo e reinicie.
+O Claude pede permissão antes de usar cada consulta. Para desligar, feche o Claude Desktop, tire o `"govigia"` do arquivo e abra de novo.
 
-**Se não aparecer:** confira se não falta vírgula ou chave no arquivo, e veja o erro em `%APPDATA%\Claude\logs\mcp-server-govigia.log`. Se você mudar a pasta do projeto de lugar, rode `--configurar` de novo.
+**Se não aparecer:** abra o arquivo de novo e confira se o trecho continua lá e se não falta vírgula ou chave. Veja também o erro em `%APPDATA%\Claude\logs\mcp-server-govigia.log`. Se você mudar a pasta do projeto de lugar, rode `--configurar` de novo.
 
 ## Perguntas para experimentar
 

@@ -68,8 +68,21 @@ def criar(consultas: Consultas) -> MCPServer:
 
 
 def configuracao() -> str:
-    """Com os caminhos completos: o Claude Desktop não inicia o programa na pasta do projeto."""
-    return json.dumps({"mcpServers": {NOME: {"command": sys.executable, "args": [str(Path(__file__).resolve())]}}}, indent=2, ensure_ascii=False)
+    """O texto para um arquivo vazio e o trecho para um que já tem conteúdo.
+
+    Com os caminhos completos: o Claude Desktop não inicia o programa na pasta do projeto.
+    """
+    inteiro = json.dumps({"mcpServers": {NOME: {"command": sys.executable, "args": [str(Path(__file__).resolve())]}}}, indent=2, ensure_ascii=False)
+    trecho = inteiro.removeprefix("{\n").removesuffix("\n}") + ","
+    return f"""Feche o Claude Desktop por completo antes de editar o arquivo.
+
+SE O ARQUIVO JÁ TEM CONTEÚDO, cole este trecho logo depois da primeira chave, com a vírgula do final:
+
+{trecho}
+
+SE O ARQUIVO ESTÁ VAZIO OU SÓ COM {{}}, troque tudo por este texto:
+
+{inteiro}"""
 
 
 def main() -> None:

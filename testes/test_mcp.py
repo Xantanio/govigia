@@ -66,6 +66,9 @@ def test_o_programa_conversa_mesmo_iniciado_de_outra_pasta(tmp_path):
     assert not list(tmp_path.iterdir())  # não deixa arquivo onde foi iniciado
 
 
-def test_configuracao_traz_os_caminhos_completos():
+def test_configuracao_serve_para_arquivo_vazio_e_para_um_com_conteudo():
     saida = subprocess.run([sys.executable, str(ARQUIVO), "--configurar"], capture_output=True, text=True, check=True).stdout
-    assert json.loads(saida)["mcpServers"]["govigia"] == {"command": sys.executable, "args": [str(ARQUIVO)]}
+    esperado = {"govigia": {"command": sys.executable, "args": [str(ARQUIVO)]}}
+    trecho, inteiro = saida.split("vírgula do final:")[1].split("SE O ARQUIVO ESTÁ VAZIO")
+    assert json.loads(inteiro.split("este texto:")[1]) == {"mcpServers": esperado}
+    assert json.loads('{' + trecho + '"preferencias": {"tema": "claro"}}') == {"mcpServers": esperado, "preferencias": {"tema": "claro"}}
