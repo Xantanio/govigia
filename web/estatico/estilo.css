@@ -197,6 +197,7 @@ p, h2, h3, li, td b { overflow-wrap: anywhere; }
 .pedido .por { font-size: 14px; }
 .pedido .acao { font-weight: 700; color: var(--tinta); }
 .pedido .link { font-size: 14px; margin-top: 4px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .botoes { display: flex; gap: 8px; }
 .pedido.respondida { grid-template-columns: minmax(200px, 1.1fr) minmax(260px, 1.7fr) minmax(200px, 1fr) 112px; }
 .respondida .selo { margin-bottom: 6px; }
