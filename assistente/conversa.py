@@ -103,7 +103,7 @@ class Assistente:
     def _com_ia(self, pergunta: str, secao: str, consultas: Consultas) -> dict | None:
         prazo = time.monotonic() + TEMPO_MAXIMO
         modelos = [_com_prazo(m, prazo) for m in self._modelos]
-        trechos = {t.id: t for _, t in procurar(pergunta)[:5]} | {i: POR_ID[i] for i in ("assistente", "aprovar")}
+        trechos = {t.id: t for _, t in procurar(pergunta)[:5]} | {i: POR_ID[i] for i in ("assistente", "responder", "aprovar")}
         # As telas em que a resposta pode estar: a aberta e a do trecho mais parecido.
         parecido = CAPITULO_DE.get(next(iter(trechos)))
         trechos |= {i: TELAS[i] for i in (f"tela_{secao}", f"tela_{parecido.id}" if parecido else "") if i in TELAS}

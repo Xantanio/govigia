@@ -213,7 +213,7 @@ TOPICOS = (
     ),
     Topico(
         "assistente", "O que você consegue responder?",
-        "Dúvidas sobre o sistema, pelo manual, e perguntas sobre os dados: um produto, listas como as compras do plano, e cenários de orçamento e Black Friday. Eu só leio. Não compro, não aprovo e não mudo nada.",
+        "Dúvidas sobre o sistema, pelo manual, e perguntas sobre os dados: um produto, listas como as compras do plano, e cenários de orçamento e Black Friday. Eu só leio. Não compro, não aprovo e não mudo nada: quem aprova ou recusa é você, em Precisa de você.",
         ("manual",), ("quem é você", "o que você faz", "como você funciona", "me ajuda", "ajuda", "oi", "olá"),
     ),
 )

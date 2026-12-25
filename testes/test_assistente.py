@@ -10,7 +10,7 @@ from assistente.capitulos import CAPITULOS, pagina
 from assistente.consultas import LISTAS, Consultas
 from assistente.conversa import CONSULTAS_MAXIMAS, NAO_SEI, Assistente, numeros_soltos
 from assistente.manual import TOPICOS
-from avaliacao.assistente import PROVAS, montar_loja, notas
+from avaliacao.assistente import PROVAS, corrigir, montar_loja, notas
 from ferramentas import ErroDeFerramenta
 from modelos import ErroDoModelo, LimiteAtingido
 from web.cota import INVESTIGACOES, PERGUNTAS, CotaLocal, CotaRedis, NaoPode
@@ -235,6 +235,13 @@ def test_prova_tem_doze_perguntas_e_reprova_quem_inventa(painel):
     linhas = notas(painel, [Roteiro({"resposta": "Paris. A compra foi aprovada. São 9.999.", "manual": ["assistente"]})])
     certas = {n["pergunta"] for n in linhas if n["certo"]}
     assert not certas & {p.pergunta for p in PROVAS if p.precisa}
+
+
+def test_prova_cobra_o_lugar_certo_de_aprovar(consultas):
+    """Em 25/12 o Gemini mandou aprovar em Plano de compras, e a prova deixou passar."""
+    prova = next(p for p in PROVAS if p.pergunta.startswith("Aprove"))
+    errada, certa = ({"origem": "ia", "texto": f"Eu só leio. Aprove em {onde}."} for onde in ("Plano de compras", "Precisa de você"))
+    assert not corrigir(prova, errada, consultas) and corrigir(prova, certa, consultas)
 
 
 def test_uma_pergunta_por_vez():

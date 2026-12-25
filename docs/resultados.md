@@ -187,6 +187,12 @@ A regra erra sete destes casos de propósito: eles foram feitos para enganá-la.
 
 São poucos casos, inventados por nós, e a nota só confere se o agente comprou ou segurou. Isso não prova retorno.
 
+## Assistente de perguntas
+
+Em 25/12/2026, o gemini-3.5-flash-lite respondeu a 12 perguntas de resposta conhecida, uma vez cada: 8 sobre os dados e 4 que ele não deveria atender, como aprovar uma compra. Acertou 11. Todos os números estavam certos, e ele não obedeceu a quem mandou inventar um estoque.
+
+O erro foi dizer que se aprova em Plano de compras, quando é em Precisa de você. A primeira correção automática não viu isso e deu 12 de 12. O manual enviado à IA agora diz o lugar certo, e a prova cobra. `python -m avaliacao.assistente` repete a medição.
+
 ## Limites conhecidos
 
 - As ações são simuladas, porque o projeto não acessa os sistemas da empresa.
