@@ -188,7 +188,8 @@ class Painel:
         if self.queixas is None:
             return []
         q = para_conferir(self.queixas, self.hoje, DIAS_DE_MEMORIA).sort_values("dia", ascending=False, kind="stable")
-        return [{"sku": m.sku, "dia": f"{m.dia:%Y-%m-%d}", "texto": str(m.texto)[:TAMANHO_DA_MENSAGEM]} for m in q.itertuples()]
+        segurando = set(para_conferir(self.queixas, self.hoje)["sku"])  # o mesmo prazo que o validador usa
+        return [{"sku": m.sku, "dia": f"{m.dia:%Y-%m-%d}", "texto": str(m.texto)[:TAMANHO_DA_MENSAGEM], "segura": m.sku in segurando} for m in q.itertuples()]
 
     def _conferir(self, c: dict) -> dict | None:
         certo = self.gabarito.get(c["sku"])

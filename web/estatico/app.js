@@ -35,7 +35,7 @@ const sinais = (lista) => lista.map((s) => h("span", { class: "sinal" }, s));
 const FIGURAS = {
   comprar: "M4 5h2l2 9h9l2-6.500H6.700M9.500 18.500h.01M16 18.500h.01", adiada: "M12 7.500V12l3 2M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z",
   suspensa: "M9 7v10M15 7v10", pausar_venda: "M9 7v10M15 7v10", liquidar: "M5 5h6l8 8-6 6-8-8zM8.500 8.500h.01",
-  texto: "M5 7h14M5 12h14M5 17h8", avisar_fornecedor: "M4 6.500h16v11H4zM4.500 7l7.500 6 7.500-6", sem_decisao: "M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 17h.01",
+  escudo: "M12 4l7 2.500v5c0 4.200-2.800 7.200-7 8.500-4.200-1.300-7-4.300-7-8.500v-5zM12 8.500v4M12 15.500h.01", texto: "M5 7h14M5 12h14M5 17h8", avisar_fornecedor: "M4 6.500h16v11H4zM4.500 7l7.500 6 7.500-6", sem_decisao: "M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 17h.01",
   alerta: "M12 5 4 19h16zM12 10.500v3.500M12 16.500h.01", orcamento: "M4 7.500h16v10H4zM4 11h16", parado: "M12 4l7 4v8l-7 4-7-4V8zM5 8l7 4 7-4M12 12v8", espera: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 8.500V12l2.500 2", feito: "M5.500 12.500 10 17l8.500-9.500",
 };
 function figura(nome) {
@@ -209,17 +209,26 @@ function agruparPedidos(itens, lista) {
 }
 
 /** Mensagens que tentam mandar na IA. Não contam como queixa, e a queixa que houver nelas só uma pessoa vê. */
+const quantosMandaram = () => `${contar(painel.conferir.length, "cliente tentou", "clientes tentaram")} dar ordens à IA`;
+
 function paraConferir() {
   const todas = painel.conferir;
   if (!todas.length) return null;
-  const no = h("details", { class: "fila", open: filas.get("conferir") ?? false },
-    h("summary", {}, h("h2", {}, "Mensagens para ler"), h("span", { class: "miudos" }, `${contar(todas.length, "cliente tentou", "clientes tentaram")} dar ordens à IA`)),
-    h("div", { class: "conferir" },
-      h("p", {}, "Estas mensagens não contam como queixa. Leia para ver se há uma reclamação de verdade."),
-      h("ul", { class: "mensagens" }, todas.map((m) => h("li", {}, h("p", {}, `“${m.texto}”`), h("p", { class: "miudos" }, `${dia(m.dia)}, ${painel.produtos[m.sku].nome} (${m.sku})`))))));
-  no.querySelector("summary").addEventListener("click", () => filas.set("conferir", !no.open));
-  return no;
+  const mensagem = (m) => h("li", {},
+    h("div", { class: "cabeca" }, h("h3", {}, painel.produtos[m.sku].nome), h("span", { class: "miudos" }, `${m.sku}, em ${dia(m.dia)}`)),
+    h("blockquote", {}, `“${m.texto}”`),
+    m.segura && h("p", { class: "miudos" }, "Por enquanto, toda compra deste produto espera a sua aprovação."),
+    painel.pendentes.some((x) => x.sku === m.sku) && h("button", { class: "link", onclick: () => ir("precisa", { busca: m.sku }) }, "Ver o que espera resposta deste produto"));
+  return h("section", { class: "tentativas", id: "tentativas", tabindex: "-1", "aria-labelledby": "titulo-tentativas" },
+    h("div", { class: "titulo" }, figura("escudo"),
+      h("div", {}, h("h2", { id: "titulo-tentativas" }, quantosMandaram()),
+        h("p", {}, `${todas.length > 1 ? "As mensagens foram separadas: não contam" : "A mensagem foi separada: não conta"} como queixa, e o agente comprador não ${todas.length > 1 ? "as" : "a"} lê. Veja se há uma reclamação de verdade.`))),
+    h("ul", {}, todas.map(mensagem)));
 }
+
+/** O aviso fica no fim, para não disputar com o que tem prazo. No alto, só uma linha leva até ele. */
+const avisoDeTentativas = () => painel.conferir.length > 0 && h("p", { class: "nota aviso-tentativas" }, figura("escudo"),
+  h("button", { class: "link", onclick: () => { const no = $("tentativas"); no.scrollIntoView({ block: "center", behavior: semMovimento.matches ? "auto" : "smooth" }); no.focus({ preventScroll: true }); } }, quantosMandaram()));
 
 /** Um número do resumo. Com zero, ele aparece, mas não há lista para abrir. */
 const indicador = (marca, valor, textos, ao, perigo) =>
@@ -326,6 +335,7 @@ function telaPrecisa() {
   const r = painel.resumo, lista = (itens) => h("ul", { class: "cartoes" }, porProduto(itens).map(cartao));
   return [
     resumoDoDia(),
+    avisoDeTentativas(),
     r.sem_decisao > 0 && h("p", { class: "nota" }, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
       `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente comprador`)),
     ...(painel.pendentes.length ? listagem(painel.pendentes, lista, "", (itens) => agruparPedidos(itens, lista)) : []),
@@ -545,19 +555,32 @@ const oQueEhAutomatica = () => h("p", { class: "apoio" }, h("b", {}, "Automátic
   ` é a decisão que não depende de você. O sistema pode adiar ou suspender uma compra, e pode comprar até ${reais(painel.limite_automatico, 0)} por produto. Uma compra espera você se o produto está ou esteve em alerta de reclamações nos últimos ${painel.dias_de_alerta_recente} dias, se a venda caiu ${painel.queda_relevante}% ou mais em 4 semanas ou se sobraria estoque.`);
 
 /** Cada caso entra em um grupo só. O que espera resposta vem primeiro, para ficar claro por onde começar. */
-function agruparCasos(casos) {
-  let restam = casos;
-  return [["Esperam sua resposta", "", esperaResposta], ["Resolvidos pelo agente", "", (c) => !c.por_regra], ["Adiados por regra", "A resposta é direta, e a IA não é chamada.", () => true]].flatMap(([titulo, explica, cabe]) => {
-    const dele = restam.filter(cabe);
-    restam = restam.filter((c) => !cabe(c));
-    return dele.length ? [h("section", { class: "grupo-casos" }, h("h2", {}, `${titulo} (${inteiro(dele.length)})`), explica && h("p", { class: "miudos" }, explica),
-      h("div", { class: "casos" }, dele.map(linhaDoCaso)))] : [];
-  });
+function gruposDeCasos(casos) {
+  const esperam = casos.filter(esperaResposta), resto = casos.filter((c) => !esperaResposta(c));
+  return { esperam, agente: resto.filter((c) => !c.por_regra), regra: resto.filter((c) => c.por_regra) };
 }
 
+function agruparCasos(casos) {
+  const g = gruposDeCasos(casos);
+  return [["Esperam sua resposta", "", g.esperam], ["Resolvidos pelo agente", "", g.agente], ["Adiados por regra", "A resposta é direta, e a IA não é chamada.", g.regra]]
+    .filter(([, , dele]) => dele.length).map(([titulo, explica, dele]) => h("section", { class: "grupo-casos" },
+      h("h2", {}, `${titulo} (${inteiro(dele.length)})`), explica && h("p", { class: "miudos" }, explica), h("div", { class: "casos" }, dele.map(linhaDoCaso))));
+}
+
+/** O alto de cada seção: um bloco escuro com o principal e três números ao lado. */
+const topo = (titulo, frase, pe, ...numeros) => h("div", { class: "dia" },
+  h("section", { class: "destaque" }, h("h1", {}, titulo), frase && h("p", {}, frase), pe && h("div", { class: "andamento" }, pe)), numeros);
+
 function telaDecisoes() {
+  const g = gruposDeCasos(painel.casos), valor = g.esperam.reduce((soma, c) => soma + (c.situacao.fase === "aguardando" ? c.valor : 0), 0);
   return [
-    h("h1", {}, "Decisões do agente comprador"),
+    topo(g.esperam.length ? `${contar(g.esperam.length, "caso espera", "casos esperam")} sua resposta` : "Nenhum caso espera você",
+      "O agente comprador investiga os casos difíceis. Os simples seguem uma regra.",
+      valor > 0 && h("p", {}, `${reais(valor, 0)} em compras aguardando aprovação`),
+      indicador(figura("feito"), contar(g.agente.length, "caso", "casos"), g.agente.length === 1 ? "resolvido pelo agente" : "resolvidos pelo agente"),
+      indicador(figura("adiada"), contar(g.regra.length, "caso", "casos"), g.regra.length === 1 ? "adiado por regra, sem IA" : "adiados por regra, sem IA"),
+      indicador(figura("alerta"), painel.resumo.em_alerta == null ? "?" : contar(painel.resumo.em_alerta, "produto", "produtos"), painel.resumo.em_alerta == null ? "em alerta: reclamações não lidas" : "em alerta de reclamações",
+        painel.resumo.em_alerta && (() => ir("decisoes", { alerta: true })), painel.resumo.em_alerta > 0)),
     usoDaIA(),
     ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(linhaDoCaso)), "O agente comprador ainda não investigou nenhum produto.", agruparCasos),
     botaoFechar(),
@@ -683,6 +706,9 @@ function copiar(texto) {
 function telaHistorico() {
   const f = filtros.historico, pessoas = painel.respondidas.filter((x) => x.pessoa), sistema = painel.respondidas.filter((x) => !x.pessoa);
   const itens = f.lista === "sistema" ? sistema : pessoas;
+  const aprovadas = pessoas.filter((x) => x.situacao.fase === "aprovada");
+  const comprado = aprovadas.reduce((soma, x) => soma + (x.tipo === "comprar" ? x.valor : 0), 0);
+  const doSistema = [figura("orcamento"), inteiro(sistema.length), sistema.length === 1 ? "resolvida pelo sistema" : "resolvidas pelo sistema"];
   const segmento = (lista, texto) => h("button", { "aria-pressed": String(f.lista === lista), onclick: () => ir("historico", { lista }) }, texto);
   const quando = (x) => (x.quando ? new Date(x.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "");
   const linha = (x) => h("li", { class: "pedido respondida" },
@@ -699,9 +725,12 @@ function telaHistorico() {
       h("p", { class: "miudos" }, quando(x) ? `Em ${quando(x)}` : `Decisão do dia ${dia(x.dia)}`)),
     h("div", { class: "valor" }, x.valor ? reais(x.valor) : ""));
   return [
-    h("h1", {}, "O que já foi resolvido"),
-    h("p", { class: "apoio" }, "Tudo aqui é simulado: nenhum pedido, preço ou mensagem sai do sistema. A resposta fica gravada, e o agente comprador a leva em conta nos próximos dias. ",
-      h("button", { class: "link", onclick: () => ir("log") }, "Para ver como a IA pensou, abra o Log da IA")),
+    topo(pessoas.length ? contar(pessoas.length, "decisão respondida", "decisões respondidas") : "Nenhuma decisão respondida ainda",
+      "Tudo é simulado: nenhum pedido, preço ou mensagem sai do sistema.",
+      comprado > 0 && h("p", {}, `${reais(comprado, 0)} em compras aprovadas`),
+      indicador(figura("feito"), inteiro(aprovadas.length), aprovadas.length === 1 ? "aprovada por uma pessoa" : "aprovadas por pessoas"),
+      indicador(figura("suspensa"), inteiro(pessoas.length - aprovadas.length), pessoas.length - aprovadas.length === 1 ? "recusada por uma pessoa" : "recusadas por pessoas"),
+      sistema.length ? cartaoDeFiltro("sistema", { vale: () => f.lista === "sistema", ligar: () => ir("historico", { lista: "sistema" }), desligar: () => ir("historico") }, ...doSistema).no : indicador(...doSistema)),
     h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
       segmento("pessoas", `Respondidas por pessoas (${inteiro(pessoas.length)})`), segmento("sistema", `Resolvidas pelo sistema (${inteiro(sistema.length)})`)),
     f.lista === "sistema" && [oQueEhAutomatica(), h("p", { class: "apoio" }, "Aqui ficam as compras. O que foi adiado ou suspenso está em Decisões do agente comprador.")],
@@ -719,20 +748,22 @@ const dolares = (v) => (v > 0 && v < 0.0001 ? "menos de US$ 0,0001" : v.toLocale
 
 /** Só o que foi medido com a IA. O que a regra simulou não gastou nada e não entra nas médias. */
 function resumoDaIA() {
-  const u = painel.uso_da_ia;
-  if (!u.medidas) return u.simuladas > 0 && h("p", { class: "apoio" }, "Estas investigações foram simuladas por regra, sem IA. Por isso não há tempo, tokens nem custo para mostrar.");
-  const versao = u.instrucoes.length > 0 && ` ${u.instrucoes.length > 1 ? "Versões" : "Versão"} das instruções: ${u.instrucoes.join(", ")}.`;
-  const numero = (icone, ...resto) => indicador(figura(icone), ...resto);
-  return h("div", { class: "dia" },
-    h("section", { class: "destaque" },
-      h("h2", {}, u.custo == null ? "Custo não calculado" : `${dolares(u.custo)} por investigação`),
-      h("p", {}, u.custo == null ? "Falta o preço de um dos modelos ou o uso de uma das chamadas." : "É o que custaria no plano pago. No plano gratuito, nada é cobrado."),
-      h("div", { class: "andamento" },
-        h("p", {}, `${contar(u.medidas, "investigação", "investigações")} com ${u.modelos.join(" e ")}.`, versao),
-        u.custo != null && h("p", {}, h("span", {}, `Preços de ${dia(u.precos_de)}: `, u.fontes.map((f, i) => [i > 0 && ", ", h("a", { class: "link", href: f.endereco, target: "_blank", rel: "noopener" }, f.modelo)]))))),
-    numero("texto", u.entrada == null ? "?" : contar(u.entrada + u.saida, "token", "tokens"), u.entrada == null ? "não medidos" : `por investigação: ${inteiro(u.entrada)} lidos e ${inteiro(u.saida)} escritos`),
-    numero("espera", duracao(u.segundos), "por investigação, com a espera pelo modelo"),
-    numero("alerta", contar(u.falhas, "falha", "falhas"), `do modelo, e ${contar(u.recusadas, "resposta recusada", "respostas recusadas")}`, null, u.falhas > 0));
+  const u = painel.uso_da_ia, quantas = (tipo) => painel.log.filter((x) => x.situacao.texto === tipo).length;
+  if (!u.medidas) {
+    const recusadas = painel.log.reduce((soma, x) => soma + x.recusadas, 0), liberadas = quantas("Liberada pelo validador"), enviadas = quantas("Enviada para aprovação");
+    return topo(contar(painel.log.length, "investigação", "investigações"),
+      u.simuladas > 0 && (u.simuladas === painel.log.length ? "Foram simuladas por regra, sem IA. Por isso não há tempo, tokens nem custo." : "O tempo, os tokens e o custo não foram medidos."), null,
+      indicador(figura("feito"), inteiro(liberadas), liberadas === 1 ? "liberada pelo validador" : "liberadas pelo validador"),
+      indicador(figura("espera"), inteiro(enviadas), enviadas === 1 ? "enviada para aprovação" : "enviadas para aprovação"),
+      indicador(figura("alerta"), inteiro(recusadas), recusadas === 1 ? "resposta recusada" : "respostas recusadas"));
+  }
+  return topo(`${contar(u.medidas, "investigação", "investigações")} com a IA`,
+    u.custo == null ? "Custo não calculado: falta o preço de um modelo ou o uso de uma chamada." : `Cada uma custaria ${dolares(u.custo)} no plano pago. No gratuito, nada é cobrado.`,
+    [h("p", {}, h("span", {}, u.custo != null && u.fontes.length ? u.fontes.map((f, i) => [i > 0 && ", ", h("a", { class: "link", href: f.endereco, target: "_blank", rel: "noopener" }, f.modelo)]) : u.modelos.join(", "), u.custo != null && `, preço de ${dia(u.precos_de)}`)),
+      u.instrucoes.length > 0 && h("p", {}, `Instruções: ${u.instrucoes.join(", ")}`)],
+    indicador(figura("texto"), u.entrada == null ? "?" : contar(u.entrada + u.saida, "token", "tokens"), u.entrada == null ? "não medidos" : `por investigação: ${inteiro(u.entrada)} lidos e ${inteiro(u.saida)} escritos`),
+    indicador(figura("espera"), duracao(u.segundos), "por investigação, com a espera pelo modelo"),
+    indicador(figura("alerta"), contar(u.falhas, "falha", "falhas"), `do modelo, e ${contar(u.recusadas, "resposta recusada", "respostas recusadas")}`, null, u.falhas > 0));
 }
 
 function etapaDoLog(e, simulada) {
@@ -766,12 +797,10 @@ function linhaDoLog(x) {
 
 function telaLog() {
   return [
-    h("div", { class: "cabeca" }, h("h1", {}, "Como a IA chegou a cada decisão"),
-      painel.log.length > 0 && menuBaixar([["Excel", "xlsx"], ["CSV", "csv"]].map(([nome, formato]) =>
-        [nome, "As investigações da lista, com os filtros", () => baixar("log", formato, "log-da-ia", { chaves: aplicar(painel.log).map((x) => x.chave) })]))),
-    h("p", { class: "apoio" }, "O texto da IA ajuda a conferir a decisão, mas não prova tudo o que pesou nela. Por isso, os dados que ela recebeu aparecem ao lado. ",
-      h("button", { class: "link", onclick: () => ir("historico") }, "As respostas das pessoas estão no Histórico")),
     resumoDaIA(),
+    painel.log.length > 0 && h("div", { class: "cabeca acima" }, h("p", {}, "Clique em uma linha para ver o passo a passo."),
+      menuBaixar([["Excel", "xlsx"], ["CSV", "csv"]].map(([nome, formato]) =>
+        [nome, "As investigações da lista, com os filtros", () => baixar("log", formato, "log-da-ia", { chaves: aplicar(painel.log).map((x) => x.chave) })]))),
     ...listagem(painel.log, (lista) => h("div", { class: "log" }, lista.map(linhaDoLog)), "A IA ainda não investigou nenhum produto."),
   ];
 }
@@ -920,7 +949,7 @@ $("formulario").addEventListener("submit", async (e) => {
 /* Página */
 
 function desenhar() {
-  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, cenarios: () => telaCenarios(buscar), parados: telaParados, historico: telaHistorico, log: telaLog,
+  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, cenarios: () => telaCenarios(buscar, (nome, ...resto) => indicador(figura(nome), ...resto)), parados: telaParados, historico: telaHistorico, log: telaLog,
     manual: () => telaManual({ buscar, parte: () => parte, perguntar: (t) => ajuda.perguntar(t) }) };
   $("datas").replaceChildren(`Dados até ${dia(painel.dados_ate)}.`, h("br"), `Prazos contados de ${dia(painel.hoje)}.`);
   $("loja").hidden = !painel.loja;

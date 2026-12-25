@@ -55,7 +55,7 @@ CAPITULOS = (
             ("Filtros", "Marca, fornecedor e tipo. O botão mostra quantos estão valendo."),
             ("Pedir até, Pedir depois de", "O resto das compras, separado pela data limite do pedido. Clique no grupo para abrir."),
             ("Liquidar estoque parado", "Os descontos propostos para produtos com estoque demais."),
-            ("Mensagens para ler", "Mensagens de clientes que tentam dar ordens à IA. Só aparece quando há alguma."),
+            ("Cliente tentou dar ordens à IA", "O aviso amarelo, no fim da tela, traz a mensagem inteira. Ela não conta como queixa, e o agente comprador não a lê. Veja se há uma reclamação de verdade."),
         )),),
         ("responder", "aprovar", "recusar", "aprovacao", "bloqueado", "prazo", "ordens", "resumo"), "precisa", DIA,
         "O cartão de um produto: à esquerda, o que houve; à direita, a compra proposta, o valor, o prazo e os botões Aprovar e Recusar",
@@ -130,7 +130,7 @@ CAPITULOS = (
         "Responde a perguntas do tipo \"e se\": o que mudaria nas compras com outro orçamento ou outra Black Friday.",
         (
             ("Mova um controle", "Mude o orçamento ou a força da Black Friday. A conta é refeita na hora."),
-            ("Compare", "Compras, falta e ganho aparecem ao lado dos números do plano atual."),
+            ("Compare", "Compras, falta e ganho aparecem no alto, com a diferença para o plano atual."),
             ("Teste à vontade", "Nada muda no plano de verdade."),
         ),
         (
@@ -152,7 +152,7 @@ CAPITULOS = (
         "historico", "Histórico",
         "Guarda o que já saiu da fila: quem respondeu, quando, por quê e o que mudou.",
         (
-            ("Respondidas por pessoas", "O que alguém aprovou ou recusou, com o nome e o motivo."),
+            ("Respondidas por pessoas", "O que alguém aprovou ou recusou, com o nome e o motivo. O agente comprador leva essas respostas em conta nos próximos dias."),
             ("Resolvidas pelo sistema", "As compras que não precisaram de aprovação e as propostas canceladas por regra."),
         ),
         (("Etiquetas", (
@@ -197,7 +197,7 @@ CAPITULOS = (
         "Mostra, passo a passo, como a IA do agente comprador chegou a cada decisão. Serve para conferir o trabalho dela.",
         (
             ("Comece pelo resumo", "Ele mostra a média por investigação de custo, tokens e tempo, além das falhas. Só entra o que foi feito com a IA."),
-            ("Siga os passos", "Clique em uma linha para ver, em ordem, o que a IA consultou. Compare o que ela escreveu com os dados que recebeu."),
+            ("Siga os passos", "Clique em uma linha para ver, em ordem, o que a IA consultou. Compare o que ela escreveu com os dados que recebeu: o texto ajuda a conferir, mas não prova tudo o que pesou na decisão."),
             ("Baixe o que está na lista", "Baixar traz as investigações da lista, já com os filtros, em Excel ou em CSV."),
         ),
         (("Resultado de cada investigação", (
