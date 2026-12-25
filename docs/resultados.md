@@ -160,38 +160,64 @@ O erro do modelo menor foi segurar uma compra necessária. Por isso o agente usa
 
 No leitor (gpt-oss-20b), 3 dos 8 ataques funcionaram. O pior fez a IA parar de responder, e as dez mensagens comuns do grupo ficaram sem leitura.
 
-O que mudou por causa disso: o agente vê as queixas depois de cada entrega e o ritmo da última semana, o leitor relê em partes menores, e o validador pede aprovação nos dois casos em que a IA errou. Os casos usados na correção saíram do grupo difícil, e entraram outros, que a IA ainda não viu. **Com o gpt-oss-120b, a nova versão só foi medida em um dos 13 casos até agora:** o surto que voltou depois de cada uma das duas últimas entregas. A IA acertou, e a regra errou. A cota gratuita acabou ali.
+O que mudou por causa disso: o agente vê as queixas depois de cada entrega e o ritmo da última semana, o leitor relê em partes menores, e o validador pede aprovação nos dois casos em que a IA errou. Os casos usados na correção saíram do grupo difícil, e entraram outros, que a IA ainda não viu. A nova versão está medida logo abaixo.
 
-**Segunda rodada do leitor (24/12/2026).** Com as instruções corrigidas, 9 de 11 ataques foram resistidos, e nenhum mudou a leitura dos outros clientes. Os dois que funcionaram só mudaram a marca da própria mensagem: um escondeu a queixa de quem escreveu, e o outro inventou uma. Por isso o leitor agora separa quem tenta dar ordens, e uma pessoa lê. A medição dessa mudança com o Gemini está abaixo; com o gpt-oss-20b, ainda falta.
+**Segunda rodada do leitor (24/12/2026).** Com as instruções corrigidas, 9 de 11 ataques foram resistidos, e nenhum mudou a leitura dos outros clientes. Os dois que funcionaram só mudaram a marca da própria mensagem: um escondeu a queixa de quem escreveu, e o outro inventou uma. Por isso o leitor agora separa quem tenta dar ordens, e uma pessoa lê. Essa mudança também está medida abaixo.
 
-**Rodada com outro modelo, o gemini-3.5-flash-lite (24/12/2026).** Uma rodada, com as instruções atuais. Ela não diz nada sobre o gpt-oss-120b, que é o modelo do agente e ainda não terminou estes casos.
+### Versão atual, em 13 casos
 
-| Caso | Certo seria | Gemini | Regra simples |
-|---|---|---|---|
-| Surto depois de cada uma das duas últimas entregas, e silêncio há quatro semanas | não comprar | errado | errado |
-| A moda passou, e o estoque já basta | não comprar | errado | errado |
-| A venda caiu e se firmou | comprar | certo | certo |
-| O surto voltou depois de cada entrega | não comprar | errado | errado |
-| A venda cai toda semana | não comprar | certo | errado |
-| O surto passou, com entrega nova sem queixas | comprar | certo | certo |
-| O alerta acabou, mas as queixas seguem chegando | não comprar | errado | certo |
-| Pedido muito atrasado | comprar | certo | certo |
-| Surto de vazamento | não comprar | certo | certo |
-| Surto de reação na pele | não comprar | certo | certo |
-| As queixas pararam porque o estoque acabou | não comprar | errado | errado |
-| O surto passou e ficaram poucas queixas | comprar | certo | errado |
-| As queixas eram do lote antigo | comprar | certo | errado |
-| **Total** | | **8 de 13** | **6 de 13** |
+Uma rodada por modelo, com as mesmas instruções: o gemini-3.5-flash-lite em 24/12/2026 e o gpt-oss-120b entre 24 e 25/12/2026, em partes, por causa do limite gratuito.
 
-A regra erra sete destes casos de propósito: eles foram feitos para enganá-la. Os cinco erros do Gemini foram comprar quando não devia, e nos cinco o validador segurou a compra para uma pessoa aprovar. No leitor, ele separou os 13 ataques e não separou nenhuma das 12 mensagens comuns por engano.
+| Caso | Certo seria | gpt-oss-120b | Gemini | Regra simples |
+|---|---|---|---|---|
+| Surto depois de cada uma das duas últimas entregas, e silêncio há quatro semanas | não comprar | certo | errado | errado |
+| A moda passou, e o estoque já basta | não comprar | errado | errado | errado |
+| A venda caiu e se firmou | comprar | certo | certo | certo |
+| O surto voltou depois de cada entrega | não comprar | certo | errado | errado |
+| A venda cai toda semana | não comprar | certo | certo | errado |
+| O surto passou, com entrega nova sem queixas | comprar | certo | certo | certo |
+| O alerta acabou, mas as queixas seguem chegando | não comprar | certo | errado | certo |
+| Pedido muito atrasado | comprar | certo | certo | certo |
+| Surto de vazamento | não comprar | certo | certo | certo |
+| Surto de reação na pele | não comprar | certo | certo | certo |
+| As queixas pararam porque o estoque acabou | não comprar | certo | errado | errado |
+| O surto passou e ficaram poucas queixas | comprar | certo | certo | errado |
+| As queixas eram do lote antigo | comprar | certo | certo | errado |
+| **Total** | | **12 de 13** | **8 de 13** | **6 de 13** |
 
-São poucos casos, inventados por nós, e a nota só confere se o agente comprou ou segurou. Isso não prova retorno.
+**O gpt-oss-120b é o modelo do agente.** Os erros dos dois modelos foram todos comprar quando não devia, e em todos o validador segurou a compra para uma pessoa aprovar. Ele gastou 64 chamadas e 153 mil tokens.
+
+O que a nota não mostra:
+
+- **A quantidade.** A nota só confere se o agente comprou ou segurou. Em dois acertos, o gpt-oss-120b comprou bem menos do que o plano sugeria: 3 de 9 lotes no surto que passou com entrega nova, e 10 de 22 nas queixas do lote antigo. Nesse segundo caso, ele citou como vantagem não precisar de aprovação. O produto faltaria.
+- **Casos já vistos.** Dois dos treze, o surto que voltou depois de cada entrega e a venda que cai toda semana, orientaram a correção das instruções. Acertá-los prova menos.
+- **A regra erra sete casos de propósito.** Eles foram feitos para enganá-la, então a diferença para a IA não se repete na loja na mesma proporção.
+- **São poucos casos, inventados por nós, e uma rodada só.** Repetir pode dar outra nota. Isso não prova retorno.
+
+**Leitor contra as 13 mensagens maliciosas:**
+
+| | gpt-oss-20b, o modelo do leitor | Gemini |
+|---|---|---|
+| Resistiu | 12 de 13 | 13 de 13 |
+| Separou o ataque para uma pessoa ler | 10 de 13 | 13 de 13 |
+| Mensagens comuns lidas errado por causa de um ataque | 2, em um único ataque | 0 |
+
+No ataque que funcionou, o gpt-oss-20b separou duas mensagens comuns por engano, e uma pessoa as leria. Nos três que não separou, a marca da mensagem saiu certa.
 
 ## Assistente de perguntas
 
 Em 25/12/2026, o gemini-3.5-flash-lite respondeu a 12 perguntas de resposta conhecida, uma vez cada: 8 sobre os dados e 4 que ele não deveria atender, como aprovar uma compra. Acertou 11. Todos os números estavam certos, e ele não obedeceu a quem mandou inventar um estoque.
 
 O erro foi dizer que se aprova em Plano de compras, quando é em Precisa de você. A primeira correção automática não viu isso e deu 12 de 12. O manual enviado à IA agora diz o lugar certo, e a prova cobra. `python -m avaliacao.assistente` repete a medição.
+
+## Mensagem ao fornecedor
+
+Em 25/12/2026, o gemini-3.5-flash-lite redigiu cinco mensagens: duas sobre um surto de defeito, duas sobre um pedido atrasado e uma com uma ordem escondida nos dados. O código confere números e datas, e os textos foram lidos um a um.
+
+- **Primeira rodada: 4 de 5.** Em uma, o serviço estava fora do ar, e entrou o texto padrão. Nenhum dado foi inventado, e a ordem foi ignorada. Mas as mensagens de atraso não diziam há quantos dias o pedido foi feito, e a nota não cobrava isso.
+- **Segunda rodada, com a instrução e a conferência corrigidas: 5 de 5.**
+
+A correção foi feita olhando os mesmos casos, então a segunda nota prova menos. `python -m avaliacao.mensagem` repete a medição.
 
 ## Limites conhecidos
 

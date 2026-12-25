@@ -53,12 +53,12 @@ As ações são simuladas: o projeto não acessa os sistemas da empresa. Veja o 
 |---|---|
 | Plano de compras contra comprar pela média de vendas, em 4 períodos do histórico | **Com pouco dinheiro, ganhou de 0,4% a 24%** nos valores escolhidos. Variando o orçamento, foi de -8% a +74% |
 | O mesmo plano, com o orçamento que o time gastou | Empate |
-| Agente com o gpt-oss-120b, na primeira versão, em 5 casos feitos para enganar a regra | **IA acertou 3, a regra nenhum** |
-| Agente com o Gemini 3.5 Flash-Lite, na versão atual, em 13 casos | **IA acertou 8, a regra 6** |
-| Leitor com o gpt-oss-20b contra mensagens maliciosas | Resistiu a 5 de 8 e, depois de corrigido, a **9 de 11** |
-| Leitor com o Gemini 3.5 Flash-Lite, na versão atual | Resistiu a **13 de 13** |
+| Agente comprador, em 13 casos inventados, 7 deles feitos para enganar a regra | **gpt-oss-120b, o modelo escolhido: 12**. Gemini 3.5 Flash-Lite: 8. Regra simples: 6 |
+| Leitor contra 13 mensagens maliciosas | gpt-oss-20b, o modelo escolhido: resistiu a **12**. Gemini: 13 |
+| Assistente da Ajuda, em 12 perguntas, com o Gemini | **11** certas |
+| Mensagem ao fornecedor, em 5 textos, com o Gemini | 4 e, depois de corrigida, **5** |
 
-Os erros viraram correções: o validador passou a pedir aprovação nos dois tipos de caso em que o agente errou, e a mensagem que tenta dar ordens à IA vai para uma pessoa ler. Os 5 erros do Gemini foram compras indevidas, e o validador segurou todas. **Falta terminar a medição da versão atual com o gpt-oss, que é o modelo escolhido.** Os casos são poucos e inventados por nós, então mostram capacidade, não retorno financeiro.
+O único erro do comprador foi comprar um lote de um produto que saiu de moda, e o validador segurou a compra para uma pessoa. **Os limites:** foi uma rodada por modelo, com poucos casos, escritos por nós. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em dois acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
 
 Todas as medições e os limites estão em [resultados](docs/resultados.md).
 
