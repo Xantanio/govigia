@@ -105,75 +105,98 @@ def destino(d: dict) -> str:
 
 
 def fatos(nome: str, r: dict) -> list[str]:
-    """O resultado de uma consulta em frases. Campo ausente some, em vez de virar zero."""
-    frases = []
+    """O resultado de uma consulta em frases."""
+    return [d["texto"] for d in dados(nome, r) if d["texto"]]
 
-    def se(campo, frase, mostrar=numero):
+
+def dados(nome: str, r: dict) -> list[dict]:
+    """O resultado de uma consulta: cada dado em frase e, quando é um número com nome, também em rótulo e valor.
+
+    Uma frase com dois números vira dois dados, e só o primeiro leva a frase. Campo ausente some, em vez de virar zero. O grupo separa os assuntos dentro da mesma consulta.
+    """
+    itens = []
+
+    def junta(texto, rotulo="", valor="", grupo=""):
+        itens.append({"texto": texto, "rotulo": rotulo, "valor": valor, "grupo": grupo})
+
+    def se(campo, frase, rotulo, mostrar=numero, valor="{}"):
         if r.get(campo) is not None:
-            frases.append(frase.format(mostrar(r[campo])))
+            junta(frase.format(mostrar(r[campo])), rotulo, valor.format(mostrar(r[campo])))
 
     if nome == "estoque":
-        se("estoque", "{} unidades em estoque")
-        se("a_caminho", "{} unidades a caminho")
-        se("venda_por_dia_normal", "Vende {} por dia", lambda v: numero(v, 1))
-        se("falta_sem_comprar", "Sem comprar, faltariam {} unidades no período")
-        se("primeira_falta", "Começa a faltar em {}", data)
+        se("estoque", "{} unidades em estoque", "Em estoque")
+        se("a_caminho", "{} unidades a caminho", "A caminho")
+        se("venda_por_dia_normal", "Vende {} por dia", "Vende por dia", lambda v: numero(v, 1))
+        se("falta_sem_comprar", "Sem comprar, faltariam {} unidades no período", "Faltariam no período, sem comprar")
+        se("primeira_falta", "Começa a faltar em {}", "Começa a faltar em", data)
     elif nome == "fornecedor":
-        se("prazo_comum_dias", "Costuma entregar em {} dias")
-        se("prazo_seguro_dias", "1 em cada 10 pedidos passa de {} dias")
+        se("prazo_comum_dias", "Costuma entregar em {} dias", "Costuma entregar em", valor="{} dias")
+        se("prazo_seguro_dias", "1 em cada 10 pedidos passa de {} dias", "1 em cada 10 pedidos passa de", valor="{} dias")
         if r.get("ultimas_entregas"):
             e = r["ultimas_entregas"][-1]
-            frases.append(f"Última entrega em {data(e['chegou_em'])}, com {plural(e['unidades'], 'unidade', 'unidades')}")
+            chegou, unidades = data(e["chegou_em"]), plural(e["unidades"], "unidade", "unidades")
+            junta(f"Última entrega em {chegou}, com {unidades}", "Última entrega", chegou)
+            junta("", "Nessa entrega", unidades)
         if "abertos" in r:
-            frases.append(plural(len(r["abertos"]), "pedido aberto", "pedidos abertos"))
+            junta(plural(len(r["abertos"]), "pedido aberto", "pedidos abertos"), "Pedidos abertos", numero(len(r["abertos"])))
             atraso = max((a.get("dias_alem_do_prazo_seguro", 0) for a in r["abertos"]), default=0)
             if atraso:
-                frases.append(f"Pedido atrasado há {plural(atraso, 'dia', 'dias')}")
+                dias = plural(atraso, "dia", "dias")
+                junta(f"Pedido atrasado há {dias}", "Pedido atrasado há", dias)
     elif nome == "reclamacoes":
         if not r.get("disponivel"):
-            return ["As reclamações não foram lidas. Isso não quer dizer que não existam."]
+            junta("As reclamações não foram lidas. Isso não quer dizer que não existam.")
+            return itens
         recentes = r.get("ultimos_14_dias", {})
         for tipo, texto in (("embalagem", "problema na embalagem"), ("reacao", "reação ao produto")):
             q = recentes.get(tipo)
             if not q or not q["pedidos_com_queixa"]:
                 continue
-            frases.append(f"{plural(q['pedidos_com_queixa'], 'pedido', 'pedidos')} com {texto} em 14 dias")
+            pedidos = plural(q["pedidos_com_queixa"], "pedido", "pedidos")
+            junta(f"{pedidos} com {texto} em 14 dias", f"{texto[0].upper()}{texto[1:]}, em 14 dias", pedidos)
             taxas = q.get("por_mil_vendidas"), q.get("por_mil_vendidas_nos_outros_produtos")
             if None not in taxas:
-                frases.append(f"{numero(taxas[0], 1)} a cada mil vendidas, contra {numero(taxas[1], 1)} nos outros produtos")
-        if recentes and not frases:
-            frases.append("Nenhum pedido com queixa em 14 dias")
+                aqui, outros = (numero(t, 1) for t in taxas)
+                junta(f"{aqui} a cada mil vendidas, contra {outros} nos outros produtos", "A cada mil vendidas", aqui)
+                junta("", "Nos outros produtos", outros)
+        if recentes and not itens:
+            junta("Nenhum pedido com queixa em 14 dias", "Com queixa em 14 dias", "nenhum pedido")
         com_queixa = [s for s in r.get("por_semana", []) if s["pedidos_com_queixa"]]
         if com_queixa:
-            total = sum(s["pedidos_com_queixa"] for s in com_queixa)
-            frases.append(
-                f"{plural(total, 'pedido', 'pedidos')} com queixa em {len(r['por_semana'])} semanas. "
-                f"A última foi na semana de {data(com_queixa[-1]['inicio'])}"
-            )
-        frases.append("Em alerta" if r.get("em_alerta_por") else "Sem alerta")
+            total = plural(sum(s["pedidos_com_queixa"] for s in com_queixa), "pedido", "pedidos")
+            semanas, ultima = len(r["por_semana"]), data(com_queixa[-1]["inicio"])
+            junta(f"{total} com queixa em {semanas} semanas. A última foi na semana de {ultima}", f"Com queixa em {semanas} semanas", total)
+            junta("", "Última queixa na semana de", ultima)
+        junta("Em alerta" if r.get("em_alerta_por") else "Sem alerta", "Alerta", "em alerta" if r.get("em_alerta_por") else "sem alerta")
         if r.get("conversas_nao_lidas"):
-            frases.append(plural(r["conversas_nao_lidas"], "conversa não foi lida", "conversas não foram lidas"))
+            junta(plural(r["conversas_nao_lidas"], "conversa não foi lida", "conversas não foram lidas"), "Conversas não lidas", numero(r["conversas_nao_lidas"]))
         if conferir := r.get("mensagens_com_ordens_que_uma_pessoa_vai_ler"):
-            frases.append(f"{plural(conferir, 'mensagem', 'mensagens')} para uma pessoa ler, porque o texto tenta dar ordens à IA")
+            junta(f"{plural(conferir, 'mensagem', 'mensagens')} para uma pessoa ler, porque o texto tenta dar ordens à IA")
     elif nome == "simulacao":
-        se("lotes", "Compra testada: {}", lambda v: plural(v, "lote", "lotes"))
-        se("valor", "Custaria {}", reais)
-        se("ganho_esperado", "Ganho calculado de {}", reais)
+        se("lotes", "Compra testada: {}", "Compra testada", lambda v: plural(v, "lote", "lotes"))
+        se("valor", "Custaria {}", "Custaria", reais)
+        se("ganho_esperado", "Ganho calculado de {}", "Ganho calculado", reais)
         if r.get("falta_sem_comprar") is not None and r.get("falta_comprando") is not None:
-            frases.append(f"A falta iria de {numero(r['falta_sem_comprar'])} para {numero(r['falta_comprando'])} unidades")
-        se("dias_de_venda_normal_cobertos", "Estoque para {} dias de venda normal")
-        if r.get("unidades_acima_do_limite_de_180_dias"):
-            frases.append(f"{numero(r['unidades_acima_do_limite_de_180_dias'])} unidades além do que se vende em 180 dias")
+            antes, depois = numero(r["falta_sem_comprar"]), numero(r["falta_comprando"])
+            junta(f"A falta iria de {antes} para {depois} unidades", "A falta iria", f"de {antes} para {depois} unidades")
+        se("dias_de_venda_normal_cobertos", "Estoque para {} dias de venda normal", "Estoque para", valor="{} dias de venda normal")
+        if excesso := r.get("unidades_acima_do_limite_de_180_dias"):
+            junta(f"{numero(excesso)} unidades além do que se vende em 180 dias", "Além do que se vende em 180 dias", f"{numero(excesso)} unidades")
     elif nome == "vendas":
         if len(semanas := r.get("semanas", [])) >= 8:
-            antes, agora = (sum(s["vendidas"] for s in parte) for parte in (semanas[-8:-4], semanas[-4:]))
-            frases.append(f"Vendeu {numero(agora)} nas últimas 4 semanas, contra {numero(antes)} nas 4 anteriores")
-        frases += [f"{m['mes'][5:]}/{m['mes'][:4]}: {numero(m['vendidas'])} vendidas" for m in r.get("meses", [])[-3:]]
-        frases += [f"{pico}: {numero(v, 1)} por dia" for pico, v in r.get("venda_por_dia_em_picos", {}).items() if v is not None]
+            antes, agora = (numero(sum(s["vendidas"] for s in parte)) for parte in (semanas[-8:-4], semanas[-4:]))
+            junta(f"Vendeu {agora} nas últimas 4 semanas, contra {antes} nas 4 anteriores", "Últimas 4 semanas", f"{agora} vendidas", "Semanas")
+            junta("", "4 semanas anteriores", f"{antes} vendidas", "Semanas")
+        for m in r.get("meses", [])[-3:]:
+            mes, vendidas = f"{m['mes'][5:]}/{m['mes'][:4]}", f"{numero(m['vendidas'])} vendidas"
+            junta(f"{mes}: {vendidas}", mes, vendidas, "Meses")
+        for pico, v in r.get("venda_por_dia_em_picos", {}).items():
+            if v is not None:
+                junta(f"{pico}: {numero(v, 1)} por dia", pico, f"{numero(v, 1)} por dia", "Picos passados")
     elif nome == "liquidacao":
-        se("unidades_em_excesso", "{} unidades em excesso")
-        se("aviso", "{}", str)
-    return frases
+        se("unidades_em_excesso", "{} unidades em excesso", "Em excesso", valor="{} unidades")
+        se("aviso", "{}", "", str)
+    return itens
 
 
 def o_que_houve(conflitos: list[str], vistas: dict) -> str:
@@ -282,7 +305,7 @@ def caso(decisoes: list[dict]) -> dict:
         "sugestao": sugestao_do_plano(d.get("plano")),
         "numeros": _numeros(d, vistas),
         "provas": [
-            {"titulo": CONSULTAS.get(nome, nome), "fatos": fatos(nome, vistas.get(nome, {}))}
+            {"titulo": CONSULTAS.get(nome, nome), "fatos": fatos(nome, vistas.get(nome, {})), "dados": dados(nome, vistas.get(nome, {}))}
             for nome in dict.fromkeys(d.get("evidencias") or d.get("calculo", {}))
         ],
         "limites": d["motivos"],

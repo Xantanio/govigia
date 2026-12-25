@@ -28,19 +28,21 @@ function controle({ id, rotulo, minimo, maximo, passo, valor, atual, texto, expl
     h("p", { class: "miudos", id: `${id}-explica` }, explica));
 }
 
-function comparar(r) {
+/** Os três números do alto. Mudam junto com os controles. */
+function comparar(r, indicador) {
   const { atual, simulado } = r;
-  const caixa = (titulo, campo, texto, nota) => {
+  const caixa = (icone, titulo, campo, texto, nota) => {
     const muda = simulado[campo] - atual[campo], relevante = r.mudou && Math.round(muda) !== 0;
-    return h("div", {}, h("p", {}, titulo), h("b", {}, texto(simulado[campo])),
-      h("p", { class: "miudos" }, !r.mudou ? "no plano atual" : relevante ? `${frente(muda, texto)} que mantendo o plano atual (${texto(atual[campo])})` : "igual ao plano atual"),
-      nota && h("p", { class: "miudos" }, nota));
+    return indicador(icone, texto(simulado[campo]), [h("strong", {}, titulo),
+      h("span", { class: "miudos" }, !r.mudou ? "no plano atual" : relevante ? `${frente(muda, texto)} que no plano atual (${texto(atual[campo])})` : "igual ao plano atual"),
+      nota && h("span", { class: "miudos" }, nota)]);
   };
   const unidades = (v) => `${inteiro(v)} un.`;
-  return h("div", { class: "comparar" },
-    caixa("Compras", "compras", dinheiro),
-    caixa("Falta estimada", "falta", unidades, r.inevitavel >= 1 && `${unidades(r.inevitavel)} já não dá para evitar: o fornecedor não entrega a tempo.`),
-    caixa("Ganho estimado", "ganho", dinheiro));
+  return [
+    caixa("comprar", "Compras", "compras", dinheiro),
+    caixa("alerta", "Falta estimada", "falta", unidades, r.inevitavel >= 1 && `${unidades(r.inevitavel)} já não dá para evitar: o fornecedor não entrega a tempo.`),
+    caixa("feito", "Ganho estimado", "ganho", dinheiro),
+  ];
 }
 
 /** A resposta em uma frase, antes dos números. */
@@ -106,10 +108,13 @@ export function usarCenario({ orcamento, forca }) {
 
 let buscar = null, pedir = () => {};
 
-export function telaCenarios(buscarNoServidor) {
+export function telaCenarios(buscarNoServidor, indicador) {
   buscar = buscarNoServidor;
-  const controles = h("div", { class: "controles" }), resultado = h("div", { class: "resultado" }, h("p", { class: "carregando" }, "Calculando…"));
-  const estado = h("p", { class: "frase", role: "status" });
+  const controles = h("div", { class: "controles" }), resultado = h("div", { class: "resultado" }, );
+  const estado = h("p", { role: "status" }, "Calculando…");
+  const alto = h("section", { class: "destaque" }, h("h1", {}, "E se o orçamento ou a Black Friday mudarem?"), estado,
+    h("div", { class: "andamento" }, h("p", {}, "Simulação sem IA. Nada muda no plano de verdade.")));
+  const numeros = h("div", { class: "dia" }, alto);
   const dentro = () => document.contains(resultado);
 
   const montarControles = (r) => {
@@ -132,7 +137,8 @@ export function telaCenarios(buscarNoServidor) {
     if (!dentro() || !ultimo) return;
     const r = ultimo, noSeletor = document.activeElement?.closest(".grafico select");
     estado.textContent = resumo(r);
-    resultado.replaceChildren(comparar(r), r.mudancas.length ? tabelaDeMudancas(r) : "", vendas(r, Math.max(Math.floor(resultado.clientWidth) - (innerWidth <= 640 ? 32 : 48), 260)), duracao(r));
+    numeros.replaceChildren(alto, ...comparar(r, indicador));
+    resultado.replaceChildren(...(r.mudancas.length ? [tabelaDeMudancas(r)] : []), vendas(r, Math.max(Math.floor(resultado.clientWidth) - (innerWidth <= 640 ? 32 : 48), 260)), duracao(r));
     if (noSeletor) resultado.querySelector(".grafico select").focus();  // o seletor foi refeito
   };
 
@@ -140,7 +146,7 @@ export function telaCenarios(buscarNoServidor) {
     clearTimeout(relogio);
     const este = ++pedido;
     relogio = setTimeout(async () => {
-      resultado.classList.add("calculando");  // o resultado anterior fica no lugar até o novo chegar
+      for (const no of [numeros, resultado]) no.classList.add("calculando");  // o resultado anterior fica no lugar até o novo chegar
       const pergunta = new URLSearchParams();
       for (const [nome, valor] of Object.entries(escolha)) if (valor != null && valor !== "") pergunta.set(nome, valor);
       try {
@@ -155,15 +161,11 @@ export function telaCenarios(buscarNoServidor) {
         estado.textContent = `Não deu para calcular este cenário. ${erro instanceof TypeError ? "O servidor não respondeu." : erro.message}`;
         if (!ultimo) resultado.replaceChildren();
       }
-      resultado.classList.remove("calculando");
+      for (const no of [numeros, resultado]) no.classList.remove("calculando");
     }, espera);
   };
   pedir(0);
-  return [
-    h("h1", {}, "E se o orçamento ou a Black Friday mudarem?"),
-    h("p", { class: "apoio" }, "O simulador refaz a conta do plano de compras, sem IA. Nada muda no plano nem nas decisões."),
-    controles, estado, resultado,
-  ];
+  return [numeros, controles, resultado];
 }
 
 let larguraAntes = innerWidth;
