@@ -4,13 +4,14 @@ import json
 import mimetypes
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agente.registro import Registro
+from web import cenarios
 from web.ao_vivo import POR_VISITA, AoVivo
 from web.cota import NaoPode
 from web.painel import Painel
@@ -85,6 +86,18 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
     @app.get("/api/painel")
     def dados():
         return montar()
+
+    @app.get("/api/cenario")
+    def cenario(
+        orcamento: float | None = Query(None, ge=0, le=cenarios.orcamento_maximo(painel)),
+        forca: float | None = Query(None, ge=1, le=cenarios.FORCA_MAXIMA),
+        sku: str | None = Query(None, max_length=40),
+    ):
+        """Refaz a conta do plano. Não muda o plano, as decisões nem o registro."""
+        try:
+            return cenarios.simular(painel, orcamento, forca, sku)
+        except ValueError as erro:
+            raise HTTPException(422, str(erro)) from erro
 
     @app.post("/api/decisoes/{id_}/resposta")
     def responder(id_: int, r: Resposta):

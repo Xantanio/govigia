@@ -7,13 +7,13 @@
 """
 
 import heapq
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
-from motor.calendario import BLACK_FRIDAY_2026, REFERENCIAS_2026
+from motor.calendario import BLACK_FRIDAY_2026, REFERENCIAS_2026, Pico
 from motor.dados import BaseEstoque, em_unidades
 from motor.demanda import demanda_diaria, fator_por_dia, prever
 from motor.fornecedores import a_caminho, prazos
@@ -29,7 +29,7 @@ class Ganhos:
         self._curvas = curvas  # (peso, unidades que faltam acumuladas, margem acumulada)
         self._lote = unidades_lote
         self._por_dia = por_dia
-        self._custo = custo_unitario
+        self.custo_unitario = custo_unitario
         self._parado = custo_parado_mes
 
     def unidades_salvas(self, i: int, lotes: int) -> float:
@@ -43,7 +43,7 @@ class Ganhos:
         margem = sum(peso * np.interp(q, u[:, i], v[:, i]) for peso, u, v in self._curvas)
         sobra = q - self.unidades_salvas(i, lotes)
         meses_parado = sobra / self._por_dia[i] / 30 / 2  # em média, metade do tempo até vender tudo
-        return margem - sobra * self._custo[i] * self._parado * meses_parado
+        return margem - sobra * self.custo_unitario[i] * self._parado * meses_parado
 
     def total(self, lotes) -> float:
         return sum(self.ate(i, n) for i, n in enumerate(lotes))
@@ -107,7 +107,9 @@ def montar_plano(
     p: Parametros = Parametros(),
     referencias=REFERENCIAS_2026,
     em_alerta: Collection[str] = (),
+    forcas: Mapping[Pico, float] | None = None,
 ) -> Plano:
+    """``forcas``: a força suposta de um pico, no lugar da aprendida. Só o simulador de cenários usa."""
     inicio = pd.Timestamp(inicio)
     dias = pd.date_range(inicio, fim)
     ativos = base.skus.index[base.skus["status"] == "ativo"]
@@ -140,7 +142,7 @@ def montar_plano(
     salvavel = ordem_do_dia >= prazo_seguro.to_numpy()[None, :]
     curvas, demanda_esperada, faltas_esperadas = [], 0, 0
     for cenario, peso in p.peso_cenarios:
-        demanda = np.outer(fator_por_dia(base, dias, referencias, cenario), por_dia)
+        demanda = np.outer(fator_por_dia(base, dias, referencias, cenario, forcas), por_dia)
         faltas = simular_faltas(estoque.to_numpy(), chegadas.to_numpy(), demanda)
         uteis = np.where(salvavel, faltas, 0)
         zero = np.zeros((1, len(ativos)))
@@ -195,12 +197,12 @@ def montar_plano(
     itens["conflito_reclamacoes"] = itens.index.isin(list(em_alerta))
 
     todos = demanda_diaria(base, inicio)["por_dia"].fillna(0) * p.correcao_previsao
-    return Plano(itens, _parados(base, todos, posicao, abertos, dias, p, referencias), ganhos, p)
+    return Plano(itens, _parados(base, todos, posicao, abertos, dias, p, referencias, forcas), ganhos, p)
 
 
-def _parados(base, por_dia, posicao, abertos, dias, p, referencias) -> pd.DataFrame:
+def _parados(base, por_dia, posicao, abertos, dias, p, referencias, forcas) -> pd.DataFrame:
     """Estoque além do que se vende em 180 dias, já contando os picos do período."""
-    fator = fator_por_dia(base, dias, referencias).sum()
+    fator = fator_por_dia(base, dias, referencias, forcas=forcas).sum()
     resto = max(p.dias_para_excesso - len(dias), 0)
     necessario = por_dia * (fator + resto)
     total = posicao + abertos.groupby("sku")["unidades"].sum().reindex(posicao.index).fillna(0)

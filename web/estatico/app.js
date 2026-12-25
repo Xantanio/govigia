@@ -1,9 +1,11 @@
 // Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
+import { telaCenarios } from "./cenarios.js";
 import { montarCsv } from "./csv.js";
 import { opcoesDeSituacao, opcoesDeTipo, passaNaSituacao, passaNoTipo } from "./filtros.js";
+import { contar, dia, h, inteiro, reais, semMovimento } from "./pecas.js";
 
 const $ = (id) => document.getElementById(id);
-const ABAS = ["precisa", "decisoes", "plano", "parados", "historico", "log"];
+const ABAS = ["precisa", "decisoes", "plano", "cenarios", "parados", "historico", "log"];
 const POR_VEZ = 25;
 
 let painel = null;
@@ -20,25 +22,7 @@ const filtros = {
   log: { ordem: "padrao", limite: POR_VEZ },
 };
 
-function h(nome, atributos = {}, ...filhos) {
-  const no = document.createElement(nome);
-  for (const [chave, valor] of Object.entries(atributos)) {
-    if (!valor && valor !== 0 && valor !== "") continue;
-    if (chave.startsWith("on")) {
-      if (typeof valor === "function") no.addEventListener(chave.slice(2), valor);
-    } else if (valor === true) no.setAttribute(chave, "");
-    else no.setAttribute(chave, valor);
-  }
-  no.append(...filhos.flat(Infinity).filter((f) => f != null && f !== false && f !== ""));
-  return no;
-}
-
-const reais = (v, casas = 2) =>
-  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: casas, maximumFractionDigits: casas });
-const inteiro = (v) => Math.round(v).toLocaleString("pt-BR");
-const dia = (texto) => texto.split("-").reverse().join("/");
 const simples = (t) => t.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{M}/gu, "");
-const contar = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 
 const selo = (s) => h("span", { class: `selo ${s.classe}` }, s.texto);
 const resposta = (s) => (s.pessoa || s.motivo) && h("p", { class: "miudos" }, [s.pessoa && `Respondida por ${s.pessoa}.`, s.motivo && `Motivo: ${s.motivo}`].filter(Boolean).join(" "));
@@ -518,7 +502,8 @@ function telaPlano() {
       legenda("", "Livre", o.livre), h("span", {}, "Orçamento: ", h("b", {}, reais(o.total, 0)))),
     h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
       segmento("plano", `No plano (${inteiro(painel.plano.length)})`), segmento("fora", `Fora do orçamento (${inteiro(painel.fora.length)})`)),
-    fora && h("p", { class: "miudos" }, "O que valeria comprar a mais se houvesse orçamento. Um produto pode ter entrado só em parte."),
+    fora && h("p", { class: "miudos" }, "O que valeria comprar a mais se houvesse orçamento. Um produto pode ter entrado só em parte. ",
+      h("a", { class: "link", href: "#cenarios" }, "Testar outro orçamento")),
     ...listagem(itens, tabela, fora ? "Tudo coube no orçamento." : "Nenhuma compra no plano."),
   ];
 }
@@ -658,8 +643,6 @@ function perguntar(x, aprovar) {
   ($("pessoa").value ? (aprovar ? $("confirmar") : $("motivo")) : $("pessoa")).focus();
 }
 
-const semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
-
 /** A decisão respondida sai da lista encolhendo, para a pessoa ver o que mudou. */
 async function sair(no) {
   if (!no || semMovimento.matches) return;
@@ -709,7 +692,7 @@ $("formulario").addEventListener("submit", async (e) => {
 /* Página */
 
 function desenhar() {
-  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, parados: telaParados, historico: telaHistorico, log: telaLog };
+  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, cenarios: () => telaCenarios(buscar), parados: telaParados, historico: telaHistorico, log: telaLog };
   $("datas").replaceChildren(`Dados até ${dia(painel.dados_ate)}.`, h("br"), `Prazos contados de ${dia(painel.hoje)}.`);
   $("loja").hidden = !painel.loja;
   $("loja").textContent = painel.loja?.nome ?? "";

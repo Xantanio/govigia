@@ -98,11 +98,17 @@ def fator_por_dia(
     dias: pd.DatetimeIndex,
     referencias: Mapping[Pico, Pico] = REFERENCIAS_2026,
     cenario: str = "normal",
+    forcas: Mapping[Pico, float] | None = None,
 ) -> pd.Series:
-    """Quantas vezes a venda de um dia normal se espera em cada dia."""
+    """Quantas vezes a venda de um dia normal se espera em cada dia.
+
+    ``forcas`` troca a força aprendida de um pico por uma suposta, para simular.
+    """
+    forcas = forcas or {}
     fator = pd.Series(1.0, index=dias)
     for futuro, passado in referencias.items():
         no_pico = (dias >= futuro.inicio) & (dias <= futuro.fim)
         if no_pico.any():
-            fator[no_pico] = 1 + (forca_do_pico(base, passado) - 1) * CENARIOS[cenario]
+            forca = forcas[futuro] if futuro in forcas else forca_do_pico(base, passado)
+            fator[no_pico] = 1 + (forca - 1) * CENARIOS[cenario]
     return fator
