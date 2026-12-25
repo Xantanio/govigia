@@ -18,6 +18,7 @@ TIPOS = {EXCEL: "application/vnd.openxmlformats-officedocument.spreadsheetml.she
 MAIOR_TEXTO = 32_000  # o Excel aceita 32.767 letras em cada célula
 
 DINHEIRO, INTEIRO, DECIMAL = '"R$" #,##0.00', "#,##0", "#,##0.0"
+DOLAR = "#,##0.000000"
 DIA, HORA, COMPRIDO = "dd/mm/yyyy", "dd/mm/yyyy hh:mm", "comprido"
 # Título, largura, formato e se entra na soma do fim. O Excel não aceita dois títulos iguais na mesma tabela.
 PRODUTO = [("Código", 11, None, False), ("Produto", 38, None, False), ("Marca", 20, None, False), ("Fornecedor", 24, None, False)]
@@ -37,13 +38,15 @@ COLUNAS_DO_LOG = [
     ("Produto", 34, None, False), ("Decisão", 32, None, False), ("Valor", 16, DINHEIRO, False), ("Resultado", 26, None, False),
     ("Modelo", 26, None, False), ("Simulada", 10, None, False), ("Ordem", 8, INTEIRO, False), ("Etapa", 34, COMPRIDO, False),
     ("Texto escrito", 60, COMPRIDO, False), ("Dados e detalhes", 60, COMPRIDO, False), ("Recusa ou falha", 40, COMPRIDO, False),
-    ("Modelo da etapa", 26, None, False), ("Segundos", 10, DECIMAL, True), ("Tokens", 10, INTEIRO, True), ("Respondida em", 17, HORA, False),
+    ("Modelo da etapa", 26, None, False), ("Segundos", 10, DECIMAL, True), ("Tokens", 10, INTEIRO, True),
+    ("Tokens de entrada", 18, INTEIRO, True), ("Tokens de saída", 16, INTEIRO, True),
+    ("Custo estimado (US$)", 21, DOLAR, True), ("Versão das instruções", 22, None, False), ("Respondida em", 17, HORA, False),
 ]
 LEIA_O_PLANO = (
     "O plano é o que o cálculo recomenda, inclusive compras que depois foram adiadas, suspensas ou recusadas. Veja a coluna Situação. "
     "Os ganhos são estimativas, e nenhum pedido foi enviado."
 )
-LEIA_O_LOG = "Cada linha é uma etapa, e as primeiras colunas se repetem na mesma investigação. O texto da IA ajuda a conferir a decisão, mas não prova tudo o que pesou nela."
+LEIA_O_LOG = "Cada linha é uma etapa, e as primeiras colunas se repetem na mesma investigação. O texto da IA ajuda a conferir a decisão, mas não prova tudo o que pesou nela. O custo é o que o uso custaria no plano pago. Nos planos gratuitos, nada é cobrado."
 
 
 @dataclass(frozen=True)
@@ -75,7 +78,7 @@ def log(dados: Mapping, chaves: Sequence[str] | None = None, fuso: int = 0) -> A
         [
             x["chave"], _dia(x["dia"]), _hora(x["inicio"], fuso), x["sku"], dados["produtos"][x["sku"]]["nome"], x["acao"], x["valor"],
             x["situacao"]["texto"], x["modelo"], "Sim" if x["simulada"] else "Não", n, e["titulo"], e["escreveu"], "\n".join(e["fatos"]),
-            e["problema"], e["modelo"], e["segundos"], e["tokens"], _hora(e["quando"], fuso),
+            e["problema"], e["modelo"], e["segundos"], e["tokens"], e["entrada"], e["saida"], e["custo"], x["instrucoes"], _hora(e["quando"], fuso),
         ]
         for x in escolhidas for n, e in enumerate(x["etapas"], 1)
     ]
@@ -107,7 +110,7 @@ def em_csv(aba: Aba) -> bytes:
     texto = StringIO()
     escritor = csv.writer(texto, delimiter=";", lineterminator="\r\n")
     escritor.writerow([titulo for titulo, *_ in aba.colunas])
-    escritor.writerows([_celula(v) for v in linha] for linha in aba.linhas)
+    escritor.writerows([_celula(v if c[2] != DOLAR or v is None else f"{v:.6f}".replace(".", ",")) for c, v in zip(aba.colunas, linha)] for linha in aba.linhas)
     return texto.getvalue().encode("utf-8-sig")
 
 

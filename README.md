@@ -25,7 +25,7 @@ São estimativas do tamanho do problema, não ganhos garantidos. As contas e a n
 3. **O agente comprador investiga os casos difíceis**: consulta vendas, estoque, fornecedor e reclamações, um passo de cada vez, e decide.
 4. **Um validador em código** barra o que passa dos limites, mesmo que a IA erre.
 5. **Uma pessoa aprova** o que é caro ou arriscado.
-6. **O Log da IA** guarda a história de cada decisão: o que a IA escreveu, os dados que recebeu, o validador, o tempo e os tokens. Dá para baixar em Excel ou CSV.
+6. **O Log da IA** guarda a história de cada decisão: o que a IA escreveu, os dados que recebeu, o validador, o tempo, os tokens, o custo estimado e a versão das instruções. Dá para baixar em Excel ou CSV.
 
 Em todas as telas, o botão **Ajuda** abre um assistente. Ele responde primeiro pelo manual, sem IA. Se não bastar, uma IA consulta os dados e responde, sem poder comprar nem aprovar.
 

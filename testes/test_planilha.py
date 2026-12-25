@@ -121,10 +121,11 @@ def test_texto_da_ia_nao_vira_formula_em_nenhum_formato(painel):
     d = painel.dados()
     perigosos = ["=1+1", "+55", "-2", "@SOMA(1)", "  =1+1", "linha\n=1+1", "\t=1+1"]
     x = d["log"][0]
-    x["etapas"] = [x["etapas"][0] | {"escreveu": t, "segundos": 1.5} for t in [*perigosos, 'comum; com "aspas"']]
+    x["etapas"] = [x["etapas"][0] | {"escreveu": t, "segundos": 1.5, "custo": 0.000042} for t in [*perigosos, 'comum; com "aspas"']]
     aba = planilha.log(d, [x["chave"]])
     lidas = ler_csv(planilha.em_csv(aba))
     assert [y["Texto escrito"] for y in lidas] == [*(t if t.startswith("linha") else f"'{t}" for t in perigosos), 'comum; com "aspas"'] and lidas[0]["Segundos"] == "1,5"
+    assert lidas[0]["Custo estimado (US$)"] == "0,000042"
     folha = abrir(planilha.em_excel([aba], d, ""))["Log da IA"]
     assert [folha.cell(n, 13).data_type for n in range(2, 9)] == ["s"] * 7
 

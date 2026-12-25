@@ -5,6 +5,7 @@ não guarda nenhuma das duas.
 """
 
 from agente.registro import INTERROMPIDA, SEM_DECISAO
+from modelos import CONFERIDOS_EM, PRECOS, custo
 from web.decisoes import CONFLITOS, CONSULTAS, acao, data, dados, o_que_houve, plural, reais, situacao, sugestao_do_plano, tom
 
 SIMULADA = "Simulada por regra, sem IA"
@@ -44,10 +45,40 @@ def _linha(grupo: list[dict]) -> dict:
         "mais": [acao(x) for x in outras],
         "situacao": _resultado(d),
         "segundos": _soma(chamadas, "segundos"),
-        "tokens": _soma(chamadas, "tokens_entrada", "tokens_saida"),
+        "instrucoes": execucao.get("instrucoes", ""),
+        **_uso(chamadas),
         "recusadas": sum("erro" in p for p in passos),
         "falhas": sum("falha" in c for c in chamadas),
         "etapas": [_comeco(d, passos), *_passos(d, passos, chamadas), *_fim(d, [d, *outras])],
+    }
+
+
+def resumo(investigacoes: list[dict]) -> dict:
+    """As médias do que foi medido com a IA. O que a regra simulou não entra: não gastou nada."""
+    medidas = [x for x in investigacoes if not x["simulada"] and x["segundos"] is not None]
+
+    def media(campo: str) -> float | None:
+        valores = [x[campo] for x in medidas]
+        return sum(valores) / len(valores) if valores and None not in valores else None  # uma média parcial enganaria
+
+    modelos = sorted({e["modelo"] for x in medidas for e in x["etapas"] if e["modelo"]})
+    return {
+        "medidas": len(medidas), "simuladas": sum(x["simulada"] for x in investigacoes),
+        "custo": media("custo"), "custo_total": sum(x["custo"] for x in medidas) if media("custo") is not None else None,
+        "entrada": media("entrada"), "saida": media("saida"), "segundos": media("segundos"),
+        "falhas": sum(x["falhas"] for x in medidas), "recusadas": sum(x["recusadas"] for x in medidas),
+        "modelos": modelos, "instrucoes": sorted({x["instrucoes"] for x in medidas if x["instrucoes"]}),
+        "precos_de": CONFERIDOS_EM, "fontes": [{"modelo": m, "endereco": PRECOS[m].fonte} for m in modelos if m in PRECOS],
+    }
+
+
+def _uso(chamadas: list[dict]) -> dict:
+    """Tokens e custo. Chamada que falhou sem gastar não impede a conta. Se o provedor não disse o uso, não há custo."""
+    entrada, saida = _soma(chamadas, "tokens_entrada"), _soma(chamadas, "tokens_saida")
+    custos = [custo(c["modelo"], c.get("tokens_entrada"), c.get("tokens_saida")) for c in chamadas if "falha" not in c or c.get("tokens_entrada")]
+    return {
+        "tokens": _soma(chamadas, "tokens_entrada", "tokens_saida"), "entrada": entrada, "saida": saida,
+        "custo": sum(custos) if chamadas and None not in custos else None,
     }
 
 
@@ -65,7 +96,7 @@ def _soma(chamadas: list[dict], *campos: str) -> float | None:
 
 
 def _etapa(tipo: str, titulo: str, **campos) -> dict:
-    vazia = {"escreveu": "", "fatos": [], "dados": [], "problema": "", "modelo": "", "segundos": None, "tokens": None, "quando": ""}
+    vazia = {"escreveu": "", "fatos": [], "dados": [], "problema": "", "modelo": "", "segundos": None, "tokens": None, "entrada": None, "saida": None, "custo": None, "quando": ""}
     return {"tipo": tipo, "titulo": titulo} | vazia | campos
 
 
@@ -90,7 +121,7 @@ def _passos(d: dict, passos: list[dict], chamadas: list[dict]) -> list[dict]:
 def _medida(chamada: dict) -> dict:
     return {
         "modelo": chamada.get("modelo", "").replace("simulado", SIMULADA), "segundos": chamada.get("segundos"),
-        "tokens": _soma([chamada], "tokens_entrada", "tokens_saida"),
+        **(_uso([chamada]) if chamada else {}),
     }
 
 

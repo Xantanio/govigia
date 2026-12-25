@@ -196,8 +196,8 @@ CAPITULOS = (
         "log", "Log da IA",
         "Mostra, passo a passo, como a IA do agente comprador chegou a cada decisão. Serve para conferir o trabalho dela.",
         (
-            ("Siga os passos", "Clique em uma linha para ver o que a IA consultou, em ordem."),
-            ("Compare os dois lados", "De um lado, o que ela escreveu. Do outro, os dados que recebeu."),
+            ("Comece pelo resumo", "Ele mostra a média por investigação de custo, tokens e tempo, além das falhas. Só entra o que foi feito com a IA."),
+            ("Siga os passos", "Clique em uma linha para ver, em ordem, o que a IA consultou. Compare o que ela escreveu com os dados que recebeu."),
             ("Baixe o que está na lista", "Baixar traz as investigações da lista, já com os filtros, em Excel ou em CSV."),
         ),
         (("Resultado de cada investigação", (
@@ -206,7 +206,7 @@ CAPITULOS = (
             ("Sem decisão válida", "A IA não chegou a uma resposta aceita. Nada é comprado.", "selo suspensa"),
             ("Interrompida", "A investigação parou no meio. Nada é comprado.", "selo suspensa"),
         )),),
-        ("log", "simulada"), "log", AGENTE,
+        ("log", "simulada", "custo", "versao"), "log", AGENTE,
     ),
     Capitulo(
         "ajuda", "Ajuda",
