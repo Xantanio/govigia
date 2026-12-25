@@ -4,14 +4,14 @@ O caminho curto está no [README](../README.md).
 
 ## Tela do comprador
 
-A tela é um aplicativo web que roda no seu computador. Ela não chama a IA, e as ações são simuladas.
+A tela é um aplicativo web que roda no seu computador. As ações são simuladas, e só o assistente de perguntas pode chamar a IA.
 
 ```powershell
 pip install -r requirements.txt
 python -m web --demo
 ```
 
-O navegador abre sozinho em `http://127.0.0.1:8000`. A barra da esquerda leva às seis seções, e recolhe para dar mais espaço. No pé dela está o último dia dos dados. Os prazos são contados do dia seguinte:
+O navegador abre sozinho em `http://127.0.0.1:8000`. A barra da esquerda leva às sete seções, e recolhe para dar mais espaço. No pé dela está o último dia dos dados. Os prazos são contados do dia seguinte:
 
 | Seção | O que mostra |
 |---|---|
@@ -22,6 +22,8 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. A barra da esquerda leva à
 | **Produtos parados** | Quanto dinheiro está parado, em quê, e o que fazer |
 | **Histórico** | O que foi aprovado, recusado ou resolvido pelo sistema, com quem respondeu, quando, o motivo e o que muda |
 | **Log da IA** | Como a IA chegou a cada decisão: o que escreveu, o que consultou, o que propôs, o que o validador fez, o tempo e os tokens. Dá para baixar em CSV |
+
+O botão **Ajuda**, em todas as seções, responde dúvidas pelo manual, sem IA. Para ele responder também às outras perguntas sobre a loja inventada, defina as variáveis `GOVIGIA_ASSISTENTE_*` de `.env.example` antes de abrir a tela.
 
 Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 
@@ -71,6 +73,7 @@ As ações são simuladas:
 python -m motor.liquidacao caminho/para/case_estoque
 python -m avaliacao.agente --simulado
 python -m avaliacao.ataques --simulado
+python -m avaliacao.assistente
 python -m agente rodar caminho/para/case_estoque --sem-ia
 python -m agente rodar caminho/para/case_estoque --atendimento caminho/para/case_atendimento --leituras leituras.jsonl
 python -m agente pendentes

@@ -372,3 +372,32 @@ a.link { text-decoration: none; }
   .duracao li { grid-template-columns: 1fr auto; padding: 8px 0; } .duracao .trilho { grid-column: 1 / -1; grid-row: 2; min-height: 24px; } .duracao .quanto { text-align: right; }
 }
 @media (prefers-reduced-motion: no-preference) { .resultado { transition: opacity .16s; } }
+
+/* Ajuda: um botão em todas as seções e, ao abrir, uma coluna à direita. No celular, a tela inteira. */
+.abrir-ajuda { position: fixed; right: 24px; bottom: 24px; z-index: 4; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 11px 20px 11px 16px; background: var(--marinho); color: #fff; font-weight: 700; box-shadow: 0 2px 6px #1c214838, 0 10px 26px #1c214833; }
+.abrir-ajuda:hover { background: var(--acao-escuro); }
+.abrir-ajuda svg { width: 21px; height: 21px; fill: none; stroke: var(--marca); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ajuda { position: fixed; right: 16px; bottom: 16px; z-index: 6; width: 400px; height: min(680px, calc(100dvh - 32px)); display: flex; flex-direction: column; background: var(--folha); border-radius: 16px; box-shadow: 0 0 0 1px var(--linha), var(--sombra-alta); overflow: hidden; }
+.ajuda .topo { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 12px 20px; background: var(--marinho); }
+.ajuda .topo h2 { color: #fff; font-size: 18px; }
+.ajuda .fechar { border: 0; background: none; color: #c8ccec; font-weight: 700; border-radius: 8px; padding: 6px 10px; } .ajuda .fechar:hover { background: #ffffff1a; color: #fff; }
+.ajuda .topo :focus-visible { outline-color: var(--marca); }
+.rolagem { position: relative; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; }
+.conversa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } .conversa:not(:empty) { margin-bottom: 24px; }
+.conversa .pergunta { justify-self: end; max-width: 88%; background: var(--azul-fundo); color: var(--tinta); border-radius: 12px; padding: 9px 14px; }
+.conversa .resposta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 10px; color: var(--tinta); }
+.resposta.esperando { color: var(--suave); }
+.de-onde { font-size: 13px; font-weight: 700; color: var(--suave); }
+.resposta summary { color: var(--acao); font-weight: 700; cursor: pointer; } .resposta details .fatos { margin-top: 10px; }
+.fatos { background: var(--recuo); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.fatos dl { margin-top: 6px; display: grid; gap: 7px; } .fatos dt { color: var(--suave); } .fatos dd { color: var(--tinta); }
+.prontas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.pronta { border: 0; background: var(--apoio); color: var(--tinta); border-radius: 10px; padding: 10px 14px; text-align: left; font-size: 15px; } .pronta:hover { background: #dedee9; }
+.ajuda form { padding: 14px 20px 16px; box-shadow: 0 -1px 0 var(--linha); }
+.campo { display: flex; gap: 8px; margin-bottom: 9px; }
+.campo input { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 9px; padding: 0 12px; background: var(--fundo); color: var(--tinta); box-shadow: 0 0 0 1px #1c214833; } .campo input::placeholder { color: var(--suave); }
+.ajuda form .miudos { font-size: 13px; line-height: 1.4; }
+.flutua { bottom: 88px; }
+#rodape { padding-bottom: 88px; }
+@media (max-width: 640px) { .ajuda { inset: 0; width: auto; height: auto; border-radius: 0; } .abrir-ajuda { right: 16px; bottom: 16px; } #rodape { padding-bottom: 88px; } }
+@media (prefers-reduced-motion: no-preference) { .ajuda:not([hidden]) { animation: chegar .22s var(--suavizar); } }

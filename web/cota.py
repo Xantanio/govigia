@@ -9,14 +9,34 @@ import secrets
 import time
 import urllib.request
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from threading import Lock
 
 POR_DIA = 10  # cada caso usa até 8 chamadas, e o plano gratuito do Groq dá 100 por dia
-VALIDADE = 300  # segundos; se o servidor cair no meio, a IA volta a ficar livre sozinha
+VALIDADE = 300
 OCUPADA = "A IA está com outro caso agora. Tente de novo em alguns minutos."
 ACABOU = "O limite de uso da IA acabou por hoje. As decisões gravadas continuam aqui."
 FORA_DO_AR = "A IA ao vivo não está disponível agora. As decisões gravadas continuam aqui."
+
+
+@dataclass(frozen=True)
+class Regra:
+    """Um uso da IA, com a conta do dia separada das outras."""
+
+    nome: str
+    por_dia: int
+    ocupada: str
+    acabou: str
+    fora_do_ar: str
+    validade: int  # segundos; se o servidor cair no meio, a IA volta a ficar livre sozinha
+
+
+INVESTIGACOES = Regra("investigacoes", POR_DIA, OCUPADA, ACABOU, FORA_DO_AR, VALIDADE)
+PERGUNTAS = Regra(
+    "perguntas", 20, "A IA está respondendo outra pessoa. Tente de novo em alguns segundos.",
+    "As perguntas com IA acabaram por hoje.", "A IA não está disponível agora.", 90,
+)
 
 # Conferir e anotar de uma vez só: dois visitantes no mesmo instante não passam os dois.
 RESERVAR = """
@@ -41,8 +61,9 @@ def hoje() -> date:
 class CotaLocal:
     """Para um servidor só, como o do computador."""
 
-    def __init__(self, por_dia: int = POR_DIA, dia: Callable[[], date] = hoje):
-        self._por_dia, self._hoje, self._dia, self._usadas, self._dona = por_dia, dia, dia(), 0, None
+    def __init__(self, por_dia: int | None = None, dia: Callable[[], date] = hoje, regra: Regra = INVESTIGACOES):
+        self._regra, self._por_dia = regra, regra.por_dia if por_dia is None else por_dia
+        self._hoje, self._dia, self._usadas, self._dona = dia, dia(), 0, None
         self._tranca = Lock()
 
     def restam(self) -> int:
@@ -53,9 +74,9 @@ class CotaLocal:
     def reservar(self) -> str:
         with self._tranca:
             if self._dona:
-                raise NaoPode(OCUPADA)
+                raise NaoPode(self._regra.ocupada)
             if not self.restam():
-                raise NaoPode(ACABOU)
+                raise NaoPode(self._regra.acabou)
             self._usadas += 1
             self._dona = secrets.token_hex(8)
             return self._dona
@@ -69,10 +90,12 @@ class CotaLocal:
 class CotaRedis:
     """Para vários servidores. Usa o acesso por HTTP do Upstash, sem biblioteca a mais."""
 
-    def __init__(self, url: str, token: str, por_dia: int = POR_DIA, dia: Callable[[], date] = hoje, relogio: Callable[[], float] = time.monotonic):
+    def __init__(self, url: str, token: str, por_dia: int | None = None, dia: Callable[[], date] = hoje, relogio: Callable[[], float] = time.monotonic, regra: Regra = INVESTIGACOES):
         if not url.startswith("https://"):
             raise ValueError("O endereço do Redis precisa começar com https://")
-        self._url, self._token, self._por_dia, self._hoje, self._relogio = url, token, por_dia, dia, relogio
+        self._url, self._token, self._hoje, self._relogio = url, token, dia, relogio
+        self._regra, self._por_dia = regra, regra.por_dia if por_dia is None else por_dia
+        self._ocupada = "govigia:ocupada" if regra is INVESTIGACOES else f"govigia:ocupada:{regra.nome}"
         self._lido: tuple[float, date, int] | None = None
 
     def _pedir(self, *comando) -> object:
@@ -84,7 +107,7 @@ class CotaRedis:
             return json.load(resposta)["result"]
 
     def _do_dia(self) -> str:
-        return f"govigia:investigacoes:{self._hoje()}"
+        return f"govigia:{self._regra.nome}:{self._hoje()}"
 
     def restam(self) -> int | None:
         """``None``: não deu para saber. Lê no máximo a cada 30 segundos."""
@@ -102,25 +125,25 @@ class CotaRedis:
     def reservar(self) -> str:
         ficha = secrets.token_hex(8)
         try:
-            n = int(self._pedir("EVAL", RESERVAR, 2, "govigia:ocupada", self._do_dia(), ficha, self._por_dia, VALIDADE))
+            n = int(self._pedir("EVAL", RESERVAR, 2, self._ocupada, self._do_dia(), ficha, self._por_dia, self._regra.validade))
         except (OSError, ValueError, KeyError, TypeError) as erro:
             print(f"O Redis não respondeu: {type(erro).__name__}")
-            raise NaoPode(FORA_DO_AR) from None
+            raise NaoPode(self._regra.fora_do_ar) from None
         self._lido = None
         if n < 0:
-            raise NaoPode(OCUPADA if n == -1 else ACABOU)
+            raise NaoPode(self._regra.ocupada if n == -1 else self._regra.acabou)
         return ficha
 
     def soltar(self, ficha: str) -> None:
         try:
-            self._pedir("EVAL", SOLTAR, 1, "govigia:ocupada", ficha)
+            self._pedir("EVAL", SOLTAR, 1, self._ocupada, ficha)
         except (OSError, ValueError, KeyError, TypeError) as erro:  # a validade solta sozinha
             print(f"O Redis não respondeu: {type(erro).__name__}")
 
 
-def cota_do_ambiente(ambiente: Mapping[str, str]) -> CotaLocal | CotaRedis | None:
+def cota_do_ambiente(ambiente: Mapping[str, str], regra: Regra = INVESTIGACOES) -> CotaLocal | CotaRedis | None:
     """``None``: no Vercel sem Redis não há como contar, então a IA ao vivo fica desligada."""
     url, token = (ambiente.get(f"KV_REST_API_{v}") or ambiente.get(f"UPSTASH_REDIS_REST_{v}") for v in ("URL", "TOKEN"))
     if url and token:
-        return CotaRedis(url, token)
-    return None if ambiente.get("VERCEL") else CotaLocal()
+        return CotaRedis(url, token, regra=regra)
+    return None if ambiente.get("VERCEL") else CotaLocal(regra=regra)

@@ -15,7 +15,7 @@ from web.servidor import criar_app
 
 def abrir(tmp_path, monkeypatch):
     montados = []
-    monkeypatch.setattr(web, "criar_app", lambda painel, *_: montados.append(painel) or criar_app(painel))
+    monkeypatch.setattr(web, "criar_app", lambda painel, *_, **__: montados.append(painel) or criar_app(painel))
     monkeypatch.setattr(web.uvicorn, "run", lambda app, **_: montados.append(app))
     web.main(["--demo", "--sem-abrir", "--registro", str(tmp_path / "d.jsonl")])
     return TestClient(montados[1], base_url="http://localhost").get("/api/painel").json()

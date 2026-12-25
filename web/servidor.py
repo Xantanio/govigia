@@ -11,6 +11,9 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agente.registro import Registro
+from assistente.consultas import Consultas
+from assistente.conversa import TAMANHO_DA_PERGUNTA, Assistente
+from assistente.manual import POR_ID, TOPICOS
 from web import cenarios
 from web.ao_vivo import POR_VISITA, AoVivo
 from web.cota import NaoPode
@@ -22,6 +25,7 @@ ESTATICO = Path(__file__).parent / "estatico"
 for tipo, final in (("text/javascript", ".js"), ("text/css", ".css"), ("image/svg+xml", ".svg")):
     mimetypes.add_type(tipo, final)
 LOCAIS = ("127.0.0.1", "localhost")
+PAISES_COM_IA = ("BR",)  # o plano gratuito do Gemini não pode atender a União Europeia, o Reino Unido e a Suíça
 SEGURANCA = {
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
@@ -37,6 +41,15 @@ class Visita(BaseModel):
     troca: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
 
 
+class Pergunta(BaseModel):
+    """Uma pergunta pronta, pelo id, ou uma escrita pela pessoa."""
+
+    topico: str | None = Field(default=None, max_length=40)
+    pergunta: str = Field(default="", max_length=TAMANHO_DA_PERGUNTA)
+    secao: str = Field(default="", max_length=20)
+    estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
+
+
 class Resposta(BaseModel):
     aprovar: bool
     pessoa: str = Field(min_length=1, max_length=80)
@@ -44,7 +57,7 @@ class Resposta(BaseModel):
     estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
 
 
-def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, ao_vivo: AoVivo | None = None) -> FastAPI:
+def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, ao_vivo: AoVivo | None = None, assistente: Assistente | None = None) -> FastAPI:
     """Com ``visitas``, o aplicativo é o do link público: cada visitante mexe só na própria cópia."""
     app = FastAPI(title="GoVigIA", docs_url=None, redoc_url=None, openapi_url=None)
     # Sem isto, outro site aberto no navegador poderia se passar por este endereço.
@@ -98,6 +111,37 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
             return cenarios.simular(painel, orcamento, forca, sku)
         except ValueError as erro:
             raise HTTPException(422, str(erro)) from erro
+
+    assistente = assistente or Assistente()
+
+    def ia_do_assistente(pedido: Request) -> bool:
+        """Só com a loja inventada, para nenhum dado de empresa sair daqui, e só de onde o plano gratuito do provedor pode ser usado."""
+        pais = pedido.headers.get("x-vercel-ip-country")  # o Vercel escreve por cima do que o visitante mandar
+        return assistente.tem_ia and painel.loja is not None and (visitas is None or pais in (None, *PAISES_COM_IA))
+
+    def uso_do_assistente(pedido: Request) -> dict:
+        return {"restam": assistente.cota.restam() if ia_do_assistente(pedido) else None, "quem": assistente.quem}
+
+    @app.get("/api/assistente")
+    def perguntas_prontas(pedido: Request):
+        return {
+            "topicos": [{"id": t.id, "pergunta": t.pergunta, "secoes": t.secoes} for t in TOPICOS],
+        } | uso_do_assistente(pedido)
+
+    @app.post("/api/assistente")
+    def perguntar(p: Pergunta, pedido: Request):
+        """Só lê. Nada do que a pessoa perguntar muda o plano, as decisões ou o registro."""
+        registro = abrir(p.estado) if visitas else None
+        consultas = Consultas(painel, lambda: painel.dados(registro))
+        if p.topico is not None:
+            if p.topico not in POR_ID:
+                raise HTTPException(404, "Pergunta desconhecida")
+            r = assistente.do_manual(POR_ID[p.topico], consultas)
+        elif p.pergunta.strip():
+            r = assistente.responder(p.pergunta.strip(), p.secao, consultas, ia_do_assistente(pedido))
+        else:
+            raise HTTPException(422, "Escreva a pergunta")
+        return r | uso_do_assistente(pedido)
 
     @app.post("/api/decisoes/{id_}/resposta")
     def responder(id_: int, r: Resposta):

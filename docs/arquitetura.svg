@@ -43,7 +43,7 @@
 <text x="60" y="663" font-size="15" font-weight="400" fill="#374151">ou propõe liquidar o que está parado.</text>
 <text x="60" y="685" font-size="15" font-weight="400" fill="#374151">Não gasta IA</text>
 <rect x="470" y="564" width="390" height="139" rx="12" fill="#EADFFD" stroke="#6D28D9" stroke-width="4"/>
-<text x="490" y="591" font-size="13" font-weight="700" fill="#6D28D9">O ÚNICO AGENTE</text>
+<text x="490" y="591" font-size="13" font-weight="700" fill="#6D28D9">AGENTE PRINCIPAL</text>
 <text x="490" y="616" font-size="19" font-weight="700" fill="#111827">Comprador investigador</text>
 <text x="490" y="641" font-size="15" font-weight="400" fill="#374151">Alerta, pedido atrasado ou venda que mudou.</text>
 <text x="490" y="663" font-size="15" font-weight="400" fill="#374151">Consulta os dados, um passo de cada vez,</text>
@@ -107,5 +107,11 @@
 <text x="945" y="492" font-size="19" font-weight="700" fill="#111827">Situações inventadas</text>
 <text x="945" y="517" font-size="15" font-weight="400" fill="#374151">Casos de resposta conhecida,</text>
 <text x="945" y="539" font-size="15" font-weight="400" fill="#374151">comparados a uma regra</text>
+<rect x="905" y="1057" width="300" height="139" rx="12" fill="#EADFFD" stroke="#6D28D9" stroke-width="2"/>
+<text x="925" y="1084" font-size="13" font-weight="700" fill="#6D28D9">AGENTE DE APOIO</text>
+<text x="925" y="1109" font-size="19" font-weight="700" fill="#111827">Assistente de perguntas</text>
+<text x="925" y="1134" font-size="15" font-weight="400" fill="#374151">Responde pelo manual, sem IA.</text>
+<text x="925" y="1156" font-size="15" font-weight="400" fill="#374151">Se não bastar, a IA consulta os</text>
+<text x="925" y="1178" font-size="15" font-weight="400" fill="#374151">dados. Só lê: nunca decide</text>
 <text x="40" y="1230" font-size="14" font-weight="400" fill="#64748B">As ações são simuladas: o projeto não acessa os sistemas da empresa.</text>
 </svg>

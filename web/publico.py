@@ -7,9 +7,10 @@ from collections.abc import Mapping
 from fastapi import FastAPI
 
 from agente.registro import Registro
-from modelos import ErroDoModelo, modelos_do_ambiente
+from assistente.conversa import Assistente
+from modelos import ErroDoModelo, modelo_do_assistente, modelos_do_ambiente
 from web.ao_vivo import AoVivo
-from web.cota import cota_do_ambiente
+from web.cota import PERGUNTAS, cota_do_ambiente
 from web.painel import Painel
 from web.servidor import LOCAIS, criar_app
 from web.visitas import Visitas
@@ -22,7 +23,16 @@ def criar_publico(painel: Painel, ambiente: Mapping[str, str] = os.environ) -> F
     if not segredo:
         print("Falta GOVIGIA_SEGREDO: a tela abre, mas ninguém consegue responder.")
     enderecos = [*LOCAIS, *(["*.vercel.app"] if no_vercel else []), *filter(None, [ambiente.get("GOVIGIA_ENDERECO")])]
-    return criar_app(painel, enderecos, Visitas(Registro(painel.registro), segredo), _ao_vivo(ambiente))
+    return criar_app(painel, enderecos, Visitas(Registro(painel.registro), segredo), _ao_vivo(ambiente), _assistente(ambiente))
+
+
+def _assistente(ambiente: Mapping[str, str]) -> Assistente:
+    """Sem a chave ou sem como contar o uso, ele responde só pelo manual e pelas perguntas prontas."""
+    modelos = modelo_do_assistente(ambiente)
+    cota = cota_do_ambiente(ambiente, PERGUNTAS) if modelos else None
+    if cota is None:
+        print("O assistente responde só pelo manual: falta GOVIGIA_ASSISTENTE_* ou o Redis para contar o uso.")
+    return Assistente(modelos, cota)
 
 
 def _ao_vivo(ambiente: Mapping[str, str]) -> AoVivo | None:

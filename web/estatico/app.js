@@ -1,5 +1,6 @@
 // Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
-import { telaCenarios } from "./cenarios.js";
+import { ligarAssistente } from "./assistente.js";
+import { telaCenarios, usarCenario } from "./cenarios.js";
 import { montarCsv } from "./csv.js";
 import { opcoesDeSituacao, opcoesDeTipo, passaNaSituacao, passaNoTipo } from "./filtros.js";
 import { contar, dia, h, inteiro, reais, semMovimento } from "./pecas.js";
@@ -778,4 +779,14 @@ try {
 } catch {
   $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. Recarregue a página em alguns segundos. Se você abriu a tela pelo terminal, confira se o comando ainda está rodando."));
 }
-if (painel) trocarDeAba();
+if (painel) {
+  trocarDeAba();
+  ligarAssistente({
+    buscar, enviar, secao: () => aba, estado: () => copia,
+    abrir: (destino, cenario) => {
+      if (cenario) usarCenario(cenario);
+      if (location.hash === `#${destino}`) desenhar();
+      else location.hash = destino;
+    },
+  });
+}
