@@ -100,7 +100,7 @@ def destino(d: dict) -> str:
     if d["tipo"] == "pausar_venda":
         return "A ordem de pausar a venda fica registrada." if aprovada else "O produto continua à venda."
     if d["tipo"] == "avisar_fornecedor":
-        return "A mensagem está pronta, mas o sistema ainda não envia. Copie e mande ao fornecedor." if aprovada else "A mensagem foi descartada."
+        return "Envio simulado: nada saiu do sistema. Para mandar de verdade, copie o texto." if aprovada else "A mensagem foi descartada."
     return ""
 
 

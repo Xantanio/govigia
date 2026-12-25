@@ -31,7 +31,7 @@ CAPITULOS = (
             ("Nada sai daqui", "Tudo é simulado: nenhum pedido vai para o fornecedor."),
         ),
         (("Onde fica cada coisa", (
-            ("Dia a dia", "Precisa de você, Plano de compras, Cenários, Produtos parados e Histórico."),
+            ("Dia a dia", "Precisa de você, Plano de compras, Produtos parados, Cenários e Histórico."),
             ("Agente de IA", "Decisões do agente e Log da IA."),
             ("Ajuda", "O botão no canto de baixo, em todas as seções. Tem perguntas prontas e um campo para escrever a sua."),
             ("Pé da barra", "Este manual, o último dia dos dados e o dia a partir do qual os prazos são contados."),
@@ -60,6 +60,24 @@ CAPITULOS = (
         "O cartão de um produto: à esquerda, o que houve; à direita, a compra proposta, o valor, o prazo e os botões Aprovar e Recusar",
     ),
     Capitulo(
+        "mensagem", "Avisar o fornecedor",
+        "Quando um pedido atrasa ou muitos clientes reclamam de defeito, o sistema propõe uma mensagem ao fornecedor.",
+        (
+            ("Revise o texto", "Ele já vem preenchido com os dados do caso. Mude o que quiser."),
+            ("Aprove ou recuse", "Nenhuma mensagem é aprovada sem uma pessoa ler."),
+            ("O envio é simulado", "Nada sai do sistema. O texto aprovado fica no Histórico, com o botão Copiar o texto."),
+        ),
+        (("Na janela da mensagem", (
+            ("Texto padrão", "O sistema monta com o produto, as datas e as quantidades."),
+            ("Escrever com IA", "Uma IA redige com os mesmos dados. O sistema confere os números e as datas antes de mostrar. O botão só aparece quando a IA está ligada."),
+            ("Desfazer e Refazer", "Desfazer volta ao texto de antes da IA. Refazer traz de novo o texto seguinte, com o que você tinha mudado."),
+            ("Para", "O e-mail do fornecedor. Na loja da demonstração, ele é inventado."),
+            ("Dados usados na mensagem", "Tudo o que o sistema sabe do caso, para você conferir."),
+        )),),
+        ("mensagem",), "precisa", DIA,
+        "A janela da mensagem: o texto para o fornecedor, o botão Escrever com IA e o aviso de que o envio é simulado",
+    ),
+    Capitulo(
         "plano", "Plano de compras",
         "Mostra tudo o que vale comprar no período e como o orçamento foi usado.",
         (
@@ -85,6 +103,24 @@ CAPITULOS = (
         "O resumo do orçamento: quanto está livre, a barra com o comprado em verde e o que espera aprovação em laranja, e três cartões com os números",
     ),
     Capitulo(
+        "parados", "Produtos parados",
+        "Mostra o dinheiro preso em estoque além do que se vende, e o que fazer com cada produto.",
+        (
+            ("Só o excesso conta", f"É o que passa de {P.dias_para_excesso} dias de venda."),
+            ("Cada produto tem uma saída", "Cada cartão no alto é uma recomendação, com a mesma cor da barra. Clique nele para ver só esses produtos."),
+            ("Desconto espera você", "Ele só vale depois da aprovação."),
+        ),
+        (
+            ("Recomendações", tuple((titulo, explica, f"cor {tipo}") for tipo, titulo, explica in PARADOS.values())),
+            ("Na lista", (
+                ("Em excesso", "As unidades que sobram. Embaixo está o estoque total."),
+                ("Custo por mês", "Quanto custa guardar esse excesso."),
+                ("Responder", "Aparece quando há um desconto esperando aprovação, e leva até ele."),
+            )),
+        ),
+        ("parado", "liquidar", "maiores_parados"), "parados", DIA,
+    ),
+    Capitulo(
         "cenarios", "Cenários",
         "Responde a perguntas do tipo \"e se\": o que mudaria nas compras com outro orçamento ou outra Black Friday.",
         (
@@ -106,24 +142,6 @@ CAPITULOS = (
         ),
         ("cenarios", "ler_grafico", "falta", "metade", "bf_forte"), "cenarios", DIA,
         "Os controles de orçamento e de força da Black Friday, com os exemplos prontos",
-    ),
-    Capitulo(
-        "parados", "Produtos parados",
-        "Mostra o dinheiro preso em estoque além do que se vende, e o que fazer com cada produto.",
-        (
-            ("Só o excesso conta", f"É o que passa de {P.dias_para_excesso} dias de venda."),
-            ("Cada produto tem uma saída", "Cada cartão no alto é uma recomendação, com a mesma cor da barra. Clique nele para ver só esses produtos."),
-            ("Desconto espera você", "Ele só vale depois da aprovação."),
-        ),
-        (
-            ("Recomendações", tuple((titulo, explica, f"cor {tipo}") for tipo, titulo, explica in PARADOS.values())),
-            ("Na lista", (
-                ("Em excesso", "As unidades que sobram. Embaixo está o estoque total."),
-                ("Custo por mês", "Quanto custa guardar esse excesso."),
-                ("Responder", "Aparece quando há um desconto esperando aprovação, e leva até ele."),
-            )),
-        ),
-        ("parado", "liquidar", "maiores_parados"), "parados", DIA,
     ),
     Capitulo(
         "historico", "Histórico",

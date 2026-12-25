@@ -10,6 +10,7 @@ from dataclasses import dataclass, field, replace
 
 import pandas as pd
 
+from agente.fornecedor import DIAS_ATE_COBRAR_DE_NOVO, achar
 from agente.investigador import IAIndisponivel, Investigador
 from agente.registro import AGUARDANDO, EXECUTADA, RECUSADA, Registro, alerta_novo
 from agente.triagem import RECLAMACOES, alertas_recentes, decidir_por_regra, escolher_casos, vendas_em_queda
@@ -50,6 +51,8 @@ class Resultado:
 def _ja_resolvido(sku: str, hoje: pd.Timestamp, em_alerta: bool, registro: Registro) -> bool:
     for d in registro.itens(sku):
         if d["tipo"] == "liquidar":  # não responde se compra ou não, e um alerta novo precisa ser investigado
+            continue
+        if d["tipo"] == "avisar_fornecedor" and d["origem"] == "regra":  # também não diz se compra ou não
             continue
         if em_alerta and RECLAMACOES not in d.get("conflitos", []) and d["status"] != AGUARDANDO:
             continue  # decidido antes do alerta, que muda tudo
@@ -115,6 +118,11 @@ def _escolher_liquidacoes(parados: pd.DataFrame, plano: Plano, casos: Sequence[s
             if recente or d["status"] == AGUARDANDO:
                 ocupados.add(d["sku"])
     return [s for s in parados.index[parados["acao"] == LIQUIDAR] if s not in ocupados]
+
+
+def _avisado(sku: str, hoje: pd.Timestamp, registro: Registro) -> bool:
+    avisos = (d for d in registro.itens(sku) if d["tipo"] == "avisar_fornecedor")
+    return any(hoje - pd.Timestamp(d["dia"]) < pd.Timedelta(days=DIAS_ATE_COBRAR_DE_NOVO) for d in avisos)
 
 
 def _estimativa(linha: pd.Series) -> dict:
@@ -247,9 +255,14 @@ def trabalhar(
         do_log = {"passos": fim_do_caso.passos, "execucao": fim_do_caso.execucao}
         if not fim_do_caso.decidiu:
             resultado.decisoes.append(registro.anotar_sem_decisao(hoje, sku, **contexto, **do_log))
-            continue
         for n, (acao, veredito) in enumerate(fim_do_caso.acoes):
             resultado.decisoes.append(registro.anotar(hoje, acao, veredito, **contexto, **(do_log if n == 0 else {})))  # uma vez por caso basta
+        # Se o comprador não escreveu ao fornecedor, a regra propõe quando há atraso ou surto de defeito.
+        if not _avisado(sku, hoje, registro) and (achado := achar(consultas, sku, str(base.skus.loc[sku].get("descricao") or sku))):
+            aviso = Acao("avisar_fornecedor", sku, mensagem=achado.texto_padrao())
+            resultado.decisoes.append(
+                registro.anotar(hoje, aviso, validar(aviso, do_caso, agora, limites), origem="regra", conflitos=sinais[sku], justificativa="Pedido atrasado ou surto de defeito", **lidas)
+            )
 
     if refazer:
         return resultado

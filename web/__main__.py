@@ -1,4 +1,4 @@
-"""Abre a tela do comprador no navegador. Só o assistente de perguntas pode chamar a IA, se houver GOVIGIA_ASSISTENTE_*.
+"""Abre a tela do comprador no navegador. Só a Ajuda e a mensagem ao fornecedor podem chamar a IA, se houver GOVIGIA_ASSISTENTE_*.
 
   python -m web --demo      a Casa Aurora, uma loja inventada, com as decisões já prontas
   python -m web --publico   a mesma loja, para um link aberto: cada visitante tem a própria cópia
@@ -21,13 +21,14 @@ import uvicorn
 import loja
 from agente.__main__ import carregar_queixas
 from assistente.conversa import Assistente
+from assistente.redator import Redator
 from avaliacao.alertas import marcar
 from leitor.conversas import carregar_conversas
 from modelos import modelo_do_assistente
 from motor.dados import DadosInvalidos, carregar, carregar_compras
 from motor.parametros import carregar_parametros
 from web import demo
-from web.cota import PERGUNTAS, CotaLocal
+from web.cota import MENSAGENS, PERGUNTAS, CotaLocal
 from web.painel import Painel
 from web.publico import criar_publico
 from web.servidor import criar_app
@@ -66,6 +67,13 @@ def nomes_dos_fornecedores(pasta: Path) -> dict[str, str]:
     return dict(pd.read_csv(arquivo)[["fornecedor", "nome_fornecedor"]].values) if arquivo.exists() else {}
 
 
+def emails_dos_fornecedores(pasta: Path) -> dict[str, str]:
+    """Só para a tela mostrar. O comprador e a IA não recebem o endereço."""
+    arquivo = pasta / "fornecedores.csv"
+    tabela = pd.read_csv(arquivo) if arquivo.exists() else pd.DataFrame()
+    return dict(tabela[["fornecedor", "email"]].dropna().values) if "email" in tabela else {}
+
+
 def preparar_demo(args, base, compras, hoje, fim) -> dict:
     """As queixas, as decisões e o rodapé da demonstração, com a loja inventada ou com outra pasta."""
     da_loja = args.atendimento == loja.DADOS / "atendimento"
@@ -100,7 +108,7 @@ def montar(args, erro) -> Painel:
         erro(problema)
     comum = {
         "base": base, "compras": compras, "hoje": hoje, "fim": pd.Timestamp(args.fim),
-        "fornecedores": nomes_dos_fornecedores(args.estoque), "parametros": carregar_parametros(args.estoque),
+        "fornecedores": nomes_dos_fornecedores(args.estoque), "emails": emails_dos_fornecedores(args.estoque), "parametros": carregar_parametros(args.estoque),
         "registro": args.registro,
     }
     if not args.demo:
@@ -146,7 +154,8 @@ def main(argumentos=None):
         Timer(1, webbrowser.open, [endereco]).start()
     modelos = modelo_do_assistente()
     assistente = Assistente(modelos, CotaLocal(regra=PERGUNTAS)) if modelos else None
-    uvicorn.run(criar_app(painel, assistente=assistente), host="127.0.0.1", port=args.porta, log_level="warning")
+    redator = Redator(modelos, CotaLocal(regra=MENSAGENS)) if modelos else None
+    uvicorn.run(criar_app(painel, assistente=assistente, redator=redator), host="127.0.0.1", port=args.porta, log_level="warning")
 
 
 if __name__ == "__main__":

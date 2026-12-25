@@ -197,6 +197,7 @@ p, h2, h3, li, td b { overflow-wrap: anywhere; }
 .pedido .por { font-size: 14px; }
 .pedido .acao { font-weight: 700; color: var(--tinta); }
 .pedido .link { font-size: 14px; margin-top: 4px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .botoes { display: flex; gap: 8px; }
 .pedido.respondida { grid-template-columns: minmax(200px, 1.1fr) minmax(260px, 1.7fr) minmax(200px, 1fr) 112px; }
 .respondida .selo { margin-bottom: 6px; }
@@ -250,6 +251,14 @@ dialog::backdrop { background: #20265c99; }
 dialog form { display: grid; gap: 8px; }
 dialog label { font-weight: 700; font-size: 15px; margin-top: 12px; color: var(--tinta); }
 dialog input, dialog textarea { width: 100%; resize: vertical; background: var(--fundo); color: var(--tinta); border: 0; border-radius: 9px; padding: 11px 14px; }
+dialog.largo { width: min(640px, calc(100vw - 32px)); }
+.redacao .links { flex: none; } .redacao #para { margin-top: 2px; } .enviada .miudos { margin-top: 6px; }
+.redacao .cabeca { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: baseline; gap: 16px; } .redacao textarea { margin-top: 8px; line-height: 1.55; font-size: 15px; }
+.ajuda-da-ia { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .ajuda-da-ia .botao { flex: none; white-space: nowrap; }
+@media (max-width: 560px) { .ajuda-da-ia { flex-direction: column; align-items: stretch; gap: 8px; } }
+.redacao details { margin-top: 14px; font-size: 15px; } .redacao summary, .enviada summary { color: var(--acao); font-weight: 700; cursor: pointer; font-size: 14px; } .redacao .numeros { margin-top: 10px; }
+.simulado { margin-top: 14px; padding: 11px 16px; border-radius: 10px; background: var(--apoio); font-size: 14px; } .simulado b { color: var(--tinta); }
+.carta { white-space: pre-line; } .enviada { margin-top: 6px; } .enviada .carta { margin-top: 8px; padding: 14px 16px; border-radius: 10px; background: var(--fundo); font-size: 15px; }
 .acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .erro { color: var(--coral); font-weight: 700; }
 #recado { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: var(--marinho); color: #fff; border-radius: 12px; box-shadow: var(--sombra-alta); padding: 14px 24px; font-weight: 700; width: max-content; max-width: calc(100vw - 32px); }

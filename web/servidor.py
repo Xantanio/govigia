@@ -15,6 +15,7 @@ from assistente.capitulos import pagina
 from assistente.consultas import Consultas
 from assistente.conversa import TAMANHO_DA_PERGUNTA, Assistente
 from assistente.manual import POR_ID, TOPICOS
+from assistente.redator import TAMANHO_DA_MENSAGEM, Redator, limpar
 from web import cenarios
 from web.ao_vivo import POR_VISITA, AoVivo
 from web.cota import NaoPode
@@ -55,10 +56,11 @@ class Resposta(BaseModel):
     aprovar: bool
     pessoa: str = Field(min_length=1, max_length=80)
     motivo: str = Field(default="", max_length=500)
+    mensagem: str | None = Field(default=None, max_length=TAMANHO_DA_MENSAGEM)  # só ao aprovar um aviso ao fornecedor
     estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
 
 
-def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, ao_vivo: AoVivo | None = None, assistente: Assistente | None = None) -> FastAPI:
+def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, ao_vivo: AoVivo | None = None, assistente: Assistente | None = None, redator: Redator | None = None) -> FastAPI:
     """Com ``visitas``, o aplicativo é o do link público: cada visitante mexe só na própria cópia."""
     app = FastAPI(title="GoVigIA", docs_url=None, redoc_url=None, openapi_url=None)
     # Sem isto, outro site aberto no navegador poderia se passar por este endereço.
@@ -113,15 +115,15 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
         except ValueError as erro:
             raise HTTPException(422, str(erro)) from erro
 
-    assistente = assistente or Assistente()
+    assistente, redator = assistente or Assistente(), redator or Redator()
 
-    def ia_do_assistente(pedido: Request) -> bool:
+    def pode_usar(ia: Assistente | Redator, pedido: Request) -> bool:
         """Só com a loja inventada, para nenhum dado de empresa sair daqui, e só de onde o plano gratuito do provedor pode ser usado."""
         pais = pedido.headers.get("x-vercel-ip-country")  # o Vercel escreve por cima do que o visitante mandar
-        return assistente.tem_ia and painel.loja is not None and (visitas is None or pais in (None, *PAISES_COM_IA))
+        return ia.tem_ia and painel.loja is not None and (visitas is None or pais in (None, *PAISES_COM_IA))
 
     def uso_do_assistente(pedido: Request) -> dict:
-        return {"restam": assistente.cota.restam() if ia_do_assistente(pedido) else None, "quem": assistente.quem}
+        return {"restam": assistente.cota.restam() if pode_usar(assistente, pedido) else None, "quem": assistente.quem}
 
     @app.get("/api/assistente")
     def perguntas_prontas(pedido: Request):
@@ -143,7 +145,7 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
                 raise HTTPException(404, "Pergunta desconhecida")
             r = assistente.do_manual(POR_ID[p.topico], consultas)
         elif p.pergunta.strip():
-            r = assistente.responder(p.pergunta.strip(), p.secao, consultas, ia_do_assistente(pedido))
+            r = assistente.responder(p.pergunta.strip(), p.secao, consultas, pode_usar(assistente, pedido))
         else:
             raise HTTPException(422, "Escreva a pergunta")
         return r | uso_do_assistente(pedido)
@@ -151,11 +153,31 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
     @app.post("/api/decisoes/{id_}/resposta")
     def responder(id_: int, r: Resposta):
         registro = abrir(r.estado) if visitas else None
+        mensagem = ""
+        if r.aprovar and (aviso := painel.aviso_pendente(id_, registro)):
+            mensagem = limpar(painel.rascunho(aviso)[0] if r.mensagem is None else r.mensagem)
+            if not mensagem:
+                raise HTTPException(422, "Escreva a mensagem ao fornecedor")
         try:
-            painel.responder(id_, r.aprovar, r.pessoa, r.motivo, registro)
+            painel.responder(id_, r.aprovar, r.pessoa, r.motivo, registro, mensagem)
         except ValueError as erro:
             raise HTTPException(409, str(erro)) from erro
         return montar(registro)
+
+    @app.get("/api/redator")
+    def uso_do_redator(pedido: Request):
+        return {"restam": redator.cota.restam() if pode_usar(redator, pedido) else None, "quem": redator.quem}
+
+    @app.post("/api/decisoes/{id_}/mensagem")
+    def redigir(id_: int, v: Visita, pedido: Request):
+        """Um rascunho para a pessoa revisar. Não grava, não aprova e não envia."""
+        aviso = painel.aviso_pendente(id_, abrir(v.estado) if visitas else None)
+        ocorrencia = painel.ocorrencia(aviso["sku"]) if aviso else None
+        if ocorrencia is None:
+            raise HTTPException(409, "Este aviso não está mais esperando uma mensagem")
+        if not pode_usar(redator, pedido):
+            raise HTTPException(409, "A IA não está disponível aqui. O texto padrão continua valendo.")
+        return redator.redigir(ocorrencia, painel.produto(aviso["sku"])["fornecedor"], painel.loja["nome"]) | uso_do_redator(pedido)
 
     if visitas:
         @app.post("/api/visita")

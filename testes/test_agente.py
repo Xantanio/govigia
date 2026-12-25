@@ -176,7 +176,9 @@ def test_a_nota_reprova_quem_decide_errado():
         "PRECISA": True, "EXCESSO": True, "DEFEITO": False, "NORMAL": True, "ENCALHE": True,
     }
     # Um agente ruim não alcança os casos simples, e produto em alerta não é comprado sem uma pessoa.
-    assert [d["status"] for d in r.decisoes if d["sku"] == SKU["DEFEITO"]] == ["aguardando"]
+    do_defeito = [(d["origem"], d["tipo"], d["status"]) for d in r.decisoes if d["sku"] == SKU["DEFEITO"]]
+    # Ele também não escreveu ao fornecedor, então a regra propõe o aviso.
+    assert do_defeito == [("agente", "comprar", "aguardando"), ("regra", "avisar_fornecedor", "aguardando")]
 
 
 def test_sem_ia_o_caso_espera_e_os_simples_seguem():

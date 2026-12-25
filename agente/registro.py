@@ -113,7 +113,8 @@ class Registro:
         return [i for i in self._itens.values() if i["status"] == INTERROMPIDA]
 
     def responder(
-        self, id_: int, aprovar: bool, pessoa: str, orcamento: float, motivo: str = "", em_alerta: Collection[str] = ()
+        self, id_: int, aprovar: bool, pessoa: str, orcamento: float, motivo: str = "", em_alerta: Collection[str] = (),
+        mensagem: str = "",
     ) -> dict:
         """A resposta de uma pessoa. Na hora de aprovar, o orçamento e os alertas são conferidos de novo."""
         item = self._itens.get(id_)
@@ -132,6 +133,8 @@ class Registro:
         }
         if motivo.strip():
             resposta["motivo_da_resposta"] = motivo.strip()
+        if aprovar and item["tipo"] == "avisar_fornecedor" and mensagem:
+            resposta["mensagem_aprovada"] = mensagem  # a que o comprador escreveu continua em "parametros"
         return self._gravar(item | resposta)
 
     def itens(self, sku: str | None = None, status: Iterable[str] | None = None) -> list[dict]:

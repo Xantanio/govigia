@@ -37,6 +37,10 @@ PERGUNTAS = Regra(
     "perguntas", 20, "A IA está respondendo outra pessoa. Tente de novo em alguns segundos.",
     "As perguntas com IA acabaram por hoje.", "A IA não está disponível agora.", 90,
 )
+MENSAGENS = Regra(
+    "mensagens", 20, "A IA está escrevendo para outra pessoa.",
+    "As mensagens com IA acabaram por hoje.", "A IA não está disponível agora.", 60,
+)
 
 # Conferir e anotar de uma vez só: dois visitantes no mesmo instante não passam os dois.
 RESERVAR = """

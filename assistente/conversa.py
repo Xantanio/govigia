@@ -62,8 +62,7 @@ class Assistente:
 
     @property
     def quem(self) -> str:
-        """Para onde a pergunta vai, dito à pessoa antes de ela escrever."""
-        return "o Gemini, do Google" if any("googleapis.com" in getattr(m, "url", "") for m in self._modelos) else "um serviço de IA de fora"
+        return quem_atende(self._modelos)
 
     def do_manual(self, topico: Topico, consultas: Consultas) -> dict:
         dados = []
@@ -102,7 +101,7 @@ class Assistente:
 
     def _com_ia(self, pergunta: str, secao: str, consultas: Consultas) -> dict | None:
         prazo = time.monotonic() + TEMPO_MAXIMO
-        modelos = [_com_prazo(m, prazo) for m in self._modelos]
+        modelos = [com_prazo(m, prazo) for m in self._modelos]
         trechos = {t.id: t for _, t in procurar(pergunta)[:5]} | {i: POR_ID[i] for i in ("assistente", "responder", "aprovar")}
         # As telas em que a resposta pode estar: a aberta e a do trecho mais parecido.
         parecido = CAPITULO_DE.get(next(iter(trechos)))
@@ -116,7 +115,7 @@ class Assistente:
                 "manual": {i: f"{t.pergunta} {t.resposta}" for i, t in trechos.items()},
                 "consultas_disponiveis": DESCRICOES if restam > 0 else "Acabaram. Responda agora.", "passos": passos,
             }
-            r = _perguntar(modelos, json.dumps(quadro, ensure_ascii=False))
+            r = perguntar(modelos, json.dumps(quadro, ensure_ascii=False))
             passo: dict = {"passo": len(passos) + 1}
             passos.append(passo)
             try:
@@ -137,11 +136,16 @@ class Assistente:
         return _montar("dados", SO_OS_DADOS, feitas, feitas[-1]["secao"]) if feitas else None
 
 
-def _perguntar(modelos: list[Modelo], conteudo: str) -> dict:
+def quem_atende(modelos: Sequence[Modelo]) -> str:
+    """Para onde o texto vai, dito à pessoa antes de ela mandar."""
+    return "o Gemini, do Google" if any("googleapis.com" in getattr(m, "url", "") for m in modelos) else "um serviço de IA de fora"
+
+
+def perguntar(modelos: list[Modelo], conteudo: str, instrucoes: str = INSTRUCOES) -> dict:
     ultimo: ErroDoModelo = ErroDoModelo("Nenhum modelo respondeu")
     for modelo in list(modelos):
         try:
-            return modelo.responder_json(INSTRUCOES, conteudo)
+            return modelo.responder_json(instrucoes, conteudo)
         except LimiteAtingido as erro:
             modelos.remove(modelo)
             ultimo = erro
@@ -150,7 +154,7 @@ def _perguntar(modelos: list[Modelo], conteudo: str) -> dict:
     raise ultimo
 
 
-def _com_prazo(modelo: Modelo, prazo: float) -> Modelo:
+def com_prazo(modelo: Modelo, prazo: float) -> Modelo:
     """Quem pergunta está olhando para a tela: é melhor desistir logo do que insistir por minutos."""
     if not isinstance(modelo, ModeloHTTP):
         return modelo

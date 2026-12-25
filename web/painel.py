@@ -6,8 +6,10 @@ from threading import Lock
 
 import pandas as pd
 
+from agente.fornecedor import Ocorrencia, achar
 from agente.registro import AGUARDANDO, EXECUTADA, SEM_DECISAO, Registro, alerta_novo
 from agente.triagem import DIAS_DE_MEMORIA, MUDANCA_RELEVANTE
+from ferramentas import Consultas
 from leitor.alerta import alertas as calcular_alertas
 from leitor.alerta import para_conferir
 from motor.calendario import REFERENCIAS_2026
@@ -48,6 +50,7 @@ class Painel:
     registro: Path
     queixas: pd.DataFrame | None = None  # None: ninguém leu as reclamações
     fornecedores: dict[str, str] = field(default_factory=dict)
+    emails: dict[str, str] = field(default_factory=dict)  # por fornecedor, só para mostrar na mensagem
     parametros: Parametros = Parametros()
     rodape: str = ""  # na demonstração, diz o que é inventado e de onde vêm as decisões
     loja: dict[str, str] | None = None  # nome e apresentação, só na loja inventada
@@ -61,6 +64,8 @@ class Painel:
         self.alertas = None if self.queixas is None else calcular_alertas(self.queixas, self.base.vendas, self.hoje)
         self.em_alerta = frozenset() if self.alertas is None else frozenset(self.alertas["sku"])
         self.plano, self.parados = self._calcular()
+        self._consultas = Consultas(self.base, self.compras_do_plano, self.plano, self.hoje, self.queixas, self.alertas)
+        self._ocorrencias: dict[str, Ocorrencia | None] = {}  # os dados do dia não mudam: calcular uma vez basta
 
     def montar(self, compras: pd.DataFrame, p: Parametros, forcas=None) -> Plano:
         return montar_plano(self.base, compras, self.hoje, self.fim, p, self.referencias, self.em_alerta, forcas)
@@ -76,11 +81,34 @@ class Painel:
         plano = self.montar(compras, p)
         return plano, recomendar(self.base, plano.parados, compras, self.hoje, p, self.em_alerta)
 
-    def responder(self, id_: int, aprovar: bool, pessoa: str, motivo: str = "", registro: Registro | None = None) -> dict:
-        """``registro``: o de um visitante do link público. Sem ele, vale o arquivo."""
+    def responder(self, id_: int, aprovar: bool, pessoa: str, motivo: str = "", registro: Registro | None = None, mensagem: str = "") -> dict:
+        """``registro``: o de um visitante do link público. Sem ele, vale o arquivo. ``mensagem``: o texto que a pessoa revisou."""
         with self._tranca:  # lê o arquivo de novo: o agente pode ter gravado algo pelo terminal
             registro = registro or Registro(self.registro)
-            return registro.responder(id_, aprovar, pessoa, self.parametros.orcamento, motivo, self.em_alerta)
+            return registro.responder(id_, aprovar, pessoa, self.parametros.orcamento, motivo, self.em_alerta, mensagem)
+
+    def _para(self, d: dict) -> str:
+        return self.emails.get(self.base.skus.loc[d["sku"], "fornecedor"], "") if d["tipo"] == "avisar_fornecedor" else ""
+
+    def ocorrencia(self, sku: str) -> Ocorrencia | None:
+        """O pedido atrasado ou o surto de defeito deste produto, para a mensagem ao fornecedor."""
+        if sku not in self._ocorrencias:
+            existe = sku in self.plano.itens.index
+            self._ocorrencias[sku] = achar(self._consultas, sku, self.produto(sku)["nome"]) if existe else None
+        return self._ocorrencias[sku]
+
+    def aviso_pendente(self, id_: int, registro: Registro | None = None) -> dict | None:
+        """A decisão de escrever ao fornecedor que ainda espera resposta."""
+        itens = (registro or Registro(self.registro)).itens(status=(AGUARDANDO,))
+        return next((d for d in itens if d["id"] == id_ and d["tipo"] == "avisar_fornecedor"), None)
+
+    def rascunho(self, d: dict) -> tuple[str, list[dict]]:
+        """O texto de partida e os fatos dele. Sem ocorrência no dia, vale o que o comprador escreveu."""
+        o = self.ocorrencia(d["sku"]) if d["tipo"] == "avisar_fornecedor" else None
+        if o is None:
+            return d["parametros"].get("mensagem", ""), []
+        texto = o.texto_padrao(self.produto(d["sku"])["fornecedor"], (self.loja or {}).get("nome", ""))
+        return texto, [{"rotulo": r, "valor": v} for r, v in o.fatos]
 
     def dados(self, registro: Registro | None = None) -> dict:
         with self._tranca:
@@ -226,10 +254,11 @@ class Painel:
                 numeros.append(("Com 25%, o único já testado", reais(e["ganho_com_25"])))
         elif i is not None:
             numeros.append(("Em estoque", numero(i["estoque"])))
+        rascunho, fatos = self.rascunho(d)
         return {
             "id": d["id"], "sku": d["sku"], "dia": d["dia"], "tipo": d["tipo"], "acao": acao(d), "valor": d["valor"],
             "motivos": d["motivos"],
-            "mensagem": p.get("mensagem", ""),
+            "mensagem": rascunho, "fatos": fatos, "para": self._para(d),
             "numeros": [{"rotulo": r, "valor": v} for r, v in numeros],
             "prazo": self._prazo(d["sku"]) if d["tipo"] == "comprar" else None,
             "caso": f"{d['dia']}-{d['sku']}" if d.get("origem") == "agente" else None,
@@ -250,7 +279,8 @@ class Painel:
                     "sku": d["sku"], "tipo": d["tipo"], "acao": acao(d), "valor": d["valor"], "dia": d["dia"], "id": d["id"],
                     "pessoa": "" if feita_sozinha or quem == "regra" else quem,
                     "quando": d.get("respondido_em", ""),  # respostas antigas não guardavam a hora
-                    "situacao": situacao(d), "destino": destino(d), "mensagem": d["parametros"].get("mensagem", ""),
+                    "situacao": situacao(d), "destino": destino(d), "mensagem": d.get("mensagem_aprovada") or d["parametros"].get("mensagem", ""),
+                    "para": self._para(d),
                     "caso": f"{d['dia']}-{d['sku']}" if d.get("origem") == "agente" else None,
                 }
             )

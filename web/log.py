@@ -145,5 +145,8 @@ def _fim(principal: dict, grupo: list[dict]) -> list[dict]:
         s = situacao(d)
         quem = s["pessoa"] or "Uma regra"
         fez = "aprovou" if s["fase"] == "aprovada" else "recusou" if s["pessoa"] else "cancelou"
-        etapas.append(_etapa("resposta", f"{quem} {fez}: {acao(d)}", fatos=[f"Motivo: {s['motivo']}"] if s["motivo"] else [], quando=d.get("respondido_em", "")))
+        ditos = [f"Motivo: {s['motivo']}"] if s["motivo"] else []
+        if d.get("mensagem_aprovada"):
+            ditos.append(f"Mensagem aprovada, com envio simulado: “{d['mensagem_aprovada']}”")
+        etapas.append(_etapa("resposta", f"{quem} {fez}: {acao(d)}", fatos=ditos, quando=d.get("respondido_em", "")))
     return etapas

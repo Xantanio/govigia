@@ -102,6 +102,11 @@ TOPICOS = (
         ("precisa",), ("como recusar", "o que acontece quando eu recuso", "posso dizer não", "preciso dar motivo para recusar"), "historico",
     ),
     Topico(
+        "mensagem", "Como aviso o fornecedor?",
+        "Quando um pedido atrasa ou um produto tem um surto de defeito, aparece Avisar o fornecedor em Precisa de você. Clique em Revisar, mude o texto se quiser e aprove. O envio é simulado: nada sai do sistema. O texto fica no Histórico, pronto para copiar.",
+        ("precisa",), ("como escrever ao fornecedor", "como mandar mensagem ao fornecedor", "mensagem ao fornecedor", "a mensagem é enviada", "como cobrar um pedido atrasado", "como avisar o fornecedor"), "precisa",
+    ),
+    Topico(
         "aprovacao", "Por que algumas compras precisam de aprovação?",
         f"Compras de até {SOZINHO} por produto, sem risco, valem na hora. As do mesmo produto em {L.janela_dias} dias são somadas. Esperam uma pessoa as maiores e as de produto que está ou esteve em alerta nos últimos {DIAS_DE_MEMORIA} dias, "
         f"com venda em queda de {MUDANCA_RELEVANTE:.0%} ou mais, com mensagem que tenta dar ordens à IA, ou que deixariam estoque para mais de {P.dias_para_excesso} dias.",
