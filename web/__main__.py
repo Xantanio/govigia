@@ -35,6 +35,7 @@ from web.servidor import criar_app
 
 DADOS = Path("Desafio_AI-First_dados")
 REGISTRO_DA_DEMO = Path("dados_limpos/decisoes_da_loja.jsonl")
+REGISTRO_DA_IA = REGISTRO_DA_DEMO.with_name("decisoes_da_loja_ia.jsonl")  # separado: um registro simulado antigo não pode passar por decisão da IA
 FOLGA_DIAS = 7  # depois disso, o último estoque conhecido já está velho demais para o plano
 
 
@@ -100,7 +101,7 @@ def preparar_demo(args, base, compras, hoje, fim) -> dict:
 def montar(args, erro) -> Painel:
     padrao = (loja.DADOS / "estoque", loja.DADOS / "atendimento") if args.demo else (DADOS / "case_estoque", DADOS / "case_atendimento")
     args.estoque, args.atendimento = args.estoque or padrao[0], args.atendimento or padrao[1]
-    args.registro = args.registro or (REGISTRO_DA_DEMO if args.demo else Path("decisoes.jsonl"))
+    args.registro = args.registro or ((REGISTRO_DA_IA if loja.DECISOES.exists() else REGISTRO_DA_DEMO) if args.demo else Path("decisoes.jsonl"))
     base, compras = carregar(args.estoque), carregar_compras(args.estoque)
     hoje = pd.Timestamp(args.hoje) if args.hoje else base.ultimo_dia + pd.Timedelta(days=1)
     problema = conferir_periodo(hoje.date(), args.fim, base.vendas.index[0].date(), base.ultimo_dia.date())

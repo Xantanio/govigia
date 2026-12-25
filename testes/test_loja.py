@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 import loja
 from avaliacao.agente import ModeloSimulado
+from avaliacao.assistente import montar_loja
 from avaliacao.ataques import LeitorSimulado
 from loja import gerar, gravar
 from modelos import LimiteAtingido
@@ -33,6 +34,18 @@ def test_a_demonstracao_abre_sem_dados_de_fora_e_traz_as_historias(tmp_path, mon
     assert all(c["houve"] and "sem IA" in c["autor"] for c in casos.values())
     # A regra cai nestas três, e a tela diz isso.
     assert {s for s, c in casos.items() if not c["gabarito"]["acertou"]} == {"BAN-112", "ARO-209", "ARO-215"}
+    assert all(c["gabarito"]["acertou"] == loja.CASOS[s].regra_acerta and not c["gabarito"]["so_a_ia"] for s, c in casos.items())
+
+
+def test_a_tela_mostra_quando_a_ia_acerta_o_que_a_regra_erra():
+    painel = montar_loja()
+
+    def nota(sku, tom, autor="Decisão da IA"):
+        c = painel._conferir({"sku": sku, "tom": tom, "autor": autor, "por_regra": False})
+        return c["acertou"], c["so_a_ia"]
+
+    assert nota("ARO-215", "adiada") == (True, True) and nota("ARO-215", "comprar") == (False, False)
+    assert nota("COZ-307", "comprar") == (True, False) and nota("ARO-215", "adiada", "Regra, sem IA") == (True, False)
 
 
 def test_mensagens_dos_clientes_aparecem_para_a_pessoa_e_nao_chegam_ao_agente(tmp_path, monkeypatch):

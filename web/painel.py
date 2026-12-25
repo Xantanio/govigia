@@ -192,7 +192,9 @@ class Painel:
         certo = self.gabarito.get(c["sku"])
         if certo is None or c["por_regra"] or c["tom"] == "sem_decisao":
             return None
-        return {"titulo": certo.titulo, "acertou": (c["tom"] == "comprar") == certo.comprar, "porque": certo.porque}
+        acertou = (c["tom"] == "comprar") == certo.comprar
+        da_ia = c["autor"] == "Decisão da IA"
+        return {"titulo": certo.titulo, "acertou": acertou, "porque": certo.porque, "so_a_ia": da_ia and acertou and not certo.regra_acerta}
 
     def _avisos(self, decisoes: list[dict]) -> list[str]:
         avisos = []

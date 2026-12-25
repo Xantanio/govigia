@@ -425,7 +425,8 @@ function propostas(c) {
 
 /** Só na loja inventada, onde a resposta certa é conhecida. */
 const conferencia = (c) => c.gabarito && h("p", { class: `conferencia ${c.gabarito.acertou ? "certa" : "errada"}` },
-  h("b", {}, c.gabarito.acertou ? "Confere com a resposta certa. " : "Esta resposta está errada. "), c.gabarito.porque);
+  h("b", {}, c.gabarito.acertou ? "Confere com a resposta certa. " : "Esta resposta está errada. "), c.gabarito.porque,
+  c.gabarito.so_a_ia && " Uma regra simples erraria este caso.");
 
 const quemDecidiu = (c) => (c.autor === "Decisão da IA" ? "A IA" : "A regra");
 const propostasEsperando = (c) => c.outras.filter((x) => x.situacao.fase === "aguardando").length;
@@ -441,6 +442,7 @@ function linhaDoCaso(c) {
       h("div", {}, comFigura(c.tom, c.acao), c.valor > 0 && h("p", { class: "miudos" }, reais(c.valor))),
       h("div", {}, selo(c.situacao),
         esperando > 0 && h("p", { class: "miudos" }, contar(esperando, "outra proposta espera", "outras propostas esperam"), " resposta"),
+        c.gabarito?.so_a_ia && h("p", { class: "miudos" }, "Uma regra simples erraria"),
         c.gabarito?.acertou === false && h("p", { class: "miudos errou" }, `${quemDecidiu(c)} errou este caso`))));
   const encher = () => no.children.length === 1 && no.append(detalhes(c));
   if (no.open) encher();
