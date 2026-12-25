@@ -1,15 +1,18 @@
 // Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
-import { telaCenarios } from "./cenarios.js";
+import { ligarAssistente } from "./assistente.js";
+import { telaCenarios, usarCenario } from "./cenarios.js";
 import { montarCsv } from "./csv.js";
 import { opcoesDeSituacao, opcoesDeTipo, passaNaSituacao, passaNoTipo } from "./filtros.js";
+import { focarCapitulo, telaManual } from "./manual.js";
 import { contar, dia, h, inteiro, reais, semMovimento } from "./pecas.js";
 
 const $ = (id) => document.getElementById(id);
-const ABAS = ["precisa", "decisoes", "plano", "cenarios", "parados", "historico", "log"];
+const ABAS = ["precisa", "decisoes", "plano", "cenarios", "parados", "historico", "log", "manual"];
 const POR_VEZ = 25;
 
 let painel = null;
-let aba = "precisa";
+let aba = "precisa", parte = "";  // parte: o capítulo aberto do manual
+let ajuda = null;
 let abertos = new Set();
 const logAbertos = new Set();
 const filas = new Map();  // grupos que a pessoa abriu ou fechou
@@ -692,7 +695,8 @@ $("formulario").addEventListener("submit", async (e) => {
 /* Página */
 
 function desenhar() {
-  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, cenarios: () => telaCenarios(buscar), parados: telaParados, historico: telaHistorico, log: telaLog };
+  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, cenarios: () => telaCenarios(buscar), parados: telaParados, historico: telaHistorico, log: telaLog,
+    manual: () => telaManual({ buscar, parte: () => parte, perguntar: (t) => ajuda.perguntar(t) }) };
   $("datas").replaceChildren(`Dados até ${dia(painel.dados_ate)}.`, h("br"), `Prazos contados de ${dia(painel.hoje)}.`);
   $("loja").hidden = !painel.loja;
   $("loja").textContent = painel.loja?.nome ?? "";
@@ -703,8 +707,8 @@ function desenhar() {
       painel.visita.estado && !aoVivo && h("button", { class: "link", onclick: recomecar }, "Recomeçar")),
   ].filter(Boolean));
   $("conta-precisa").textContent = painel.resumo.aguardando || "";
-  for (const link of document.querySelectorAll("[data-aba]")) {
-    if (link.dataset.aba === aba) link.setAttribute("aria-current", "page");
+  for (const link of document.querySelectorAll("[data-aba], #ver-manual")) {
+    if ((link.dataset.aba ?? "manual") === aba) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   try {
@@ -716,11 +720,13 @@ function desenhar() {
 }
 
 function trocarDeAba() {
-  const pedida = location.hash.slice(1);
+  const [pedida, trecho = ""] = location.hash.slice(1).split("/");
   aba = ABAS.includes(pedida) ? pedida : "precisa";
+  parte = trecho;
   if (!painel) return;
   desenhar();
   scrollTo(0, 0);
+  if (aba === "manual") focarCapitulo(parte);
   if (!semMovimento.matches) $("tela").animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
 }
 
@@ -778,4 +784,14 @@ try {
 } catch {
   $("tela").replaceChildren(h("p", { class: "vazio" }, "Não deu para carregar os dados. Recarregue a página em alguns segundos. Se você abriu a tela pelo terminal, confira se o comando ainda está rodando."));
 }
-if (painel) trocarDeAba();
+if (painel) {
+  trocarDeAba();
+  ajuda = ligarAssistente({
+    buscar, enviar, secao: () => aba, estado: () => copia,
+    abrir: (destino, cenario) => {
+      if (cenario) usarCenario(cenario);
+      if (location.hash === `#${destino}`) desenhar();
+      else location.hash = destino;
+    },
+  });
+}

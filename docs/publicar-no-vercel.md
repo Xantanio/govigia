@@ -33,6 +33,18 @@ O link já funciona assim, com as decisões prontas e sem gastar IA.
 
 A chave nunca vai para o navegador nem para o repositório.
 
+## 3. Ligar a IA do assistente de perguntas (opcional)
+
+O botão Ajuda já responde pelo manual, sem nada disto. Para as outras perguntas, ele usa o mesmo Upstash da parte 2, com uma conta separada de 20 respostas por dia, e estas variáveis:
+
+| Nome | Valor |
+|---|---|
+| `GOVIGIA_ASSISTENTE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `GOVIGIA_ASSISTENTE_MODELO` | `gemini-3.5-flash-lite` |
+| `GOVIGIA_ASSISTENTE_CHAVE` | a chave do Gemini, marcada como **Sensitive** |
+
+No plano gratuito do Gemini, o Google pode usar e ler o que é enviado, e o serviço não pode atender quem está na União Europeia, no Reino Unido ou na Suíça ([termos](https://ai.google.dev/gemini-api/terms)). Por isso a tela pede para não escrever dados pessoais, e a IA só responde a visitantes do Brasil. Os outros usam o manual.
+
 ## Limites que importam
 
 | O que | Limite do plano gratuito | Neste projeto |

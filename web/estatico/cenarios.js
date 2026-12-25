@@ -99,6 +99,11 @@ function duracao(r) {
     restam > 0 && h("button", { class: "botao mais", onclick: () => { mostrar.duracao = Infinity; redesenhar(); } }, `Mostrar mais (${inteiro(restam)})`));
 }
 
+/** Leva para os controles o cenário que o assistente calculou. */
+export function usarCenario({ orcamento, forca }) {
+  Object.assign(escolha, { orcamento, forca, sku: "" });
+}
+
 let buscar = null, pedir = () => {};
 
 export function telaCenarios(buscarNoServidor) {

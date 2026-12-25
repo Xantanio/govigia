@@ -143,6 +143,12 @@ def _segundos(valor: str | None, padrao: float) -> float:
         return padrao
 
 
+def modelo_do_assistente(ambiente: Mapping[str, str] = os.environ) -> list[ModeloHTTP]:
+    """O assistente de perguntas tem provedor e chave próprios, para não gastar a cota do comprador."""
+    valores = [ambiente.get(f"GOVIGIA_ASSISTENTE_{v}") for v in ("URL", "MODELO", "CHAVE")]
+    return [ModeloHTTP(*valores)] if all(valores) else []
+
+
 def modelos_do_ambiente(ambiente: Mapping[str, str] = os.environ, *, do_agente: bool = False) -> list[ModeloHTTP]:
     """O modelo principal e, se configurado, o reserva no mesmo provedor.
 

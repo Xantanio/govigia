@@ -34,6 +34,7 @@
       <a href="#log" data-aba="log" title="Log da IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M9.5 11h5M9.5 14.5h5M9.5 18h3"/></svg><span class="nome-aba">Log da IA</span></a>
     </div>
   </nav>
+  <a id="ver-manual" class="ver-manual" href="#manual" title="Manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13"/></svg><span class="nome-aba">Manual</span></a>
   <p id="datas" class="datas"></p>
 </aside>
 <div class="conteudo">
@@ -42,6 +43,9 @@
 <footer id="rodape"></footer>
 </div>
 </div>
+
+<button type="button" id="abrir-ajuda" class="abrir-ajuda" aria-controls="ajuda" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-7l-4 3.5v-3.5H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M10 9.2a2 2 0 1 1 2.7 1.9c-.5.2-.7.5-.7 1M12 13.8h.01"/></svg>Ajuda</button>
+<section id="ajuda" class="ajuda" role="dialog" aria-labelledby="ajuda-titulo" hidden></section>
 
 <dialog id="dialogo" aria-labelledby="dialogo-titulo">
   <form method="dialog" id="formulario">

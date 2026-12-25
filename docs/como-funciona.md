@@ -25,7 +25,7 @@ O princípio é usar IA só onde uma regra não resolve bem.
 
 **Por que o comprador é um agente:** ele tem modelo, ferramentas de consulta e simulação, memória das decisões e escolhe o próximo passo conforme o que encontra.
 
-**Por que só um:** cada agente a mais traz custo, espera e mais um ponto de falha. Um só dá conta das investigações de hoje. Outro só entra se uma medição mostrar que melhora a decisão.
+**Por que só um decide:** cada agente a mais traz custo, espera e mais um ponto de falha. Um só dá conta das investigações de hoje. O segundo agente do sistema é o assistente de perguntas, que só lê e não participa das compras.
 
 ## Plano de compras
 
@@ -38,6 +38,20 @@ O plano responde onde cada real do orçamento evita mais perda:
 O plano também aponta o estoque parado e cinco sinais de atenção: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
 
 **Cenários.** A tela refaz essa mesma conta com outro orçamento ou outra força da Black Friday, sem IA e sem mudar o plano. Os dois planos são avaliados na mesma Black Friday: a comparação é entre comprar de novo para o cenário e manter as compras atuais nele.
+
+## Assistente de perguntas
+
+Fica no botão Ajuda, em todas as seções. O manual completo é uma página do site, com um capítulo por seção, aberta pela Ajuda ou pelo pé da barra lateral. Ela e a Ajuda usam os mesmos textos.
+
+Responde em três degraus:
+
+1. **Manual, sem IA.** Perguntas prontas, ou escritas de um jeito parecido. A comparação é por palavras. Algumas trazem dados na hora, como "Quais produtos acabam primeiro?".
+2. **IA com consultas.** Quando o manual não basta, a IA faz até três consultas: resumo do dia, um produto, uma lista ou um cenário. A tela mostra os dados usados.
+3. **Não sei.** Sem base no manual nem nos dados, ele diz isso.
+
+O código garante o que importa. A IA não recebe nenhuma ferramenta que compre, aprove ou grave. A resposta precisa citar uma consulta ou um trecho do manual, e todo número dela precisa estar lá. Se ela insistir em um número solto, a tela mostra só os dados. O modelo, a chave e o limite de 20 respostas por dia são separados dos do comprador.
+
+A IA do assistente só liga com a loja inventada. Com outros dados, ele fica nos degraus sem IA, para nada sair da empresa.
 
 ## Leitor de reclamações e alerta
 
