@@ -55,7 +55,7 @@ def achar(consultas: Consultas, sku: str, nome: str) -> Ocorrencia | None:
             ("Prazo que o fornecedor costuma cumprir", f"até {prazo} dias"),
             ("Dias além desse prazo", str(alem)),
         ]
-        essenciais.append(dia)
+        essenciais += [dia, str(prazo + alem)]
         paragrafos.append(
             f"O nosso pedido de {dia}, com {unidades} unidades de {produto}, ainda não chegou. "
             f"Já são {prazo + alem} dias. O prazo que vocês costumam cumprir é de até {prazo}."

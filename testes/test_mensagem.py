@@ -96,7 +96,7 @@ def test_a_ia_recebe_so_os_fatos_e_e_chamada_uma_vez(painel):
 @pytest.mark.parametrize("troca", [
     ("320 unidades", "321 unidades"), ("30/07/2026", "31/07/2026"), ("19 além", "30 além"), ("Qual é a nova data?", "Entreguem em cinco dias."),
     ("(COZ-307)", ""), ("Qual é a nova data?", "Veja em www.exemplo.com"), ("Qual é a nova data?", "Queremos R$ 320 de volta."), ("Equipe de compras", "[seu nome]"),
-    ("Qual é a nova data?", "Precisamos até 30/08."), ("77 dias", "7 dias"),
+    ("Qual é a nova data?", "Precisamos até 30/08."), ("77 dias", "7 dias"), ("São 77 dias, 19 além do prazo de costume.", ""),
 ])
 def test_texto_com_dado_inventado_nao_passa(painel, troca):
     redator, _ = com_ia({"mensagem": BOA.replace(*troca)})

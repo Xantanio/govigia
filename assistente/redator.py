@@ -25,6 +25,8 @@ Responda só com um objeto JSON: {{"mensagem":"texto"}}
 Regras:
 - Use só os fatos recebidos. Copie números, datas e o código do produto como estão, em algarismos. Não calcule, não estime e não crie prazos.
 - Diga do que se trata, com o código do produto e os dados que ajudam o fornecedor a achar o pedido ou o lote.
+- Em pedido atrasado, diga há quantos dias ele foi feito e qual é o prazo que o fornecedor costuma cumprir.
+- Escreva como uma pessoa escreveria: junte os fatos em frases, sem repetir os nomes deles.
 - Peça o que está em "pedir". Não ameace, não acuse, não prometa compra, não fale de multa, desconto ou pagamento.
 - Não afirme a causa do problema: ela ainda não é conhecida.
 - Comece com a saudação e termine com a assinatura recebidas. Separe os parágrafos com uma linha em branco. Sem assunto, sem marcadores, sem links e sem espaços para preencher.
