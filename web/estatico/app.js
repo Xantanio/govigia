@@ -219,7 +219,7 @@ function paraConferir() {
     h("blockquote", {}, `“${m.texto}”`),
     m.segura && h("p", { class: "miudos" }, "Por enquanto, toda compra deste produto espera a sua aprovação."),
     painel.pendentes.some((x) => x.sku === m.sku) && h("button", { class: "link", onclick: () => ir("precisa", { busca: m.sku }) }, "Ver o que espera resposta deste produto"));
-  return h("section", { class: "tentativas", id: "tentativas", tabindex: "-1", "aria-labelledby": "titulo-tentativas" },
+  return h("section", { class: "tentativas", "aria-labelledby": "titulo-tentativas" },
     h("div", { class: "titulo" }, figura("escudo"),
       h("div", {}, h("h2", { id: "titulo-tentativas" }, quantosMandaram()),
         h("p", {}, `${todas.length > 1 ? "As mensagens foram separadas: não contam" : "A mensagem foi separada: não conta"} como queixa, e o agente comprador não ${todas.length > 1 ? "as" : "a"} lê. Veja se há uma reclamação de verdade.`))),
@@ -227,9 +227,6 @@ function paraConferir() {
 }
 
 /** O aviso fica no fim, para não disputar com o que tem prazo. No alto, só uma linha leva até ele. */
-const avisoDeTentativas = () => painel.conferir.length > 0 && h("p", { class: "nota aviso-tentativas" }, figura("escudo"),
-  h("button", { class: "link", onclick: () => { const no = $("tentativas"); no.scrollIntoView({ block: "center", behavior: semMovimento.matches ? "auto" : "smooth" }); no.focus({ preventScroll: true }); } }, quantosMandaram()));
-
 /** Um número do resumo. Com zero, ele aparece, mas não há lista para abrir. */
 const indicador = (marca, valor, textos, ao, perigo) =>
   h(ao ? "button" : "div", { class: `indicador${perigo ? " perigo" : ""}`, onclick: ao || null, type: ao ? "button" : null }, marca, h("b", {}, valor), h("span", {}, textos));
@@ -335,7 +332,6 @@ function telaPrecisa() {
   const r = painel.resumo, lista = (itens) => h("ul", { class: "cartoes" }, porProduto(itens).map(cartao));
   return [
     resumoDoDia(),
-    avisoDeTentativas(),
     r.sem_decisao > 0 && h("p", { class: "nota" }, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
       `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente comprador`)),
     ...(painel.pendentes.length ? listagem(painel.pendentes, lista, "", (itens) => agruparPedidos(itens, lista)) : []),
