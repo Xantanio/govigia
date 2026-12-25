@@ -27,6 +27,8 @@ São estimativas do tamanho do problema, não ganhos garantidos.
 5. **Uma pessoa aprova** o que é caro ou arriscado.
 6. **O Log da IA** guarda a história de cada decisão: o que a IA escreveu, os dados que recebeu, o validador, o tempo e os tokens. Dá para baixar em CSV.
 
+Na tela, a seção **Cenários** mostra o que mudaria nas compras com outro orçamento ou outra Black Friday, sem usar IA.
+
 | O agente | |
 |---|---|
 | Faz sozinho | Investigar, segurar uma compra suspeita, comprar até R$ 10 mil por produto |

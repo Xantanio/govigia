@@ -37,6 +37,8 @@ O plano responde onde cada real do orçamento evita mais perda:
 
 O plano também aponta o estoque parado e cinco sinais de atenção: falta de orçamento, fornecedor irregular, produto sem histórico de pico, lote mínimo grande demais e produto com reclamações.
 
+**Cenários.** A tela refaz essa mesma conta com outro orçamento ou outra força da Black Friday, sem IA e sem mudar o plano. Os dois planos são avaliados na mesma Black Friday: a comparação é entre comprar de novo para o cenário e manter as compras atuais nele.
+
 ## Leitor de reclamações e alerta
 
 1. Junta o que o cliente escreveu em cada conversa e troca CPF, telefone, cartão, e-mail, CEP e número do pedido por marcas como `[CPF]`. Só então o texto vai para a IA.

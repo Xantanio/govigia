@@ -62,15 +62,18 @@ class Painel:
         self.em_alerta = frozenset() if self.alertas is None else frozenset(self.alertas["sku"])
         self.plano, self.parados = self._calcular()
 
+    def montar(self, compras: pd.DataFrame, p: Parametros, forcas=None) -> Plano:
+        return montar_plano(self.base, compras, self.hoje, self.fim, p, self.referencias, self.em_alerta, forcas)
+
     def _calcular(self) -> tuple[Plano, pd.DataFrame]:
         """O plano do dia e o estoque parado, já contando as compras registradas até ontem."""
         registro = Registro(self.registro)
         lote = self.base.skus["moq"] * em_unidades(self.base.skus["unidade_compra"])
         feitas = registro.como_compras(lote, self.base.skus["fornecedor"], antes_de=self.hoje)
         compras = self.compras if feitas.empty else pd.concat([self.compras, feitas], ignore_index=True)
-        saldo = max(self.parametros.orcamento - registro.comprometido(antes_de=self.hoje), 0.0)
-        p = replace(self.parametros, orcamento=saldo)
-        plano = montar_plano(self.base, compras, self.hoje, self.fim, p, self.referencias, self.em_alerta)
+        self.compras_do_plano, self.comprometido = compras, registro.comprometido(antes_de=self.hoje)
+        p = replace(self.parametros, orcamento=max(self.parametros.orcamento - self.comprometido, 0.0))
+        plano = self.montar(compras, p)
         return plano, recomendar(self.base, plano.parados, compras, self.hoje, p, self.em_alerta)
 
     def responder(self, id_: int, aprovar: bool, pessoa: str, motivo: str = "", registro: Registro | None = None) -> dict:
@@ -118,7 +121,7 @@ class Painel:
                 "valor_parado": sum(x["valor"] for x in parados),
             },
             "orcamento": self._orcamento(decisoes),
-            "produtos": {sku: self._produto(sku) for sku in sorted(usados)},
+            "produtos": {sku: self.produto(sku) for sku in sorted(usados)},
             "pendentes": pendentes,
             "respondidas": respondidas,
             "conferir": conferir,
@@ -183,7 +186,7 @@ class Painel:
         total, feito, reservado = self.parametros.orcamento, soma(EXECUTADA), soma(AGUARDANDO)
         return {"total": total, "feito": feito, "reservado": reservado, "livre": max(total - feito - reservado, 0.0)}
 
-    def _produto(self, sku: str) -> dict:
+    def produto(self, sku: str) -> dict:
         c = self.base.skus.loc[sku]
         return {
             "nome": _texto(c.get("descricao")) or sku,
