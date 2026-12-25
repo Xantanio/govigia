@@ -442,7 +442,7 @@ function usoDaIA() {
   if (!v) return null;
   const restam = restamPedidos(v);
   return h("p", { class: "apoio" }, v.restam == null ? "A IA ao vivo não está disponível agora. As decisões gravadas continuam aqui." : restam
-    ? `Você pode pedir à IA real para investigar um caso agora. Restam ${contar(restam, "pedido", "pedidos")}, porque a cota é gratuita.`
+    ? `Você pode pedir à IA real para investigar um caso agora. ${restam === 1 ? "Resta" : "Restam"} ${contar(restam, "pedido", "pedidos")}, porque a cota é gratuita.`
     : `${v.restam ? "Você já usou os seus pedidos à IA ao vivo." : "Os pedidos à IA ao vivo acabaram por hoje."} As decisões gravadas continuam aqui.`);
 }
 
@@ -560,7 +560,7 @@ function gruposDeCasos(casos) {
 
 function agruparCasos(casos) {
   const g = gruposDeCasos(casos);
-  return [["Esperam sua resposta", "", g.esperam], ["Resolvidos pelo agente", "", g.agente], ["Adiados por regra", "A resposta é direta, e a IA não é chamada.", g.regra]]
+  return [["Esperam sua resposta", "", g.esperam], ["Já resolvidos", "", g.agente], ["Adiados por regra", "A resposta é direta, e a IA não é chamada.", g.regra]]
     .filter(([, , dele]) => dele.length).map(([titulo, explica, dele]) => h("section", { class: "grupo-casos" },
       h("h2", {}, `${titulo} (${inteiro(dele.length)})`), explica && h("p", { class: "miudos" }, explica), h("div", { class: "casos" }, dele.map(linhaDoCaso))));
 }
@@ -571,12 +571,14 @@ const topo = (titulo, frase, pe, ...numeros) => h("div", { class: "dia" },
 
 function telaDecisoes() {
   const g = gruposDeCasos(painel.casos), valor = g.esperam.reduce((soma, c) => soma + (c.situacao.fase === "aguardando" ? c.valor : 0), 0);
+  const investigados = painel.casos.filter((c) => !c.por_regra && !c.historico), seguradas = investigados.filter((c) => c.segurou > 0);
   return [
     topo(g.esperam.length ? `${contar(g.esperam.length, "caso espera", "casos esperam")} sua resposta` : "Nenhum caso espera você",
       "O agente comprador investiga os casos difíceis. Os simples seguem uma regra.",
       valor > 0 && h("p", {}, `${reais(valor, 0)} em compras aguardando aprovação`),
-      indicador(figura("feito"), contar(g.agente.length, "caso", "casos"), g.agente.length === 1 ? "resolvido pelo agente" : "resolvidos pelo agente"),
-      indicador(figura("adiada"), contar(g.regra.length, "caso", "casos"), g.regra.length === 1 ? "adiado por regra, sem IA" : "adiados por regra, sem IA"),
+      indicador(figura("feito"), contar(investigados.length, "caso", "casos"), investigados.length === 1 ? "investigado pelo agente" : "investigados pelo agente"),
+      indicador(figura("suspensa"), contar(seguradas.length, "compra", "compras"),
+        `que o agente segurou sozinho${seguradas.length ? `, no total de ${reais(seguradas.reduce((soma, c) => soma + c.segurou, 0), 0)}` : ""}`),
       indicador(figura("alerta"), painel.resumo.em_alerta == null ? "?" : contar(painel.resumo.em_alerta, "produto", "produtos"), painel.resumo.em_alerta == null ? "em alerta: reclamações não lidas" : "em alerta de reclamações",
         painel.resumo.em_alerta && (() => ir("decisoes", { alerta: true })), painel.resumo.em_alerta > 0)),
     usoDaIA(),

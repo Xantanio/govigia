@@ -47,6 +47,9 @@ def test_as_decisoes_gravadas_da_ia_real_aparecem_como_sairam(tmp_path, monkeypa
     assert all(c["autor"] == "Decisão da IA" for c in casos.values())
     assert {s for s, c in casos.items() if not c["gabarito"]["acertou"]} == {"ARO-215"}  # o erro fica à vista
     assert {s for s, c in casos.items() if c["gabarito"]["so_a_ia"]} == {"BAN-112", "ARO-209"}
+    seguradas = {s: c["segurou"] for s, c in casos.items() if c["segurou"]}
+    assert set(seguradas) == {"BAN-101", "BAN-112", "ARO-209"} and not any(c["segurou"] for c in d["casos"] if c["por_regra"])
+    assert sum(seguradas.values()) == 58650
     compras = [x for x in Registro(tmp_path / "d.jsonl").itens() if x["tipo"] == "comprar" and x.get("origem") != "regra"]
     assert len(compras) == 5 and all(x["status"] == "aguardando" for x in compras)
     assert len(d["log"]) == 8 and not any(x["simulada"] for x in d["log"]) and all(x["custo"] > 0 for x in d["log"])
