@@ -3,7 +3,7 @@ import { ligarAssistente } from "./assistente.js";
 import { telaCenarios, usarCenario } from "./cenarios.js";
 import { montarCsv } from "./csv.js";
 import { opcoesDeSituacao, opcoesDeTipo, passaNaSituacao, passaNoTipo } from "./filtros.js";
-import { irAoCapitulo, telaManual } from "./manual.js";
+import { focarCapitulo, telaManual } from "./manual.js";
 import { contar, dia, h, inteiro, reais, semMovimento } from "./pecas.js";
 
 const $ = (id) => document.getElementById(id);
@@ -720,14 +720,13 @@ function desenhar() {
 }
 
 function trocarDeAba() {
-  const [pedida, trecho = ""] = location.hash.slice(1).split("/"), antes = aba;
+  const [pedida, trecho = ""] = location.hash.slice(1).split("/");
   aba = ABAS.includes(pedida) ? pedida : "precisa";
   parte = trecho;
   if (!painel) return;
-  if (aba === "manual" && antes === "manual" && document.querySelector(".capitulos")) return parte ? irAoCapitulo(parte) : scrollTo(0, 0);
   desenhar();
   scrollTo(0, 0);
-  if (aba === "manual") irAoCapitulo(parte);
+  if (aba === "manual") focarCapitulo(parte);
   if (!semMovimento.matches) $("tela").animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
 }
 

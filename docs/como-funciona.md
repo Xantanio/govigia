@@ -41,7 +41,7 @@ O plano também aponta o estoque parado e cinco sinais de atenção: falta de or
 
 ## Assistente de perguntas
 
-Fica no botão Ajuda, em todas as seções. O manual completo é uma página do site, aberta pela Ajuda ou pelo pé da barra lateral. Ela e a Ajuda usam os mesmos textos.
+Fica no botão Ajuda, em todas as seções. O manual completo é uma página do site, com um capítulo por seção, aberta pela Ajuda ou pelo pé da barra lateral. Ela e a Ajuda usam os mesmos textos.
 
 Responde em três degraus:
 

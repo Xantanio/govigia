@@ -12,80 +12,115 @@ class Capitulo:
     id: str
     titulo: str
     texto: str
-    partes: tuple[tuple[str, str], ...]  # o que há na tela: o nome que aparece nela e o que significa
+    essencial: tuple[tuple[str, str], ...] = ()  # o que levar daqui, em até três pontos
+    grupos: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = ()  # título e linhas: o nome que aparece na tela, o que significa e, se for etiqueta, a classe dela
     topicos: tuple[str, ...] = ()
     abrir: str = ""  # a seção de que o capítulo trata
-    sobre: str = "O que há na tela"
+    parte: str = ""  # em que parte do índice fica
+    imagem: str = ""  # descrição do recorte em web/estatico/manual/<id>.webp
 
 
+COMECO, DIA, AGENTE, CONSULTA = "Comece aqui", "Dia a dia", "Agente de IA", "Para consultar"
 CAPITULOS = (
     Capitulo(
         "inicio", "Primeiros passos",
-        "O GoVigIA ajuda a decidir o que comprar, quanto e quando. Ele junta o estoque, as vendas e as reclamações dos clientes, propõe as compras e deixa as mais caras ou arriscadas para uma pessoa aprovar.",
+        "O GoVigIA ajuda a decidir o que comprar, quanto e quando. Ele junta o estoque, as vendas e as reclamações dos clientes para propor cada compra.",
         (
-            ("Barra da esquerda", "Leva às sete seções e a este manual. No pé dela estão o último dia dos dados e o dia a partir do qual os prazos são contados."),
+            ("O sistema propõe", "Ele calcula as compras e segura as que parecem arriscadas."),
+            ("Você decide", "O que é caro ou arriscado espera a sua aprovação."),
+            ("Nada sai daqui", "Tudo é simulado: nenhum pedido vai para o fornecedor."),
+        ),
+        (("Onde fica cada coisa", (
             ("Dia a dia", "Precisa de você, Plano de compras, Cenários, Produtos parados e Histórico."),
             ("Agente de IA", "Decisões do agente e Log da IA."),
             ("Ajuda", "O botão no canto de baixo, em todas as seções. Tem perguntas prontas e um campo para escrever a sua."),
+            ("Pé da barra", "Este manual, o último dia dos dados e o dia a partir do qual os prazos são contados."),
             ("Pé da página", "Diz de onde vieram os dados e as decisões. No site publicado, tem também o botão Recomeçar."),
-        ),
-        ("navegar", "recolher", "procurar", "comecar", "guardado", "dados"),
+        )),),
+        ("navegar", "recolher", "procurar", "comecar", "dados"), parte=COMECO,
     ),
     Capitulo(
         "precisa", "Precisa de você",
-        "É a tela de todo dia: as decisões que esperam uma pessoa, com o que não pode esperar no alto.",
+        "É a tela de todo dia: as decisões que esperam uma pessoa.",
         (
+            ("Comece pelo alto", f"Responda primeiro reúne os produtos em alerta e as compras para pedir em até {DIAS_URGENTE} dias."),
+            ("Leia o motivo", "Cada linha diz por que a decisão precisa de você."),
+            ("Aprove ou recuse", "A resposta vai para o Histórico, com o seu nome."),
+        ),
+        (("O que há na tela", (
             ("Resumo no alto", "Os produtos em alerta, as compras cortadas pelo orçamento e o dinheiro parado. Clique em um deles para ver a lista."),
-            ("Responda primeiro", f"Produtos em alerta e compras para pedir em até {DIAS_URGENTE} dias. Já vem aberto."),
             ("Pedir até, Pedir depois de", "O resto das compras, separado pela data limite do pedido. Clique no grupo para abrir."),
             ("Liquidar estoque parado", "Os descontos propostos para produtos com estoque demais."),
-            ("Cada linha", "O produto, o que foi proposto, por que precisa de você, o prazo, o valor e os botões Aprovar e Recusar."),
             ("Mensagens para ler", "Mensagens de clientes que tentam dar ordens à IA. Só aparece quando há alguma."),
-        ),
-        ("responder", "aprovar", "recusar", "desfazer", "aprovacao", "bloqueado", "prazo", "ordens", "resumo"), "precisa",
+        )),),
+        ("responder", "aprovar", "recusar", "aprovacao", "bloqueado", "prazo", "ordens", "resumo"), "precisa", DIA,
+        "Uma compra esperando aprovação, com o motivo, o prazo, o valor e os botões Aprovar e Recusar",
     ),
     Capitulo(
         "plano", "Plano de compras",
         "Mostra tudo o que vale comprar no período e como o orçamento foi usado.",
         (
-            ("Barra do orçamento", "Verde é o que já foi comprado, laranja é o que espera aprovação e o resto está livre."),
-            ("No plano", "As compras que couberam, com prazo, unidades, lotes, valor, ganho estimado e situação."),
-            ("Fora do orçamento", "O que valeria comprar a mais se houvesse dinheiro, e quantas unidades faltariam sem isso."),
-            ("Comprada", "Valeu na hora ou foi aprovada."),
-            ("Aguardando aprovação", "Está na fila de Precisa de você."),
-            ("Compra suspensa, Compra adiada", "O agente ou uma regra decidiu não comprar agora."),
-            ("Sinal Orçamento", "O dinheiro acabou antes de comprar tudo o que valeria a pena desse produto."),
-            ("Sinal Lote grande", f"Um lote só já dura mais de {P.dias_para_excesso} dias."),
-            ("Sinal Histórico limitado", "Há poucas vendas, ou nenhuma Black Friday, para prever bem esse produto."),
-            ("Sinal Reclamações", "O produto está em alerta de reclamações."),
+            ("Olhe o prazo", "Peça até é o último dia para pedir e receber a tempo."),
+            ("Veja quanto resta", "A barra separa o que foi comprado, o que espera aprovação e o que está livre."),
+            ("Confira o que ficou fora", "Fora do orçamento traz o que valeria comprar a mais se houvesse dinheiro."),
         ),
-        ("plano", "previsao", "ganho", "acaba_primeiro", "fora"), "plano",
+        (
+            ("Situação de cada compra", (
+                ("Comprada", "Valeu na hora ou foi aprovada.", "selo feita"),
+                ("Aguardando aprovação", "Está na fila de Precisa de você.", "selo espera"),
+                ("Compra adiada", "O agente ou uma regra decidiu não comprar agora.", "selo adiada"),
+                ("Compra suspensa", "Parou por causa das reclamações dos clientes.", "selo suspensa"),
+            )),
+            ("Sinais", (
+                ("Orçamento", "O dinheiro acabou antes de comprar tudo o que valeria a pena desse produto.", "sinal"),
+                ("Lote grande", f"Um lote só já dura mais de {P.dias_para_excesso} dias.", "sinal"),
+                ("Histórico limitado", "Há poucas vendas, ou nenhuma Black Friday, para prever bem esse produto.", "sinal"),
+                ("Reclamações", "O produto está em alerta de reclamações.", "sinal"),
+            )),
+        ),
+        ("plano", "previsao", "ganho", "acaba_primeiro", "fora"), "plano", DIA,
+        "A barra do orçamento: comprado em verde, aguardando aprovação em laranja e o que está livre",
     ),
     Capitulo(
         "cenarios", "Cenários",
         "Responde a perguntas do tipo \"e se\": o que mudaria nas compras com outro orçamento ou outra Black Friday.",
         (
-            ("Orçamento", "Quanto dinheiro haveria para comprar. A marca embaixo mostra o valor de hoje."),
-            ("Força da Black Friday", "Quantas vezes se vende um dia normal. O ponto de partida é a do ano anterior."),
-            ("Exemplos prontos", "Metade do orçamento, Black Friday mais forte e Sem Black Friday. Voltar ao plano atual desfaz tudo."),
-            ("Compras, falta e ganho", "Os três números do cenário, comparados com os do plano atual."),
-            ("O que muda nas compras", "Os produtos que entram, saem, aumentam ou diminuem. Os que não aparecem ficam iguais."),
-            ("Vendas e previsão", "O que foi vendido e o que se espera vender, por semana. Dá para escolher um produto e ver em tabela."),
-            ("Dias de estoque por produto", "Quanto tempo cada produto dura, do que acaba primeiro ao que dura mais."),
+            ("Mova um controle", "Mude o orçamento ou a força da Black Friday. A conta é refeita na hora."),
+            ("Compare", "Compras, falta e ganho aparecem ao lado dos números do plano atual."),
+            ("Teste à vontade", "Nada muda no plano de verdade."),
         ),
-        ("cenarios", "ler_grafico", "falta", "metade", "bf_forte"), "cenarios",
+        (
+            ("Controles", (
+                ("Orçamento", "Quanto dinheiro haveria para comprar. A marca embaixo mostra o valor de hoje."),
+                ("Força da Black Friday", "Quantas vezes se vende um dia normal. O ponto de partida é a do ano anterior."),
+                ("Exemplos prontos", "Metade do orçamento, Black Friday mais forte e Sem Black Friday. Voltar ao plano atual desfaz tudo."),
+            )),
+            ("Resultado", (
+                ("O que muda nas compras", "Os produtos que entram, saem, aumentam ou diminuem. Os que não aparecem ficam iguais."),
+                ("Vendas e previsão", "O que foi vendido e o que se espera vender, por semana. Dá para escolher um produto e ver em tabela."),
+                ("Dias de estoque por produto", "Quanto tempo cada produto dura, do que acaba primeiro ao que dura mais."),
+            )),
+        ),
+        ("cenarios", "ler_grafico", "falta", "metade", "bf_forte"), "cenarios", DIA,
+        "Os controles de orçamento e de força da Black Friday, com os exemplos prontos",
     ),
     Capitulo(
         "parados", "Produtos parados",
         "Mostra o dinheiro preso em estoque além do que se vende, e o que fazer com cada produto.",
         (
-            ("Barra colorida", "Divide o valor parado pelo que se recomenda fazer. Clique no nome de um grupo para ver só ele."),
-            *((titulo, explica) for _, titulo, explica in PARADOS.values()),
-            ("Em excesso", f"As unidades que sobram depois de {P.dias_para_excesso} dias de venda. Embaixo está o estoque total."),
-            ("Custo por mês", "Quanto custa guardar esse excesso."),
-            ("Responder", "Aparece quando há um desconto esperando aprovação, e leva até ele."),
+            ("Só o excesso conta", f"É o que passa de {P.dias_para_excesso} dias de venda."),
+            ("Cada produto tem uma saída", "A cor na barra mostra o que se recomenda fazer."),
+            ("Desconto espera você", "Ele só vale depois da aprovação."),
         ),
-        ("parado", "liquidar", "maiores_parados"), "parados",
+        (
+            ("Recomendações", tuple((titulo, explica, f"cor {tipo}") for tipo, titulo, explica in PARADOS.values())),
+            ("Na lista", (
+                ("Em excesso", "As unidades que sobram. Embaixo está o estoque total."),
+                ("Custo por mês", "Quanto custa guardar esse excesso."),
+                ("Responder", "Aparece quando há um desconto esperando aprovação, e leva até ele."),
+            )),
+        ),
+        ("parado", "liquidar", "maiores_parados"), "parados", DIA,
     ),
     Capitulo(
         "historico", "Histórico",
@@ -93,68 +128,95 @@ CAPITULOS = (
         (
             ("Respondidas por pessoas", "O que alguém aprovou ou recusou, com o nome e o motivo."),
             ("Resolvidas pelo sistema", "As compras que não precisaram de aprovação e as propostas canceladas por regra."),
-            ("Aprovada, Recusada", "A resposta de uma pessoa."),
-            ("Automática", "Não dependeu de ninguém."),
         ),
-        (), "historico",
+        (("Etiquetas", (
+            ("Aprovada", "Uma pessoa aprovou.", "selo feita"),
+            ("Recusada", "Uma pessoa recusou.", "selo"),
+            ("Automática", "Não dependeu de ninguém.", "selo feita"),
+        )),),
+        ("guardado", "desfazer"), "historico", DIA,
     ),
     Capitulo(
         "decisoes", "Decisões do agente",
-        "Mostra o que o agente investigou, o que decidiu e por quê. As linhas começam fechadas. Clique em uma para ver os detalhes.",
+        "Mostra o que o agente investigou, o que decidiu e por quê.",
         (
-            ("Esperam sua resposta", "As decisões que dependem de você. O botão Responder leva até a proposta."),
-            ("Resolvidos pelo agente", "Os casos que o agente fechou sozinho, como suspender uma compra."),
-            ("Adiados por regra", "Casos de resposta direta, em que a IA nem é chamada."),
-            ("Reclamações", "O produto está em alerta agora."),
-            ("Reclamações recentes", f"O alerta acabou há no máximo {DIAS_DE_MEMORIA} dias."),
-            ("Venda mudou", f"A venda subiu ou caiu {MUDANCA_RELEVANTE:.0%} ou mais em {DIAS_DE_RITMO // 7} semanas."),
-            ("Pedido atrasado", "Um pedido anterior passou do prazo, e o plano contava com ele."),
-            ("Confere com a resposta certa", "Só na loja de exemplo, em que a resposta certa de alguns casos é conhecida."),
-            ("Fechar os detalhes abertos", "Aparece embaixo quando há linhas abertas, e fecha todas de uma vez."),
+            ("Clique na linha", "Ela abre com o motivo, os números que pesaram e as mensagens dos clientes."),
+            ("Veja quem decidiu", "O agente cuida dos casos difíceis. Os simples seguem uma regra."),
+            ("Responda daqui", "O botão Responder leva até a proposta que espera você."),
         ),
-        ("agente", "porque_decidiu", "erro", "alerta", "ao_vivo", "em_alerta"), "decisoes",
+        (
+            ("Grupos", (
+                ("Esperam sua resposta", "As decisões que dependem de você."),
+                ("Resolvidos pelo agente", "Os casos que o agente fechou sozinho, como suspender uma compra."),
+                ("Adiados por regra", "Casos de resposta direta, em que a IA nem é chamada."),
+            )),
+            ("Por que foi investigado", (
+                ("Reclamações", "O produto está em alerta agora.", "sinal"),
+                ("Reclamações recentes", f"O alerta acabou há no máximo {DIAS_DE_MEMORIA} dias.", "sinal"),
+                ("Venda mudou", f"A venda subiu ou caiu {MUDANCA_RELEVANTE:.0%} ou mais em {DIAS_DE_RITMO // 7} semanas.", "sinal"),
+                ("Pedido atrasado", "Um pedido anterior passou do prazo, e o plano contava com ele.", "sinal"),
+            )),
+            ("Ao abrir uma linha", (
+                ("Confere com a resposta certa", "Só na loja de exemplo, em que a resposta certa de alguns casos é conhecida."),
+                ("Fechar os detalhes abertos", "Aparece embaixo quando há linhas abertas, e fecha todas de uma vez."),
+            )),
+        ),
+        ("agente", "porque_decidiu", "erro", "alerta", "ao_vivo", "em_alerta"), "decisoes", AGENTE,
+        "Uma decisão fechada: o que houve com o produto, o que foi decidido e a situação",
     ),
     Capitulo(
         "log", "Log da IA",
         "Mostra, passo a passo, como a IA chegou a cada decisão. Serve para conferir o trabalho dela.",
         (
-            ("Cada linha", "O produto, a decisão, o que o validador fez, o modelo usado, o tempo e os tokens. Clique para ver as etapas."),
-            ("A IA escreveu, Dados recebidos", "De um lado, o texto dela. Do outro, o que o sistema respondeu."),
-            ("Liberada pelo validador", "Passou nas contas e valeu na hora."),
-            ("Enviada para aprovação", "Passou nas contas, mas depende de uma pessoa."),
-            ("Sem decisão válida, Interrompida", "A IA não chegou a uma resposta aceita ou parou no meio. Nada é comprado nesse caso."),
-            ("Baixar CSV", "Baixa as investigações que estão na lista, já com os filtros. Abre no Excel."),
+            ("Siga os passos", "Clique em uma linha para ver o que a IA consultou, em ordem."),
+            ("Compare os dois lados", "De um lado, o que ela escreveu. Do outro, os dados que recebeu."),
+            ("Leve para o Excel", "Baixar CSV traz as investigações da lista, já com os filtros."),
         ),
-        ("log", "simulada"), "log",
+        (("Resultado de cada investigação", (
+            ("Liberada pelo validador", "Passou nas contas e valeu na hora.", "selo feita"),
+            ("Enviada para aprovação", "Passou nas contas, mas depende de uma pessoa.", "selo espera"),
+            ("Sem decisão válida", "A IA não chegou a uma resposta aceita. Nada é comprado.", "selo suspensa"),
+            ("Interrompida", "A investigação parou no meio. Nada é comprado.", "selo suspensa"),
+        )),),
+        ("log", "simulada"), "log", AGENTE,
     ),
     Capitulo(
         "ajuda", "Ajuda",
         "Responde a dúvidas sobre o sistema e perguntas sobre os dados da loja.",
         (
-            ("Perguntas prontas", "Mudam conforme a seção aberta. Clique para ver a resposta."),
-            ("Escreva sua pergunta", "A resposta vem deste manual quando ele basta. Se não, uma IA consulta os dados da loja, quando está ligada."),
+            ("Use as perguntas prontas", "Elas mudam conforme a seção aberta."),
+            ("Ou escreva a sua", "A resposta vem deste manual quando ele basta. Se não, uma IA consulta os dados da loja, quando está ligada."),
+            ("Ela só lê", "Não compra, não aprova e não muda nada."),
+        ),
+        (("Junto da resposta", (
             ("Ver os dados usados", "Os números que sustentam a resposta da IA."),
             ("Ver este cenário na tela", "Abre os Cenários já com os controles no lugar."),
-        ),
-        ("assistente",),
+        )),),
+        ("assistente",), parte=CONSULTA,
     ),
     Capitulo(
-        "palavras", "Palavras usadas no sistema", "",
-        (
-            ("Lote mínimo", "A menor quantidade que o fornecedor vende. A compra é sempre em lotes inteiros."),
-            ("Orçamento", "O dinheiro para compras do período inteiro."),
+        "palavras", "Palavras usadas", "O que querem dizer os termos que aparecem nas telas.",
+        grupos=(("", (
             ("Alerta de reclamações", "Muitos clientes se queixaram do mesmo produto em pouco tempo."),
             ("Liquidar", f"Vender o excesso com desconto de até {L.desconto_maximo:.0%}."),
-            ("Validador", "O código que refaz as contas de cada decisão da IA antes de ela valer."),
+            ("Lote mínimo", "A menor quantidade que o fornecedor vende. A compra é sempre em lotes inteiros."),
+            ("Orçamento", "O dinheiro para compras do período inteiro."),
             ("Token", "A unidade em que se mede quanto texto uma IA leu e escreveu."),
-        ),
-        sobre="",
+            ("Validador", "O código que refaz as contas de cada decisão da IA antes de ela valer."),
+        )),),
+        parte=CONSULTA,
     ),
 )
 
+
+def _em_texto(c: Capitulo) -> str:
+    linhas = [(f"{grupo}, {n}" if grupo else n, e) for grupo, partes in (("", c.essencial), *c.grupos) for n, e, *_ in partes]
+    return " ".join([c.texto, *(f"{n}: {e}" for n, e in linhas)])
+
+
 # O que a IA recebe do capítulo da seção aberta, para responder sobre botões e etiquetas.
 TELAS = {
-    f"tela_{c.id}": Topico(f"tela_{c.id}", f"O que há em {c.titulo}?", " ".join([c.texto, *(f"{nome}: {explica}" for nome, explica in c.partes)]).strip(), abrir=c.abrir)
+    f"tela_{c.id}": Topico(f"tela_{c.id}", f"O que há em {c.titulo}?", _em_texto(c), abrir=c.abrir)
     for c in CAPITULOS
 }
 CAPITULO_DE = {t: c for c in CAPITULOS for t in c.topicos}
@@ -164,8 +226,9 @@ def pagina() -> list[dict]:
     """O manual pronto para a tela. Pergunta que depende dos dados de agora vira um atalho para a Ajuda."""
     return [
         {
-            "id": c.id, "titulo": c.titulo, "texto": c.texto, "sobre": c.sobre, "abrir": c.abrir,
-            "partes": [{"nome": n, "explica": e} for n, e in c.partes],
+            "id": c.id, "titulo": c.titulo, "texto": c.texto, "abrir": c.abrir, "parte": c.parte, "imagem": c.imagem,
+            "essencial": [{"nome": n, "explica": e} for n, e in c.essencial],
+            "grupos": [{"titulo": g, "partes": [{"nome": n, "explica": e, "classe": "".join(classe)} for n, e, *classe in partes]} for g, partes in c.grupos],
             "perguntas": [{"pergunta": t.pergunta, "resposta": t.resposta} for t in (POR_ID[i] for i in c.topicos) if not t.consulta],
             "com_dados": [{"id": t.id, "pergunta": t.pergunta} for t in (POR_ID[i] for i in c.topicos) if t.consulta],
         }

@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -241,3 +242,9 @@ def test_uma_pergunta_por_vez():
     cota.reservar()
     with pytest.raises(NaoPode, match="outra pessoa"):
         cota.reservar()
+
+
+def test_recortes_do_manual_existem_e_sao_leves():
+    pasta = Path(__file__).parents[1] / "web" / "estatico" / "manual"
+    assert {p.stem for p in pasta.iterdir()} == {c.id for c in CAPITULOS if c.imagem}
+    assert all(p.stat().st_size < 80_000 for p in pasta.iterdir())
