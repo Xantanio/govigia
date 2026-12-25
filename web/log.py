@@ -5,7 +5,7 @@ não guarda nenhuma das duas.
 """
 
 from agente.registro import INTERROMPIDA, SEM_DECISAO
-from web.decisoes import CONFLITOS, CONSULTAS, acao, data, fatos, o_que_houve, plural, reais, situacao, sugestao_do_plano, tom
+from web.decisoes import CONFLITOS, CONSULTAS, acao, data, dados, o_que_houve, plural, reais, situacao, sugestao_do_plano, tom
 
 SIMULADA = "Simulada por regra, sem IA"
 LIBERADA = {"classe": "feita", "texto": "Liberada pelo validador"}
@@ -65,7 +65,7 @@ def _soma(chamadas: list[dict], *campos: str) -> float | None:
 
 
 def _etapa(tipo: str, titulo: str, **campos) -> dict:
-    vazia = {"escreveu": "", "fatos": [], "problema": "", "modelo": "", "segundos": None, "tokens": None, "quando": ""}
+    vazia = {"escreveu": "", "fatos": [], "dados": [], "problema": "", "modelo": "", "segundos": None, "tokens": None, "quando": ""}
     return {"tipo": tipo, "titulo": titulo} | vazia | campos
 
 
@@ -99,7 +99,8 @@ def _passo(d: dict, p: dict, chamada: dict) -> dict:
     if "resultado" in p:
         lotes = p["argumentos"].get("lotes")
         titulo = f"Consultou: {CONSULTAS.get(p['consulta'], p['consulta'])}" + (f", {plural(lotes, 'lote', 'lotes')}" if lotes else "")
-        return _etapa("consulta", titulo, escreveu=escreveu, fatos=_dados(p["consulta"], p["resultado"]), **medida)
+        recebidos = _dados(p["consulta"], p["resultado"])
+        return _etapa("consulta", titulo, escreveu=escreveu, fatos=[x["texto"] for x in recebidos if x["texto"]], dados=recebidos, **medida)
     if "decisao" not in p:
         return _etapa(
             "recusada", "Pedido recusado", escreveu=escreveu, problema=p.get("erro", ""),
@@ -111,12 +112,12 @@ def _passo(d: dict, p: dict, chamada: dict) -> dict:
     return _etapa("decisao", "Decidiu", escreveu="\n".join(ditos), fatos=_propostas(d, p["decisao"]), **medida)
 
 
-def _dados(consulta: str, r: dict) -> list[str]:
+def _dados(consulta: str, r: dict) -> list[dict]:
     """O que a tela já conta de cada consulta e, no log, também as queixas depois de cada entrega."""
     entregas = r.get("depois_de_cada_entrega", []) if consulta == "reclamacoes" else []
-    return fatos(consulta, r) + [
-        f"Depois da entrega de {data(e['chegou_em'])}: {plural(e['pedidos_com_queixa_ate_a_entrega_seguinte'], 'pedido', 'pedidos')} com queixa"
-        for e in entregas
+    depois = [(data(e["chegou_em"]), plural(e["pedidos_com_queixa_ate_a_entrega_seguinte"], "pedido", "pedidos") + " com queixa") for e in entregas]
+    return dados(consulta, r) + [
+        {"texto": f"Depois da entrega de {dia}: {queixas}", "rotulo": dia, "valor": queixas, "grupo": "Depois de cada entrega"} for dia, queixas in depois
     ]
 
 

@@ -51,7 +51,7 @@ CAPITULOS = (
         (("O que há na tela", (
             ("Resumo no alto", "Quantas decisões vêm primeiro e quantas você já respondeu. Ao lado, os produtos em alerta, as compras cortadas pelo orçamento e o dinheiro parado. Clique em um deles para ver a lista."),
             ("Um cartão por produto", "As decisões sobre o mesmo produto ficam juntas. Cada uma tem a própria resposta."),
-            ("Ver detalhes", "Os números, por que a decisão precisa de você, a mensagem ao fornecedor e o caminho até a investigação do agente comprador."),
+            ("Ver detalhes", "Os números, por que a decisão precisa de você (em amarelo), a mensagem ao fornecedor e o caminho até a investigação do agente comprador."),
             ("Filtros", "Marca, fornecedor e tipo. O botão mostra quantos estão valendo."),
             ("Pedir até, Pedir depois de", "O resto das compras, separado pela data limite do pedido. Clique no grupo para abrir."),
             ("Liquidar estoque parado", "Os descontos propostos para produtos com estoque demais."),
@@ -183,6 +183,7 @@ CAPITULOS = (
                 ("Pedido atrasado", "Um pedido anterior passou do prazo, e o plano contava com ele.", "sinal"),
             )),
             ("Ao abrir uma linha", (
+                ("Um bloco por assunto", "Cada tipo de dado tem o seu. O amarelo diz por que a decisão precisa de uma pessoa."),
                 ("Confira este número", "A IA escreveu um número que não está nos dados que ela consultou. Pode ser uma conta dela ou um erro, então a compra espera você."),
                 ("Confere com a resposta certa", "Só na loja de exemplo, em que a resposta certa de alguns casos é conhecida."),
                 ("Fechar os detalhes abertos", "Aparece embaixo quando há linhas abertas, e fecha todas de uma vez."),

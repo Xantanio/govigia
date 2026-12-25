@@ -13,6 +13,7 @@ from agente.registro import AGUARDANDO, Registro
 from agente.rotina import trabalhar
 from avaliacao.agente import FIM, HOJE, ModeloSimulado, montar_loja
 from motor.parametros import Parametros
+from web import decisoes
 from web import demo
 from web.__main__ import conferir_periodo, ler_data, main, nomes_dos_fornecedores
 from web.decisoes import caso, casos, reais, situacao
@@ -293,3 +294,18 @@ def test_comando_recusa_data_brasileira_e_pasta_errada(tmp_path, capsys):
         with pytest.raises(SystemExit):
             main(argumentos)
         assert erro in capsys.readouterr().err
+
+
+def test_dado_com_nome_e_numero_sai_separado_da_frase():
+    r = {
+        "semanas": [{"vendidas": v} for v in (10, 10, 10, 10, 5, 5, 5, 5)],
+        "meses": [{"mes": "2026-09", "vendidas": 40}], "venda_por_dia_em_picos": {"Natal 2025": 3.5, "Maio 2025": None},
+    }
+    itens = decisoes.dados("vendas", r)
+    assert [(d["grupo"], d["rotulo"], d["valor"]) for d in itens] == [
+        ("Semanas", "Últimas 4 semanas", "20 vendidas"), ("Semanas", "4 semanas anteriores", "40 vendidas"),
+        ("Meses", "09/2026", "40 vendidas"), ("Picos passados", "Natal 2025", "3,5 por dia"),
+    ]
+    assert decisoes.fatos("vendas", r) == ["Vendeu 20 nas últimas 4 semanas, contra 40 nas 4 anteriores", "09/2026: 40 vendidas", "Natal 2025: 3,5 por dia"]
+    sem_leitura, = decisoes.dados("reclamacoes", {})
+    assert not sem_leitura["rotulo"] and "não foram lidas" in sem_leitura["texto"]

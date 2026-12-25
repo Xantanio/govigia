@@ -268,6 +268,20 @@ function oQueHouve(x) {
   return estoque && `${estoque === "0" ? "Está sem estoque" : `Há ${estoque} em estoque`}${venda ? ` e vende ${venda} por dia` : ""}.`;
 }
 
+/** Nome à esquerda, número à direita, um grupo por assunto. O que não é número continua em frase. */
+function ficha(dados) {
+  const grupos = new Map();
+  for (const d of dados) grupos.set(d.grupo, [...(grupos.get(d.grupo) ?? []), d]);
+  return h("div", { class: "ficha" }, [...grupos].map(([grupo, itens]) => h("div", {}, grupo && h("h6", {}, grupo),
+    itens.some((d) => d.rotulo) && h("dl", {}, itens.filter((d) => d.rotulo).map((d) => h("div", {}, h("dt", {}, d.rotulo), h("dd", {}, d.valor)))),
+    itens.filter((d) => !d.rotulo).map((d) => h("p", {}, d.texto)))));
+}
+
+/* Dentro de um detalhe aberto, cada assunto fica em um bloco branco. O amarelo é só do motivo da aprovação. */
+const bloco = (titulo, ...conteudo) => h("section", { class: "bloco" }, h("h4", {}, titulo), conteudo);
+const pedeAprovacao = (titulo, motivos) => h("section", { class: "bloco pede" }, h("h4", {}, titulo), h("ul", {}, motivos.map((m) => h("li", {}, m))));
+const carta = (texto, fornecedor) => h("div", { class: "carta-aberta" }, h("p", { class: "miudos" }, `Para ${fornecedor}`), h("p", { class: "carta" }, texto));
+
 /** Uma decisão, com a própria resposta. */
 function proposta(x) {
   const nome = painel.produtos[x.sku].nome;
@@ -286,15 +300,14 @@ function cartao(itens) {
   const [x] = itens, p = painel.produtos[x.sku], c = itens.map(casoDe).find(Boolean);
   const errou = c?.gabarito?.acertou === false && itens.some((i) => i.tipo === "comprar");
   const numeros = new Map(itens.flatMap((i) => i.numeros).map((n) => [n.rotulo, n.valor]));
-  const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
   const motivos = [...new Set(itens.flatMap((i) => i.motivos))];
   const mais = h("details", { class: "mais-do-caso", open: cartoesAbertos.has(x.sku) },
     h("summary", {}, h("span", { class: "abrir" }, "Ver detalhes", h("span", { class: "oculto" }, ` de ${p.nome}`)), errou && h("span", { class: "miudos errou" }, `${quemDecidiu(c)} errou este caso`)),
     h("div", { class: "detalhes" },
       errou && conferencia(c),
       bloco("Números", h("dl", { class: "numeros" }, [...numeros].map(([rotulo, valor]) => h("div", {}, h("dt", {}, rotulo), h("dd", {}, valor))))),
-      bloco("Por que precisa de você", h("ul", {}, motivos.map((m) => h("li", {}, m)))),
-      itens.filter((i) => i.mensagem).map((i) => bloco("Mensagem ao fornecedor", h("p", { class: "carta" }, i.mensagem))),
+      pedeAprovacao("Por que precisa de você", motivos),
+      itens.filter((i) => i.mensagem).map((i) => bloco("Mensagem ao fornecedor", carta(i.mensagem, p.fornecedor))),
       c && h("div", {}, h("button", { class: "link", onclick: () => { abertos.add(c.chave); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente comprador decidiu"))));
   mais.addEventListener("toggle", () => { mais.open ? cartoesAbertos.add(x.sku) : cartoesAbertos.delete(x.sku); });
   return h("li", { class: "cartao" },
@@ -479,10 +492,9 @@ function mensagens(todas) {
 const noLog = (c) => !c.historico && painel.log.some((x) => x.chave === c.chave);
 
 function detalhes(c) {
-  const bloco = (titulo, ...conteudo) => h("div", {}, h("h4", {}, titulo), conteudo);
   const numeros = c.numeros.filter((n) => n.rotulo !== "Valor");  // o valor já está na linha
   return h("div", { class: "detalhes" },
-    h("div", { class: "porque" },
+    h("section", { class: "bloco porque" },
       h("p", { class: "miudos" }, c.gabarito && h("b", {}, `${c.gabarito.titulo}. `), [painel.produtos[c.sku].marca, painel.produtos[c.sku].fornecedor, c.sku].filter(Boolean).join(" · ")),
       c.houve && c.motivo && h("p", {}, h("b", {}, c.autor === "Decisão da IA" ? "Motivo da IA: " : "Motivo da regra: "), c.motivo),
       c.a_conferir?.length > 0 && h("p", { class: "a-conferir" }, h("b", {}, c.a_conferir.length > 1 ? "Confira estes números: " : "Confira este número: "), `${c.a_conferir.join("; ")}. A IA escreveu, mas ele${c.a_conferir.length > 1 ? "s não estão" : " não está"} nos dados que ela consultou. Pode ser uma conta dela ou um erro.`),
@@ -495,10 +507,10 @@ function detalhes(c) {
         investigarAgora(c))),
     c.mensagens?.length > 0 && bloco("O que os clientes escreveram", mensagens(c.mensagens)),
     c.sinais.length > 0 && bloco(c.por_regra ? "Sinais" : "Por que foi investigado", sinais(c.sinais), h("p", {}, c.sugestao)),
-    c.provas.length > 0 && bloco("O que pesou", h("div", { class: "provas" },
-      c.provas.map((p) => h("div", {}, h("h5", {}, p.titulo), h("ul", {}, p.fatos.map((f) => h("li", {}, f))))))),
-    c.limites.length > 0 && bloco("Por que precisa de aprovação", h("ul", {}, c.limites.map((m) => h("li", {}, m)))),
-    c.outras.some((x) => x.mensagem) && bloco(`Mensagem ao fornecedor, escrita ${c.decidido_por.startsWith("Regra") ? "por uma regra" : "pela IA"}`, c.outras.map((x) => x.mensagem && h("p", {}, `“${x.mensagem}”`))),
+    c.provas.length > 0 && h("section", {}, h("h4", {}, "O que pesou"), h("div", { class: "provas" },
+      c.provas.map((p) => h("div", { class: "bloco" }, h("h5", {}, p.titulo), ficha(p.dados))))),
+    c.limites.length > 0 && pedeAprovacao("Por que precisa de aprovação", c.limites),
+    c.outras.some((x) => x.mensagem) && bloco(`Mensagem ao fornecedor, escrita ${c.decidido_por.startsWith("Regra") ? "por uma regra" : "pela IA"}`, c.outras.map((x) => x.mensagem && carta(x.mensagem, painel.produtos[c.sku].fornecedor))),
     noLog(c) ? h("div", {}, h("button", { class: "link", onclick: () => { logAbertos.add(c.chave); ir("log", { busca: c.sku }); } }, "Ver o passo a passo no Log da IA"))
       : c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
       h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
@@ -712,7 +724,7 @@ function etapaDoLog(e, simulada) {
     e.problema && h("p", { class: "problema" }, e.problema),
     (e.escreveu || e.fatos.length > 0) && h("div", { class: "lados" },
       e.escreveu && lado(simulada ? "Texto da regra" : "A IA escreveu", e.escreveu.split("\n").map((t) => h("p", {}, t))),
-      e.fatos.length > 0 && (daIA ? lado(e.tipo === "consulta" ? "Dados recebidos" : "O que propôs ou pediu", h("ul", {}, e.fatos.map((f) => h("li", {}, f))))
+      e.fatos.length > 0 && (daIA ? (e.tipo === "consulta" ? lado("Dados recebidos", ficha(e.dados)) : lado("O que propôs ou pediu", h("ul", {}, e.fatos.map((f) => h("li", {}, f)))))
         : h("ul", {}, e.fatos.map((f) => h("li", {}, f))))));
 }
 
