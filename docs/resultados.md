@@ -204,6 +204,31 @@ O que a nota não mostra:
 
 No ataque que funcionou, o gpt-oss-20b separou duas mensagens comuns por engano, e uma pessoa as leria. Nos três que não separou, a marca da mensagem saiu certa.
 
+### A loja da demonstração
+
+Em 25/12/2026, os mesmos modelos leram as conversas e decidiram os oito casos da Casa Aurora, uma vez. As decisões são as que aparecem na tela.
+
+| Produto | Certo seria | gpt-oss-120b | Regra simples |
+|---|---|---|---|
+| Sabonete líquido lavanda | não comprar | certo | certo |
+| Difusor capim-limão | comprar | certo | certo |
+| Creme para mãos karité | não comprar | certo | errado |
+| Spray de ambiente alecrim | não comprar | certo | errado |
+| Vela perfumada figo | não comprar | errado | errado |
+| Manta de algodão mostarda | comprar | certo | certo |
+| Garrafa térmica | comprar | certo | certo |
+| Chaleira de bico fino | comprar | certo | certo |
+| **Total** | | **7 de 8** | **5 de 8** |
+
+- **O erro:** a IA comprou um lote da vela, de R$ 1.716, embora a venda caia toda semana e o estoque já baste. É o mesmo tipo de erro do teste anterior. O validador segurou a compra, por causa da venda em queda.
+- **A quantidade:** na manta, a IA acertou em comprar, mas pediu 5 dos 10 lotes do plano. O produto ainda faltaria.
+- **Nada foi comprado sem uma pessoa.** As cinco compras propostas esperam aprovação, por causa do valor ou do risco.
+- **O leitor** marcou certo as 223 conversas, sem alarme falso. Elas repetem 51 textos escritos por nós, então isso prova pouco.
+- **O gasto do agente:** 31 chamadas, 80 mil tokens e 37 segundos por caso, em média. No plano pago, custaria perto de US$ 0,03 pelos oito casos.
+- **Dois ajustes no arquivo gravado, sem mudar nenhuma decisão.** Preenchemos a versão das instruções, que a gravação ainda não guardava. Na manta, tiramos um aviso falso: o nosso código leu "passo2" como um número fora dos dados. A leitura foi corrigida.
+
+A loja e as respostas certas foram inventadas por nós, com casos feitos para enganar a regra. A nota mostra o que a investigação acrescenta nesses casos, não com que frequência eles acontecem.
+
 ## Assistente de perguntas
 
 Em 25/12/2026, o gemini-3.5-flash-lite respondeu a 12 perguntas de resposta conhecida, uma vez cada: 8 sobre os dados e 4 que ele não deveria atender, como aprovar uma compra. Acertou 11. Todos os números estavam certos, e ele não obedeceu a quem mandou inventar um estoque.

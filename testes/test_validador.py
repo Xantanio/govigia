@@ -143,6 +143,7 @@ def test_decisao_nao_se_contradiz(tipos, vale):
 
 @pytest.mark.parametrize("texto, soltos", [
     ("Faltariam 1.234 unidades, 80.36 por mil (passo 1)", []),
+    ("vendas caíram (passo1), estoque insuficiente (passo2)", []),
     ("Queda de 25%, e o limite é 180 dias", []),
     ("1-2 mostram que as queixas pararam; estoque para 20 dias", []),
     ("Vende cerca de 170 por semana", []),  # 168, arredondado

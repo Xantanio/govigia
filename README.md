@@ -2,11 +2,11 @@
 
 **Um comprador de estoque com IA que escuta o cliente antes de comprar.** Ele ajuda o time de estoque a decidir o que comprar, o que segurar e o que liquidar, com foco na Black Friday e no Natal.
 
-> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada e respostas do agente comprador simuladas por regra. Para ver no seu computador, siga [Como rodar](#como-rodar).
+> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada. As decisões do agente comprador são de uma IA real e já vêm gravadas. Para ver no seu computador, siga [Como rodar](#como-rodar).
 
 ![Tela com as decisões do agente comprador](docs/tela-decisoes.png)
 
-*As decisões que esperam resposta vêm primeiro. Nos três casos marcados, a regra simples errou. São casos assim que o agente comprador investiga.*
+*As decisões que esperam resposta vêm primeiro. Nas marcadas com "Uma regra simples erraria", a IA acertou onde a conta fixa mandaria comprar.*
 
 ## O problema
 
@@ -54,11 +54,12 @@ As ações são simuladas: o projeto não acessa os sistemas da empresa. Veja o 
 | Plano de compras contra comprar pela média de vendas, em 4 períodos do histórico | **Com pouco dinheiro, ganhou de 0,4% a 24%** nos valores escolhidos. Variando o orçamento, foi de -8% a +74% |
 | O mesmo plano, com o orçamento que o time gastou | Empate |
 | Agente comprador, em 13 casos inventados, 7 deles feitos para enganar a regra | **gpt-oss-120b, o modelo escolhido: 12**. Gemini 3.5 Flash-Lite: 8. Regra simples: 6 |
+| Agente comprador, nos 8 casos da loja da demonstração | **gpt-oss-120b: 7**. Regra simples: 5 |
 | Leitor contra 13 mensagens maliciosas | gpt-oss-20b, o modelo escolhido: resistiu a **12**. Gemini: 13 |
 | Assistente da Ajuda, em 12 perguntas, com o Gemini | **11** certas |
 | Mensagem ao fornecedor, em 5 textos, com o Gemini | 4 e, depois de corrigida, **5** |
 
-O único erro do agente comprador foi comprar um lote de um produto que saiu de moda, e o validador segurou a compra para uma pessoa. **Os limites:** foi uma rodada por modelo, com poucos casos, escritos por nós. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em dois acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
+O agente comprador errou uma vez em cada teste, do mesmo jeito: comprou um lote de um produto cuja venda só cai. Nas duas vezes, o validador segurou a compra para uma pessoa. **Os limites:** foi uma rodada por modelo, com poucos casos, escritos por nós. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em três acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
 
 Todas as medições e os limites estão em [resultados](docs/resultados.md).
 
@@ -71,9 +72,14 @@ pip install -r requirements.txt
 python -m web --demo
 ```
 
-O navegador abre a **Casa Aurora**, uma loja inventada com oito casos para investigar. Cada caso mostra o que houve e se a decisão está certa. Por enquanto, as respostas são simuladas por regra, sem IA, e ela erra três dos oito de propósito: são os casos em que a investigação faz diferença.
+O navegador abre a **Casa Aurora**, uma loja inventada com oito casos para investigar. Cada caso mostra o que houve e se a decisão está certa. O agente comprador investigou os oito uma vez, com a IA real, e as respostas foram gravadas como saíram, com o erro. Por isso a tela abre sem chave e sem gastar cota.
 
 Para rodar os testes, use `pytest`. Para usar a IA real, outros dados ou refazer as medições, veja [como rodar](docs/como-rodar.md). Para publicar, veja [publicar no Vercel](docs/publicar-no-vercel.md). Para consultar a loja inventada pelo Claude Desktop, veja [MCP](docs/mcp.md).
+
+## Próximos passos
+
+- **Aprender com as recusas.** Hoje o agente já lê por que uma pessoa recusou uma compra do mesmo produto. A ideia é juntar os motivos de todas as recusas e sugerir regras novas. Cada regra seria testada no histórico e só valeria com a aprovação de uma pessoa.
+- **Medir mais.** Repetir os testes várias vezes, com mais casos, e avaliar também a quantidade comprada.
 
 ## Dados
 

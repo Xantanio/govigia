@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import loja
+from agente.registro import Registro
 from avaliacao.agente import ModeloSimulado
 from avaliacao.assistente import montar_loja
 from avaliacao.ataques import LeitorSimulado
@@ -14,7 +15,9 @@ from motor.plano import montar_plano
 from web import __main__ as web
 from web.servidor import criar_app
 
-def abrir(tmp_path, monkeypatch):
+def abrir(tmp_path, monkeypatch, simulada=True):
+    if simulada:
+        monkeypatch.setattr(loja, "DECISOES", tmp_path / "sem_gravacao.jsonl")
     montados = []
     monkeypatch.setattr(web, "criar_app", lambda painel, *_, **__: montados.append(painel) or criar_app(painel))
     monkeypatch.setattr(web.uvicorn, "run", lambda app, **_: montados.append(app))
@@ -35,6 +38,18 @@ def test_a_demonstracao_abre_sem_dados_de_fora_e_traz_as_historias(tmp_path, mon
     # A regra cai nestas três, e a tela diz isso.
     assert {s for s, c in casos.items() if not c["gabarito"]["acertou"]} == {"BAN-112", "ARO-209", "ARO-215"}
     assert all(c["gabarito"]["acertou"] == loja.CASOS[s].regra_acerta and not c["gabarito"]["so_a_ia"] for s, c in casos.items())
+
+
+def test_as_decisoes_gravadas_da_ia_real_aparecem_como_sairam(tmp_path, monkeypatch):
+    d = abrir(tmp_path, monkeypatch, simulada=False)
+    casos = {c["sku"]: c for c in d["casos"] if not c["por_regra"]}
+    assert set(casos) == set(loja.CASOS) and "IA real" in d["rodape"] and "sem IA" not in d["rodape"]
+    assert all(c["autor"] == "Decisão da IA" for c in casos.values())
+    assert {s for s, c in casos.items() if not c["gabarito"]["acertou"]} == {"ARO-215"}  # o erro fica à vista
+    assert {s for s, c in casos.items() if c["gabarito"]["so_a_ia"]} == {"BAN-112", "ARO-209"}
+    compras = [x for x in Registro(tmp_path / "d.jsonl").itens() if x["tipo"] == "comprar" and x.get("origem") != "regra"]
+    assert len(compras) == 5 and all(x["status"] == "aguardando" for x in compras)
+    assert len(d["log"]) == 8 and not any(x["simulada"] for x in d["log"]) and all(x["custo"] > 0 for x in d["log"])
 
 
 def test_a_tela_mostra_quando_a_ia_acerta_o_que_a_regra_erra():
@@ -126,7 +141,7 @@ def test_gravacao_continua_de_onde_parou_e_a_tela_passa_a_usar(tmp_path, monkeyp
     assert "Faltam" in gravar.gravar([Leitor()], [AcabaACota(7)])
     assert not loja.DECISOES.exists()
     assert "Pronto" in gravar.gravar([Leitor()], [ModeloSimulado()])
-    d = abrir(tmp_path / "tela", monkeypatch)
+    d = abrir(tmp_path / "tela", monkeypatch, simulada=False)
     assert "IA real" in d["rodape"] and {c["sku"] for c in d["casos"] if not c["por_regra"]} == set(loja.CASOS)
 
 

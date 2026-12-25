@@ -1,6 +1,6 @@
 """Grava o que a IA real leu e decidiu na loja inventada, para a demonstração não depender da cota.
 
-Usa as variáveis GOVIGIA_IA_* do .env.example. Gasta perto de 10 chamadas do leitor e 50 do agente.
+Usa as variáveis GOVIGIA_IA_* do .env.example. Em 25/12/2026, gastou 3 chamadas do leitor e 31 do agente.
 Se a cota acabar, rode de novo mais tarde: o que já foi lido e decidido não é refeito.
 
 Uso: python -m loja.gravar
