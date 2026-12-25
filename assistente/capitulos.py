@@ -44,17 +44,20 @@ CAPITULOS = (
         "É a tela de todo dia: as decisões que esperam uma pessoa.",
         (
             ("Comece pelo alto", f"Responda primeiro reúne os produtos em alerta e as compras para pedir em até {DIAS_URGENTE} dias."),
-            ("Leia o motivo", "Cada linha diz por que a decisão precisa de você."),
+            ("Leia o cartão", "À esquerda está o que houve com o produto. À direita, o que se propõe, até quando e quanto custa."),
             ("Aprove ou recuse", "A resposta vai para o Histórico, com o seu nome."),
         ),
         (("O que há na tela", (
-            ("Resumo no alto", "Os produtos em alerta, as compras cortadas pelo orçamento e o dinheiro parado. Clique em um deles para ver a lista."),
+            ("Resumo no alto", "Quantas decisões vêm primeiro e quantas você já respondeu. Ao lado, os produtos em alerta, as compras cortadas pelo orçamento e o dinheiro parado. Clique em um deles para ver a lista."),
+            ("Um cartão por produto", "As decisões sobre o mesmo produto ficam juntas. Cada uma tem a própria resposta."),
+            ("Ver detalhes", "Os números, por que a decisão precisa de você, a mensagem ao fornecedor e o caminho até a investigação do agente."),
+            ("Filtros", "Marca, fornecedor e tipo. O botão mostra quantos estão valendo."),
             ("Pedir até, Pedir depois de", "O resto das compras, separado pela data limite do pedido. Clique no grupo para abrir."),
             ("Liquidar estoque parado", "Os descontos propostos para produtos com estoque demais."),
             ("Mensagens para ler", "Mensagens de clientes que tentam dar ordens à IA. Só aparece quando há alguma."),
         )),),
         ("responder", "aprovar", "recusar", "aprovacao", "bloqueado", "prazo", "ordens", "resumo"), "precisa", DIA,
-        "Uma compra esperando aprovação, com o motivo, o prazo, o valor e os botões Aprovar e Recusar",
+        "O cartão de um produto: à esquerda, o que houve; à direita, a compra proposta, o valor, o prazo e os botões Aprovar e Recusar",
     ),
     Capitulo(
         "plano", "Plano de compras",
