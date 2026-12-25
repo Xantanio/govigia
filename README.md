@@ -29,6 +29,8 @@ São estimativas do tamanho do problema, não ganhos garantidos.
 
 Em todas as telas, o botão **Ajuda** abre um assistente. Ele responde primeiro pelo manual, sem IA. Se não bastar, uma IA consulta os dados e responde, sem poder comprar nem aprovar.
 
+Quando um pedido atrasa ou surge um surto de defeito, o sistema prepara uma **mensagem ao fornecedor**. Uma IA pode redigir, e uma pessoa edita e aprova. O envio é simulado.
+
 Na tela, a seção **Cenários** mostra o que mudaria nas compras com outro orçamento ou outra Black Friday, sem usar IA.
 
 | O agente | |

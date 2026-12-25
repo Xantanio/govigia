@@ -263,7 +263,7 @@ function proposta(x) {
     x.prazo && h("p", { class: "ate-quando" }, h("b", { class: x.prazo.urgente ? "atrasado" : "" }, x.prazo.texto), h("span", {}, x.prazo.falta)),
     x.bloqueio && h("p", { class: "bloqueio" }, x.bloqueio),
     h("div", { class: "botoes" },
-      h("button", { class: "botao sim", disabled: Boolean(x.bloqueio), onclick: () => perguntar(x, true), "aria-label": `Aprovar: ${x.acao}, ${nome}` }, "Aprovar"),
+      h("button", { class: "botao sim", disabled: Boolean(x.bloqueio), onclick: () => perguntar(x, true), "aria-label": `${x.tipo === "avisar_fornecedor" ? "Revisar e aprovar" : "Aprovar"}: ${x.acao}, ${nome}` }, x.tipo === "avisar_fornecedor" ? "Revisar" : "Aprovar"),
       h("button", { class: "botao", onclick: () => perguntar(x, false), "aria-label": `Recusar: ${x.acao}, ${nome}` }, "Recusar")));
 }
 
@@ -281,7 +281,7 @@ function cartao(itens) {
       errou && conferencia(c),
       bloco("Números", h("dl", { class: "numeros" }, [...numeros].map(([rotulo, valor]) => h("div", {}, h("dt", {}, rotulo), h("dd", {}, valor))))),
       bloco("Por que precisa de você", h("ul", {}, motivos.map((m) => h("li", {}, m)))),
-      itens.filter((i) => i.mensagem).map((i) => bloco("Mensagem ao fornecedor", h("p", {}, `“${i.mensagem}”`))),
+      itens.filter((i) => i.mensagem).map((i) => bloco("Mensagem ao fornecedor", h("p", { class: "carta" }, i.mensagem))),
       c && h("div", {}, h("button", { class: "link", onclick: () => { abertos.add(c.chave); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu"))));
   mais.addEventListener("toggle", () => { mais.open ? cartoesAbertos.add(x.sku) : cartoesAbertos.delete(x.sku); });
   return h("li", { class: "cartao" },
@@ -618,6 +618,15 @@ function telaParados() {
 
 /* Histórico */
 
+function copiar(texto) {
+  const botao = h("button", { class: "link", onclick: async () => {
+    const deu = await navigator.clipboard.writeText(texto).then(() => true, () => false);
+    botao.textContent = deu ? "Copiado" : "Não deu para copiar. Selecione o texto.";
+    setTimeout(() => { botao.textContent = "Copiar o texto"; }, 3000);
+  } }, "Copiar o texto");
+  return botao;
+}
+
 function telaHistorico() {
   const f = filtros.historico, pessoas = painel.respondidas.filter((x) => x.pessoa), sistema = painel.respondidas.filter((x) => !x.pessoa);
   const itens = f.lista === "sistema" ? sistema : pessoas;
@@ -627,8 +636,9 @@ function telaHistorico() {
     produto(x.sku),
     h("div", {},
       comFigura(x.tipo, x.acao),
-      x.mensagem && h("p", { class: "por" }, `“${x.mensagem}”`),
+      x.mensagem && h("details", { class: "enviada" }, h("summary", {}, "Ver a mensagem"), h("p", { class: "carta" }, x.mensagem)),
       h("p", { class: "por" }, x.destino),
+      x.mensagem && x.situacao.fase === "aprovada" && copiar(x.mensagem),
       x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu")),
     h("div", {}, selo(x.situacao),
       resposta(x.situacao),
@@ -701,21 +711,70 @@ function telaLog() {
 /* Aprovar e recusar */
 
 let pergunta = null;
+let redator = null;  // quantos textos a IA ainda pode escrever hoje. Sem IA, fica o texto padrão
+
+const usoDoRedator = async () => { redator = await buscar("/api/redator").catch(() => null); };
+
+function prepararMensagem(x, mostrar) {
+  $("aviso-ao-fornecedor").hidden = !mostrar;
+  $("dialogo").classList.toggle("largo", mostrar);
+  $("mensagem").required = mostrar;
+  if (!mostrar) return;
+  $("rotulo-mensagem").textContent = `Mensagem para ${painel.produtos[x.sku].fornecedor}`;
+  $("mensagem").value = x.mensagem;
+  $("mensagem").setSelectionRange(0, 0);
+  $("mensagem").scrollTop = 0;
+  $("desfazer").hidden = true;
+  $("fatos-da-mensagem").hidden = !x.fatos.length;
+  $("fatos-da-mensagem").open = false;
+  $("fatos-da-mensagem").querySelector("dl").replaceChildren(...x.fatos.map((f) => h("div", {}, h("dt", {}, f.rotulo), h("dd", {}, f.valor))));
+  mostrarRedator(x.fatos.length ? "Texto padrão, preenchido pelo sistema. Mude o que quiser." : "Texto escrito pelo comprador. Mude o que quiser.");
+}
+
+function mostrarRedator(estado, escrevendo = false) {
+  const pode = Boolean(pergunta.x.fatos.length && redator?.restam);
+  $("redigir").hidden = !pode && !escrevendo;
+  $("redigir").disabled = $("confirmar").disabled = $("mensagem").readOnly = escrevendo;
+  $("redigir").textContent = escrevendo ? "Escrevendo…" : "Escrever com IA";
+  $("estado-da-mensagem").textContent = estado;
+}
+
+$("redigir").addEventListener("click", async () => {
+  const { x } = pergunta, antes = $("mensagem").value, desta = pergunta;
+  mostrarRedator(`Os dados do caso vão para ${redator.quem}. Leva alguns segundos.`, true);
+  let estado;
+  try {
+    const r = await enviar(`/api/decisoes/${x.id}/mensagem`, { estado: copia });
+    redator = r;
+    if (pergunta !== desta) return;
+    // Sem a IA, o que a pessoa já tinha mudado vale mais que o texto padrão.
+    if (r.da_ia) $("mensagem").value = r.texto;
+    $("mensagem").scrollTop = 0;
+    $("desfazer").hidden = !r.da_ia;
+    $("desfazer").onclick = () => { $("mensagem").value = antes; $("desfazer").hidden = true; mostrarRedator("O texto anterior voltou."); };
+    estado = r.da_ia ? "Escrito pela IA, com os números conferidos. Leia antes de aprovar." : antes === x.mensagem ? r.motivo : r.motivo.replace("Ficou o texto padrão, com os mesmos dados.", "O seu texto continua aqui.");
+  } catch (erro) {
+    estado = `${semResposta(erro)} O texto continua aqui.`;
+  }
+  if (pergunta === desta) mostrarRedator(estado);
+});
 
 function perguntar(x, aprovar) {
   pergunta = { x, aprovar };
   $("dialogo-titulo").textContent = aprovar ? "Aprovar esta decisão?" : "Recusar esta decisão?";
   $("dialogo-resumo").textContent = `${x.acao}${x.valor ? ` por ${reais(x.valor)}` : ""}: ${painel.produtos[x.sku].nome} (${x.sku}).`;
-  $("dialogo-mensagem").hidden = !(aprovar && x.mensagem);  // quem aprova uma mensagem precisa ler o que ela diz
-  $("dialogo-mensagem").textContent = x.mensagem ? `“${x.mensagem}”` : "";
+  prepararMensagem(x, aprovar && x.tipo === "avisar_fornecedor");  // quem aprova uma mensagem precisa ler o que ela diz
   $("rotulo-motivo").textContent = aprovar ? "Observação (opcional)" : "Motivo da recusa";
   $("motivo").required = !aprovar;
   $("motivo").value = "";
   $("pessoa").value = localStorage.getItem("govigia-pessoa") || "";
+  if (aprovar && x.tipo === "avisar_fornecedor") $("dialogo-titulo").textContent = "Revise a mensagem antes de aprovar";
   $("confirmar").textContent = aprovar ? "Aprovar" : "Recusar";
   $("confirmar").className = `botao ${aprovar ? "sim" : "nao"}`;
   $("dialogo-erro").hidden = true;
   $("dialogo").showModal();
+  $("dialogo").scrollTop = 0;
+  if (!$("aviso-ao-fornecedor").hidden) return $("mensagem").focus({ preventScroll: true });
   ($("pessoa").value ? (aprovar ? $("confirmar") : $("motivo")) : $("pessoa")).focus();
 }
 
@@ -748,11 +807,13 @@ $("formulario").addEventListener("submit", async (e) => {
   const falhar = (texto) => { $("dialogo-erro").textContent = texto; $("dialogo-erro").hidden = false; };
   const pessoa = $("pessoa").value.trim(), motivo = $("motivo").value.trim();
   if (!pessoa) return falhar("Escreva o seu nome.");
+  const mensagem = $("aviso-ao-fornecedor").hidden ? null : $("mensagem").value.trim();
+  if (mensagem === "") return falhar("Escreva a mensagem ao fornecedor.");
   if (!pergunta.aprovar && !motivo) return falhar("Escreva o motivo da recusa.");
   localStorage.setItem("govigia-pessoa", pessoa);
   $("confirmar").disabled = true;
   try {
-    receber(await enviar(`/api/decisoes/${pergunta.x.id}/resposta`, { aprovar: pergunta.aprovar, pessoa, motivo, estado: copia }));
+    receber(await enviar(`/api/decisoes/${pergunta.x.id}/resposta`, { aprovar: pergunta.aprovar, pessoa, motivo, mensagem, estado: copia }));
     $("dialogo").close();
     const respondida = document.querySelector(`.proposta[data-id="${pergunta.x.id}"]`), doProduto = respondida?.closest(".cartao");
     await sair(doProduto?.querySelectorAll(".proposta").length === 1 ? doProduto : respondida);
@@ -860,6 +921,7 @@ try {
 }
 if (painel) {
   trocarDeAba();
+  usoDoRedator();
   ajuda = ligarAssistente({
     buscar, enviar, secao: () => aba, estado: () => copia,
     abrir: (destino, cenario) => {

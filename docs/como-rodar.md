@@ -4,7 +4,7 @@ O caminho curto está no [README](../README.md).
 
 ## Tela do comprador
 
-A tela é um aplicativo web que roda no seu computador. As ações são simuladas, e só o assistente de perguntas pode chamar a IA.
+A tela é um aplicativo web que roda no seu computador. As ações são simuladas, e só a Ajuda e a mensagem ao fornecedor podem chamar a IA.
 
 ```powershell
 pip install -r requirements.txt
@@ -76,6 +76,7 @@ python -m motor.liquidacao caminho/para/case_estoque
 python -m avaliacao.agente --simulado
 python -m avaliacao.ataques --simulado
 python -m avaliacao.assistente
+python -m avaliacao.mensagem
 python -m agente rodar caminho/para/case_estoque --sem-ia
 python -m agente rodar caminho/para/case_estoque --atendimento caminho/para/case_atendimento --leituras leituras.jsonl
 python -m agente pendentes

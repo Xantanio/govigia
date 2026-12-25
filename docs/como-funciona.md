@@ -21,6 +21,7 @@ O princípio é usar IA só onde uma regra não resolve bem.
 | Leitura de reclamações | Uso simples de IA | O texto é livre e varia muito. A IA só classifica, não decide |
 | Alerta de surto | Regra | É contagem |
 | Investigação e decisão dos casos fora do comum | **Agente** | O próximo passo depende do que ele encontra |
+| Mensagem ao fornecedor | Uso simples de IA | A regra traz os dados e a IA só redige. Uma pessoa edita e aprova |
 | Validação dos limites | Regra | Orçamento não pode depender de interpretação |
 
 **Por que o comprador é um agente:** ele tem modelo, ferramentas de consulta e simulação, memória das decisões e escolhe o próximo passo conforme o que encontra.
@@ -52,6 +53,17 @@ Responde em três degraus:
 O código garante o que importa. A IA não recebe nenhuma ferramenta que compre, aprove ou grave. A resposta precisa citar uma consulta ou um trecho do manual, e todo número dela precisa estar lá. Se ela insistir em um número solto, a tela mostra só os dados. O modelo, a chave e o limite de 20 respostas por dia são separados dos do comprador.
 
 A IA do assistente só liga com a loja inventada. Com outros dados, ele fica nos degraus sem IA, para nada sair da empresa.
+
+## Mensagem ao fornecedor
+
+É um uso simples de IA, com uma única chamada. Não é um terceiro agente: não consulta, não decide e não envia.
+
+1. **Uma regra acha o motivo:** pedido que passou do prazo que o fornecedor costuma cumprir, ou produto em alerta de reclamações. Se o comprador investigou o caso e não propôs o aviso, a regra propõe.
+2. **O sistema monta o texto padrão** com o produto, as datas e as quantidades.
+3. **A pessoa pode pedir um texto à IA.** Ela recebe só esses dados, nunca o que os clientes escreveram. O código recusa número, data, valor ou link que não esteja neles.
+4. **A pessoa edita, aprova ou recusa.** O texto aprovado fica no Histórico e no log. O envio é simulado.
+
+Se a IA falhar, a cota acabar ou o texto não passar na conferência, vale o texto padrão. O modelo e a chave são os do assistente, com um limite separado de 20 mensagens por dia, e a IA só liga com a loja inventada. O texto que o comprador escreveu durante a investigação continua em "Decisões do agente" e no log.
 
 ## Leitor de reclamações e alerta
 
@@ -138,7 +150,7 @@ agente/         investigação, decisão, memória e rotina do dia
 modelos/        conexão com cada provedor de IA
 validador/      limites e níveis de autonomia
 avaliacao/      medições, situações de resposta conhecida e notas
-assistente/     manual, consultas e respostas da Ajuda
+assistente/     manual, consultas e respostas da Ajuda, e a mensagem ao fornecedor
 loja/           a loja inventada da demonstração e o gerador dela
 web/            tela do usuário
 testes/         testes automáticos

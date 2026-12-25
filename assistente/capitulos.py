@@ -60,6 +60,23 @@ CAPITULOS = (
         "O cartão de um produto: à esquerda, o que houve; à direita, a compra proposta, o valor, o prazo e os botões Aprovar e Recusar",
     ),
     Capitulo(
+        "mensagem", "Avisar o fornecedor",
+        "Quando um pedido atrasa ou muitos clientes reclamam de defeito, o sistema propõe uma mensagem ao fornecedor.",
+        (
+            ("Revise o texto", "Ele já vem preenchido com os dados do caso. Mude o que quiser."),
+            ("Aprove ou recuse", "Nenhuma mensagem é aprovada sem uma pessoa ler."),
+            ("O envio é simulado", "Nada sai do sistema. O texto aprovado fica no Histórico, com o botão Copiar o texto."),
+        ),
+        (("Na janela da mensagem", (
+            ("Texto padrão", "O sistema monta com o produto, as datas e as quantidades."),
+            ("Escrever com IA", "Uma IA redige com os mesmos dados. O sistema confere os números e as datas antes de mostrar. O botão só aparece quando a IA está ligada."),
+            ("Desfazer", "Volta ao texto que estava antes da IA."),
+            ("Dados usados na mensagem", "Tudo o que o sistema sabe do caso, para você conferir."),
+        )),),
+        ("mensagem",), "precisa", DIA,
+        "A janela da mensagem: o texto para o fornecedor, o botão Escrever com IA e o aviso de que o envio é simulado",
+    ),
+    Capitulo(
         "plano", "Plano de compras",
         "Mostra tudo o que vale comprar no período e como o orçamento foi usado.",
         (

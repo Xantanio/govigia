@@ -107,6 +107,13 @@
 <text x="945" y="492" font-size="19" font-weight="700" fill="#111827">Situações inventadas</text>
 <text x="945" y="517" font-size="15" font-weight="400" fill="#374151">Casos de resposta conhecida,</text>
 <text x="945" y="539" font-size="15" font-weight="400" fill="#374151">comparados a uma regra</text>
+<path d="M860 960 L901 960" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="905" y="890" width="300" height="139" rx="12" fill="#FFF1D6" stroke="#B45309" stroke-width="2"/>
+<text x="925" y="917" font-size="13" font-weight="700" fill="#B45309">IA SIMPLES</text>
+<text x="925" y="942" font-size="19" font-weight="700" fill="#111827">Mensagem ao fornecedor</text>
+<text x="925" y="967" font-size="15" font-weight="400" fill="#374151">Redige com os dados do caso.</text>
+<text x="925" y="989" font-size="15" font-weight="400" fill="#374151">A pessoa edita e aprova.</text>
+<text x="925" y="1011" font-size="15" font-weight="400" fill="#374151">O envio é simulado</text>
 <rect x="905" y="1057" width="300" height="139" rx="12" fill="#EADFFD" stroke="#6D28D9" stroke-width="2"/>
 <text x="925" y="1084" font-size="13" font-weight="700" fill="#6D28D9">AGENTE DE APOIO</text>
 <text x="925" y="1109" font-size="19" font-weight="700" fill="#111827">Assistente de perguntas</text>

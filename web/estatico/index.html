@@ -51,7 +51,16 @@
   <form method="dialog" id="formulario">
     <h2 id="dialogo-titulo"></h2>
     <p id="dialogo-resumo"></p>
-    <p id="dialogo-mensagem" class="citacao" hidden></p>
+    <div id="aviso-ao-fornecedor" class="redacao" hidden>
+      <div class="cabeca"><label for="mensagem" id="rotulo-mensagem"></label><button type="button" class="link" id="desfazer" hidden>Desfazer</button></div>
+      <textarea id="mensagem" rows="11" maxlength="1200" aria-describedby="estado-da-mensagem"></textarea>
+      <div class="ajuda-da-ia">
+        <button type="button" class="botao" id="redigir" hidden></button>
+        <p id="estado-da-mensagem" class="miudos" role="status"></p>
+      </div>
+      <details id="fatos-da-mensagem"><summary>Dados usados na mensagem</summary><dl class="numeros"></dl></details>
+      <p class="simulado"><b>Envio simulado.</b> Nada sai do sistema. O texto fica no Histórico, pronto para copiar.</p>
+    </div>
     <p id="dialogo-erro" class="erro" role="alert" hidden></p>
     <label for="pessoa">Seu nome</label>
     <input id="pessoa" name="pessoa" autocomplete="name" maxlength="80" required>

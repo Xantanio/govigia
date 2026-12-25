@@ -8,9 +8,10 @@ from fastapi import FastAPI
 
 from agente.registro import Registro
 from assistente.conversa import Assistente
+from assistente.redator import Redator
 from modelos import ErroDoModelo, modelo_do_assistente, modelos_do_ambiente
 from web.ao_vivo import AoVivo
-from web.cota import PERGUNTAS, cota_do_ambiente
+from web.cota import MENSAGENS, PERGUNTAS, cota_do_ambiente
 from web.painel import Painel
 from web.servidor import LOCAIS, criar_app
 from web.visitas import Visitas
@@ -23,7 +24,7 @@ def criar_publico(painel: Painel, ambiente: Mapping[str, str] = os.environ) -> F
     if not segredo:
         print("Falta GOVIGIA_SEGREDO: a tela abre, mas ninguém consegue responder.")
     enderecos = [*LOCAIS, *(["*.vercel.app"] if no_vercel else []), *filter(None, [ambiente.get("GOVIGIA_ENDERECO")])]
-    return criar_app(painel, enderecos, Visitas(Registro(painel.registro), segredo), _ao_vivo(ambiente), _assistente(ambiente))
+    return criar_app(painel, enderecos, Visitas(Registro(painel.registro), segredo), _ao_vivo(ambiente), _assistente(ambiente), _redator(ambiente))
 
 
 def _assistente(ambiente: Mapping[str, str]) -> Assistente:
@@ -33,6 +34,12 @@ def _assistente(ambiente: Mapping[str, str]) -> Assistente:
     if cota is None:
         print("O assistente responde só pelo manual: falta GOVIGIA_ASSISTENTE_* ou o Redis para contar o uso.")
     return Assistente(modelos, cota)
+
+
+def _redator(ambiente: Mapping[str, str]) -> Redator:
+    """A mesma chave do assistente, com a conta do dia separada. Sem ela, vale o texto padrão."""
+    modelos = modelo_do_assistente(ambiente)
+    return Redator(modelos, cota_do_ambiente(ambiente, MENSAGENS) if modelos else None)
 
 
 def _ao_vivo(ambiente: Mapping[str, str]) -> AoVivo | None:

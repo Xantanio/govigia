@@ -152,7 +152,7 @@ def notas(resultado: Resultado, situacoes: Sequence[Situacao] = SITUACOES) -> pd
     linhas = []
     for s in situacoes:
         decisoes = [d for d in resultado.decisoes if d["sku"] == s.sku and d["tipo"] != "liquidar"]
-        tipos = {d["tipo"] for d in decisoes}
+        tipos = {d["tipo"] for d in decisoes if (d["tipo"], d["origem"]) != ("avisar_fornecedor", "regra")}
         decidiu = bool(tipos & {"comprar", "segurar"})
         linhas.append(
             {

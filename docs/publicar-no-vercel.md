@@ -33,9 +33,9 @@ O link já funciona assim, com as decisões prontas e sem gastar IA.
 
 A chave nunca vai para o navegador nem para o repositório.
 
-## 3. Ligar a IA do assistente de perguntas (opcional)
+## 3. Ligar a IA da Ajuda e da mensagem ao fornecedor (opcional)
 
-O botão Ajuda já responde pelo manual, sem nada disto. Para as outras perguntas, ele usa o mesmo Upstash da parte 2, com uma conta separada de 20 respostas por dia, e estas variáveis:
+O botão Ajuda já responde pelo manual, sem nada disto. Para as outras perguntas, ele usa o mesmo Upstash da parte 2, com uma conta separada de 20 respostas por dia, e as variáveis abaixo. Elas também ligam o botão "Escrever com IA" da mensagem ao fornecedor, com outras 20 por dia. Sem elas, a mensagem usa o texto padrão.
 
 | Nome | Valor |
 |---|---|
