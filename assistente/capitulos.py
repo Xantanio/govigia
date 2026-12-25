@@ -64,7 +64,7 @@ CAPITULOS = (
         "Mostra tudo o que vale comprar no período e como o orçamento foi usado.",
         (
             ("Olhe o prazo", "Peça até é o último dia para pedir e receber a tempo."),
-            ("Veja quanto resta", "A barra separa o que foi comprado, o que espera aprovação e o que está livre."),
+            ("Veja quanto resta", "O bloco no alto diz quanto do orçamento está livre. A barra separa o comprado, o que espera aprovação e o livre."),
             ("Confira o que ficou fora", "Fora do orçamento traz o que valeria comprar a mais se houvesse dinheiro."),
         ),
         (
@@ -82,7 +82,7 @@ CAPITULOS = (
             )),
         ),
         ("plano", "previsao", "ganho", "acaba_primeiro", "fora"), "plano", DIA,
-        "A barra do orçamento: comprado em verde, aguardando aprovação em laranja e o que está livre",
+        "O resumo do orçamento: quanto está livre, a barra com o comprado em verde e o que espera aprovação em laranja, e três cartões com os números",
     ),
     Capitulo(
         "cenarios", "Cenários",
@@ -112,7 +112,7 @@ CAPITULOS = (
         "Mostra o dinheiro preso em estoque além do que se vende, e o que fazer com cada produto.",
         (
             ("Só o excesso conta", f"É o que passa de {P.dias_para_excesso} dias de venda."),
-            ("Cada produto tem uma saída", "A cor na barra mostra o que se recomenda fazer."),
+            ("Cada produto tem uma saída", "Cada cartão no alto é uma recomendação, com a mesma cor da barra. Clique nele para ver só esses produtos."),
             ("Desconto espera você", "Ele só vale depois da aprovação."),
         ),
         (
