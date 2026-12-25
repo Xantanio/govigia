@@ -3,9 +3,10 @@
 import json
 import mimetypes
 from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -16,7 +17,7 @@ from assistente.consultas import Consultas
 from assistente.conversa import TAMANHO_DA_PERGUNTA, Assistente
 from assistente.manual import POR_ID, TOPICOS
 from assistente.redator import TAMANHO_DA_MENSAGEM, Redator, limpar
-from web import cenarios
+from web import cenarios, planilha
 from web.ao_vivo import POR_VISITA, AoVivo
 from web.cota import NaoPode
 from web.painel import Painel
@@ -49,6 +50,15 @@ class Pergunta(BaseModel):
     topico: str | None = Field(default=None, max_length=40)
     pergunta: str = Field(default="", max_length=TAMANHO_DA_PERGUNTA)
     secao: str = Field(default="", max_length=20)
+    estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
+
+
+class Pedido(BaseModel):
+    """O que vai no arquivo. Os dados saem do servidor: o navegador só diz qual lista está aberta."""
+
+    lista: Literal["plano", "fora"] = "plano"
+    chaves: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, max_length=2000)  # as investigações da tela
+    fuso: int = Field(default=0, ge=-840, le=840)  # minutos a somar à hora universal
     estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
 
 
@@ -102,6 +112,20 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
     @app.get("/api/painel")
     def dados():
         return montar()
+
+    @app.post("/api/baixar/{tela}.{formato}")
+    def baixar(tela: Literal["plano", "log"], formato: Literal["xlsx", "csv"], p: Pedido):
+        """O plano ou o log, com as respostas de agora. No link público, as do visitante chegam no pedido."""
+        dados = painel.dados(abrir(p.estado) if visitas else None)
+        em_excel = formato == planilha.EXCEL
+        if tela == "log":
+            abas, leia = [planilha.log(dados, p.chaves, p.fuso)], planilha.LEIA_O_LOG
+        elif em_excel:
+            abas, leia = [planilha.plano(dados), planilha.fora(dados)], planilha.LEIA_O_PLANO
+        else:  # o CSV não tem abas: vai a lista aberta na tela
+            abas, leia = [planilha.plano(dados) if p.lista == "plano" else planilha.fora(dados)], ""
+        conteudo = planilha.em_excel(abas, dados, leia) if em_excel else planilha.em_csv(abas[0])
+        return Response(conteudo, media_type=planilha.TIPOS[formato])
 
     @app.get("/api/cenario")
     def cenario(

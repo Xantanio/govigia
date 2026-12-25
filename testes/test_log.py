@@ -1,11 +1,5 @@
-import csv
-import io
 import json
-import shutil
-import subprocess
-from pathlib import Path
 
-import pytest
 
 from agente.registro import Registro
 from agente.rotina import trabalhar
@@ -109,22 +103,3 @@ def test_uso_ao_vivo_nao_soma_o_de_outro_visitante():
     modelo = ModeloHTTP("http://x", "m", "chave")
     um, outro = (_Narrado(modelo, print, 1e12) for _ in range(2))
     assert um.uso is um._modelo.uso and um.uso is not outro.uso and um.uso is not modelo.uso
-
-
-@pytest.mark.skipif(not shutil.which("node"), reason="precisa do Node para montar o CSV da tela")
-def test_csv_abre_no_excel_sem_virar_formula():
-    registro, _ = rodar(Medido())
-    log = do_log(registro)
-    modulo = (Path(__file__).parents[1] / "web/estatico/csv.js").as_uri()
-    roteiro = """const { montarCsv } = await import(process.argv[1]); let t = ""; for await (const p of process.stdin) t += p;
-      const d = JSON.parse(t); process.stdout.write(montarCsv(d.log, d.produtos));"""
-    entrada = json.dumps({"log": log, "produtos": {DEFEITO: {"nome": 'Creme "A"; 50 g'}}})
-    fim = subprocess.run(["node", "--input-type=module", "-e", roteiro, modulo], input=entrada.encode(), capture_output=True)
-    assert fim.returncode == 0, fim.stderr.decode()
-    texto = fim.stdout.decode()
-    assert texto.startswith("\ufeff")
-    lidas = list(csv.DictReader(io.StringIO(texto[1:], newline=""), delimiter=";"))
-    assert len(lidas) == len(log[0]["etapas"]) and {x["Produto"] for x in lidas} == {'Creme "A"; 50 g'}
-    da_ia = [x["Texto escrito"] for x in lidas if x["Texto escrito"]]
-    assert da_ia and all(t.startswith("'=") for t in da_ia)
-    assert all(x["Tokens"] in ("", "110") and "." not in x["Segundos"] for x in lidas)
