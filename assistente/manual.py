@@ -59,7 +59,7 @@ TOPICOS = (
     ),
     Topico(
         "responder", "Como aprovo ou recuso?",
-        "Em Precisa de você, clique em Aprovar ou Recusar na linha do produto. Escreva o seu nome e confirme. Na recusa, o motivo é obrigatório. O nome fica preenchido para a próxima vez.",
+        "Em Precisa de você, clique em Aprovar ou Recusar no cartão do produto. Escreva o seu nome e confirme. Na recusa, o motivo é obrigatório. O nome fica preenchido para a próxima vez.",
         ("precisa",), ("como aprovar uma compra", "como aprovar", "como faço para aprovar uma compra", "onde eu aprovo", "como responder uma decisão", "onde fica o botão aprovar", "passo a passo para aprovar"), "precisa",
     ),
     Topico(
@@ -69,7 +69,7 @@ TOPICOS = (
     ),
     Topico(
         "porque_decidiu", "Como vejo por que o agente decidiu?",
-        "Em Precisa de você ou no Histórico, clique em Ver por que o agente decidiu. Em Decisões do agente, clique na linha do produto. Ela abre com o motivo, os números que pesaram e o que os clientes escreveram.",
+        "Em Precisa de você, abra Ver detalhes e clique em Ver por que o agente decidiu. O mesmo link aparece no Histórico. Em Decisões do agente, clique na linha do produto. Ela abre com o motivo, os números que pesaram e o que os clientes escreveram.",
         ("decisoes",), ("onde vejo o motivo da decisão", "ver detalhes da decisão", "como abrir uma decisão", "por que o agente decidiu isso"), "decisoes",
     ),
     Topico(
