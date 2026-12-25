@@ -128,6 +128,11 @@ TOPICOS = (
     ),
     # Plano
     Topico(
+        "excel", "Como levo o plano para o Excel?",
+        "Em Plano de compras, clique em Baixar em Excel. O arquivo traz as duas listas completas, sem os filtros da tela, e as respostas dadas até agora. Os totais acompanham o filtro que você usar na planilha.",
+        ("plano",), ("baixar em excel", "exportar o plano", "exportar para excel", "baixar a planilha", "baixar o plano de compras"), "plano",
+    ),
+    Topico(
         "plano", "Como o plano de compras é calculado?",
         "O cálculo simula o estoque dia a dia, vê quanta venda cada lote mínimo ainda salva depois da entrega e compra primeiro o que traz mais ganho por real gasto, até o orçamento acabar. Não usa IA.",
         ("plano",), ("como funciona o plano", "como vocês escolhem o que comprar", "qual a lógica das compras", "o plano usa ia"), "plano",

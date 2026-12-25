@@ -86,6 +86,11 @@ CAPITULOS = (
             ("Confira o que ficou fora", "Fora do orçamento traz o que valeria comprar a mais se houvesse dinheiro."),
         ),
         (
+            ("Baixar em Excel", (
+                ("Compras do plano", "Uma linha por produto, com fornecedor, prazo, quantidade, valor, situação e quem respondeu."),
+                ("Fora do orçamento", "O que valeria comprar a mais."),
+                ("Sobre", "O período, o orçamento e a origem dos dados."),
+            )),
             ("Situação de cada compra", (
                 ("Comprada", "Valeu na hora ou foi aprovada.", "selo feita"),
                 ("Aguardando aprovação", "Está na fila de Precisa de você.", "selo espera"),
@@ -99,7 +104,7 @@ CAPITULOS = (
                 ("Reclamações", "O produto está em alerta de reclamações.", "sinal"),
             )),
         ),
-        ("plano", "previsao", "ganho", "acaba_primeiro", "fora"), "plano", DIA,
+        ("plano", "excel", "previsao", "ganho", "acaba_primeiro", "fora"), "plano", DIA,
         "O resumo do orçamento: quanto está livre, a barra com o comprado em verde e o que espera aprovação em laranja, e três cartões com os números",
     ),
     Capitulo(

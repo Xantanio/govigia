@@ -545,6 +545,26 @@ function barraDePartes(partes, total, descricao) {
     partes.map(([classe, valor]) => { const i = h("i", { class: classe }); i.style.width = `${total ? (100 * valor) / total : 0}%`; return i; }));
 }
 
+function baixar(conteudo, nome) {
+  const endereco = URL.createObjectURL(conteudo);
+  h("a", { href: endereco, download: nome }).click();
+  setTimeout(() => URL.revokeObjectURL(endereco), 10000);
+}
+
+async function baixarPlano(e) {
+  const botao = e.currentTarget;
+  botao.disabled = true;
+  try {
+    const r = await fetch("/api/plano.xlsx", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estado: copia }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Não deu para montar o arquivo. Tente de novo.");
+    baixar(await r.blob(), `plano-de-compras-${painel.hoje}.xlsx`);
+  } catch (erro) {
+    aviso(semResposta(erro));
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 function telaPlano() {
   const f = filtros.plano, o = painel.orcamento, fora = f.lista === "fora";
   const barra = barraDePartes([["feito", o.feito], ["reservado", o.reservado]], o.total, `Orçamento de ${reais(o.total)}`);
@@ -573,8 +593,10 @@ function telaPlano() {
       indicador(figura("feito"), reais(o.feito, 0), "já comprados"),
       indicador(figura("espera"), reais(o.reservado, 0), "aguardando aprovação", o.reservado > 0 && (() => ir("precisa", { tipo: "comprar" }))),
       indicador(figura("orcamento"), contar(painel.fora.length, "produto", "produtos"), "com compra cortada pelo orçamento", painel.fora.length > 0 && (() => ir("plano", { lista: "fora" })))),
-    h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
-      segmento("plano", `No plano (${inteiro(painel.plano.length)})`), segmento("fora", `Fora do orçamento (${inteiro(painel.fora.length)})`)),
+    h("div", { class: "cabeca" },
+      h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
+        segmento("plano", `No plano (${inteiro(painel.plano.length)})`), segmento("fora", `Fora do orçamento (${inteiro(painel.fora.length)})`)),
+      painel.plano.length + painel.fora.length > 0 && h("button", { class: "botao", title: "As duas listas completas, sem os filtros da tela", onclick: baixarPlano }, "Baixar em Excel")),
     fora && h("p", { class: "miudos" }, "O que valeria comprar a mais se houvesse orçamento. Um produto pode ter entrado só em parte. ",
       h("a", { class: "link", href: "#cenarios" }, "Testar outro orçamento")),
     ...listagem(itens, tabela, fora ? "Tudo coube no orçamento." : "Nenhuma compra no plano."),
@@ -693,9 +715,7 @@ function linhaDoLog(x) {
 
 function baixarLog() {
   const itens = aplicar(painel.log);
-  const endereco = URL.createObjectURL(new Blob([montarCsv(itens, painel.produtos)], { type: "text/csv;charset=utf-8" }));
-  h("a", { href: endereco, download: `log-da-ia-${painel.hoje}.csv` }).click();
-  setTimeout(() => URL.revokeObjectURL(endereco), 10000);
+  baixar(new Blob([montarCsv(itens, painel.produtos)], { type: "text/csv;charset=utf-8" }), `log-da-ia-${painel.hoje}.csv`);
   aviso(`${contar(itens.length, "investigação", "investigações")} no arquivo.`);
 }
 

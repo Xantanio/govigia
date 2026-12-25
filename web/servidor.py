@@ -5,7 +5,7 @@ import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -16,7 +16,7 @@ from assistente.consultas import Consultas
 from assistente.conversa import TAMANHO_DA_PERGUNTA, Assistente
 from assistente.manual import POR_ID, TOPICOS
 from assistente.redator import TAMANHO_DA_MENSAGEM, Redator, limpar
-from web import cenarios
+from web import cenarios, planilha
 from web.ao_vivo import POR_VISITA, AoVivo
 from web.cota import NaoPode
 from web.painel import Painel
@@ -102,6 +102,12 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
     @app.get("/api/painel")
     def dados():
         return montar()
+
+    @app.post("/api/plano.xlsx")
+    def plano_em_excel(v: Visita):
+        """O plano com as respostas de agora. No link público, as do visitante chegam no pedido."""
+        dados = painel.dados(abrir(v.estado) if visitas else None)
+        return Response(planilha.montar(dados), media_type=planilha.TIPO)
 
     @app.get("/api/cenario")
     def cenario(

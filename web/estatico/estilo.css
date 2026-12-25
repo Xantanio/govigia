@@ -113,6 +113,7 @@ button.indicador:hover { box-shadow: 0 0 0 1px var(--linha), 0 6px 18px #1c21481
 .link { background: none; border: 0; padding: 0; color: var(--acao); font-weight: 700; text-align: left; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .segmentos { display: inline-flex; gap: 4px; background: var(--apoio); border-radius: 11px; padding: 4px; margin-top: 32px; }
+.cabeca:has(> .segmentos) { margin-top: 32px; } .cabeca > .segmentos { margin-top: 0; }
 .segmentos button { background: none; border: 0; border-radius: 8px; padding: 8px 18px; font-weight: 700; color: var(--texto); }
 .segmentos [aria-pressed=true] { background: var(--folha); color: var(--tinta); box-shadow: 0 1px 3px #1c214829; }
 
