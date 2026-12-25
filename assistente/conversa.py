@@ -12,6 +12,7 @@ from dataclasses import replace
 
 from assistente.busca import procurar, resposta_pronta
 from assistente.consultas import DESCRICOES, Consultas
+from assistente.capitulos import CAPITULO_DE, TELAS
 from assistente.manual import POR_ID, Topico
 from ferramentas import ErroDeFerramenta
 from leitor.mascara import mascarar
@@ -103,6 +104,9 @@ class Assistente:
         prazo = time.monotonic() + TEMPO_MAXIMO
         modelos = [_com_prazo(m, prazo) for m in self._modelos]
         trechos = {t.id: t for _, t in procurar(pergunta)[:5]} | {i: POR_ID[i] for i in ("assistente", "aprovar")}
+        # As telas em que a resposta pode estar: a aberta e a do trecho mais parecido.
+        parecido = CAPITULO_DE.get(next(iter(trechos)))
+        trechos |= {i: TELAS[i] for i in (f"tela_{secao}", f"tela_{parecido.id}" if parecido else "") if i in TELAS}
         passos: list[dict] = []
         feitas: list[dict] = []
         for _ in range(RESPOSTAS_MAXIMAS):

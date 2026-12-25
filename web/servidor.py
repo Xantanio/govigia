@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agente.registro import Registro
+from assistente.capitulos import pagina
 from assistente.consultas import Consultas
 from assistente.conversa import TAMANHO_DA_PERGUNTA, Assistente
 from assistente.manual import POR_ID, TOPICOS
@@ -127,6 +128,10 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
         return {
             "topicos": [{"id": t.id, "pergunta": t.pergunta, "secoes": t.secoes} for t in TOPICOS],
         } | uso_do_assistente(pedido)
+
+    @app.get("/api/manual")
+    def manual():
+        return {"capitulos": pagina()}
 
     @app.post("/api/assistente")
     def perguntar(p: Pergunta, pedido: Request):

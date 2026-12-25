@@ -23,7 +23,7 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. A barra da esquerda leva à
 | **Histórico** | O que foi aprovado, recusado ou resolvido pelo sistema, com quem respondeu, quando, o motivo e o que muda |
 | **Log da IA** | Como a IA chegou a cada decisão: o que escreveu, o que consultou, o que propôs, o que o validador fez, o tempo e os tokens. Dá para baixar em CSV |
 
-O botão **Ajuda**, em todas as seções, responde dúvidas pelo manual, sem IA. Para ele responder também às outras perguntas sobre a loja inventada, defina as variáveis `GOVIGIA_ASSISTENTE_*` de `.env.example` antes de abrir a tela.
+O botão **Ajuda**, em todas as seções, responde dúvidas pelo manual, sem IA, e abre a página do manual, que explica cada tela. Para ele responder também às outras perguntas sobre a loja inventada, defina as variáveis `GOVIGIA_ASSISTENTE_*` de `.env.example` antes de abrir a tela.
 
 Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 

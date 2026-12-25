@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from agente.registro import Registro
 from assistente.busca import resposta_pronta
+from assistente.capitulos import CAPITULOS, pagina
 from assistente.consultas import LISTAS, Consultas
 from assistente.conversa import CONSULTAS_MAXIMAS, NAO_SEI, Assistente, numeros_soltos
 from assistente.manual import TOPICOS
@@ -53,8 +54,9 @@ PERGUNTA = "Quanto tem do sabonete de lavanda?"
 
 
 @pytest.mark.parametrize("pergunta, topico", [
-    ("como faço para aprovar uma compra?", "aprovar"), ("O QUE É LIQUIDAÇÃO", "liquidar"), ("me explica o alerta de reclamação", "alerta"),
+    ("como faço para aprovar uma compra?", "responder"), ("o que acontece se eu aprovar?", "aprovar"), ("O QUE É LIQUIDAÇÃO", "liquidar"), ("me explica o alerta de reclamação", "alerta"),
     ("como funciona a previsao de vendas", "previsao"), ("porque a compra precisa de aprovação", "aprovacao"), ("qual produto acaba primeiro", "acaba_primeiro"),
+    ("aprovei errado, e agora?", "desfazer"), ("como filtro por fornecedor", "procurar"), ("como recolho a barra lateral?", "recolher"), ("onde eu aprovo uma compra", "responder"),
     ("quem confere o que a IA decide?", "erro"), ("e se cortar o orçamento pela metade?", "metade"), ("oi", "assistente"),
 ])
 def test_manual_entende_outros_jeitos_de_perguntar(pergunta, topico):
@@ -80,6 +82,19 @@ def test_toda_pergunta_pronta_responde_sem_ia(consultas):
         r = Assistente().do_manual(t, consultas)
         assert r["origem"] == "manual" and r["texto"], t.id
         assert bool(r["consultas"]) == bool(t.consulta), t.id
+
+
+def test_manual_traz_todas_as_perguntas_uma_vez_e_todas_as_secoes(painel):
+    ids = [t for c in CAPITULOS for t in c.topicos]
+    assert sorted(ids) == sorted(t.id for t in TOPICOS)
+    assert {c.abrir for c in CAPITULOS} - {""} == {"precisa", "plano", "cenarios", "parados", "historico", "decisoes", "log"}
+    assert servidor(painel, None).get("/api/manual").json()["capitulos"] == pagina()
+
+
+def test_ia_recebe_o_que_ha_na_tela_aberta(consultas):
+    a, modelo = com_ia({"resposta": "Um lote só já dura mais de 180 dias.", "manual": ["tela_plano"]})
+    assert a.responder("Qual o sentido daquele aviso cinza do lado direito?", "plano", consultas)["origem"] == "ia"
+    assert "Lote grande" in modelo.recebidos[0]["manual"]["tela_plano"]
 
 
 def test_consultas_batem_com_a_tela(painel, consultas):

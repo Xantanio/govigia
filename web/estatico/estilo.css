@@ -48,7 +48,9 @@ button { cursor: pointer; }
 .secao a[aria-current] svg { color: var(--marca); }
 .conta { position: absolute; right: 10px; top: 10px; line-height: 22px; background: var(--marca); color: var(--marinho); border-radius: 999px; padding: 0 8px; font-size: 13px; font-weight: 700; }
 .conta:empty { display: none; }
-.datas { margin-top: auto; padding: 24px 10px 4px; font-size: 13px; color: #a3a9d8; }
+.ver-manual { margin-top: auto; flex: none; display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 10px; border-radius: 9px; color: #a3a9d8; font-size: 14px; text-decoration: none; overflow: hidden; }
+.ver-manual:hover { background: #ffffff14; color: #fff; } .ver-manual[aria-current] { background: #ffffff24; color: #fff; font-weight: 700; } .ver-manual[aria-current] svg { color: var(--marca); }
+.datas { padding: 8px 10px 4px; font-size: 13px; color: #a3a9d8; }
 .barra-do-celular { display: none; }
 #fundo-do-menu { display: none; }
 @media (min-width: 861px) {
@@ -387,7 +389,6 @@ a.link { text-decoration: none; }
 .conversa .pergunta { justify-self: end; max-width: 88%; background: var(--azul-fundo); color: var(--tinta); border-radius: 12px; padding: 9px 14px; }
 .conversa .resposta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 10px; color: var(--tinta); }
 .resposta.esperando { color: var(--suave); }
-.de-onde { font-size: 13px; font-weight: 700; color: var(--suave); }
 .resposta summary { color: var(--acao); font-weight: 700; cursor: pointer; } .resposta details .fatos { margin-top: 10px; }
 .fatos { background: var(--recuo); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
 .fatos dl { margin-top: 6px; display: grid; gap: 7px; } .fatos dt { color: var(--suave); } .fatos dd { color: var(--tinta); }
@@ -401,3 +402,26 @@ a.link { text-decoration: none; }
 #rodape { padding-bottom: 88px; }
 @media (max-width: 640px) { .ajuda { inset: 0; width: auto; height: auto; border-radius: 0; } .abrir-ajuda { right: 16px; bottom: 16px; } #rodape { padding-bottom: 88px; } }
 @media (prefers-reduced-motion: no-preference) { .ajuda:not([hidden]) { animation: chegar .22s var(--suavizar); } }
+
+.consultar { display: flex; align-items: center; justify-content: space-between; padding: 13px 20px; color: var(--acao); font-weight: 700; text-decoration: none; box-shadow: 0 1px 0 var(--linha); }
+.consultar::after { content: ""; width: 8px; height: 8px; border: solid; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.consultar:hover { background: var(--recuo); } .consultar:focus-visible { outline-offset: -3px; }
+
+/* Manual: o índice acompanha a leitura, e o texto fica em uma coluna estreita */
+.manual { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 56px; margin-top: 36px; align-items: start; }
+.manual > .carregando, .manual > .vazio { grid-column: 1 / -1; }
+.indice { position: sticky; top: 32px; display: grid; gap: 2px; }
+.indice a { padding: 7px 0; color: var(--texto); text-decoration: none; } .indice a:hover { color: var(--acao); }
+.capitulos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 72px; max-width: 700px; }
+.capitulos section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.capitulos h2 { font-size: 24px; scroll-margin-top: 28px; } .capitulos h2:focus { outline: none; }
+.capitulos h3 { margin-top: 18px; font-size: 17px; }
+.capitulos dl { display: grid; gap: 14px; } .capitulos dl > div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 4px 24px; }
+.capitulos dt { font-weight: 700; color: var(--tinta); }
+.duvidas { display: grid; gap: 18px; } .duvidas h4 { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+.agora { display: flex; flex-wrap: wrap; gap: 8px; } .agora h3 { flex-basis: 100%; margin-bottom: 4px; }
+@media (max-width: 860px) {
+  .manual { grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: 24px; }
+  .indice { position: static; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 20px; } .indice a { padding: 10px 0; color: var(--acao); font-weight: 700; }
+  .capitulos { gap: 56px; } .capitulos h2 { scroll-margin-top: 76px; } .capitulos dl > div { grid-template-columns: minmax(0, 1fr); }
+}

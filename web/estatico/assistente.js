@@ -2,8 +2,7 @@
 import { contar, h, semMovimento } from "./pecas.js";
 
 const $ = (id) => document.getElementById(id);
-const NOMES = { precisa: "Precisa de você", plano: "Plano de compras", cenarios: "Cenários", parados: "Produtos parados", historico: "Histórico", decisoes: "Decisões do agente", log: "Log da IA" };
-const DE_ONDE = { manual: "Do manual, sem IA", dados: "Dados da loja, sem texto da IA", ia: "Escrito pela IA com os dados abaixo" };
+const NOMES = { precisa: "Precisa de você", plano: "Plano de compras", cenarios: "Cenários", parados: "Produtos parados", historico: "Histórico", decisoes: "Decisões do agente", log: "Log da IA", manual: "o sistema" };
 const SUGERIDAS = 5;
 
 export function ligarAssistente({ buscar, enviar, secao, estado, abrir }) {
@@ -16,14 +15,16 @@ export function ligarAssistente({ buscar, enviar, secao, estado, abrir }) {
 
   const sugerir = () => {
     const daqui = topicos.filter((t) => t.secoes.includes(secao())).slice(0, SUGERIDAS);
+    consultar.hidden = secao() === "manual";
     prontas.replaceChildren(h("p", { class: "miudos" }, `Perguntas sobre ${NOMES[secao()]}`), ...daqui.map(pronta));
   };
   const pronta = (t) => h("button", { type: "button", class: "pronta", onclick: () => perguntar(t.pergunta, { topico: t.id }) }, t.pergunta);
 
   const avisar = ({ restam, quem }) => {
-    aviso.textContent = restam == null ? "As respostas vêm do manual e dos dados da loja, sem IA."
-      : restam ? `Se o manual não bastar, a pergunta vai para ${quem}. Não escreva dados pessoais. ${restam === 1 ? "Resta" : "Restam"} ${contar(restam, "resposta", "respostas")} com IA hoje.`
-        : "As respostas com IA acabaram por hoje. O manual continua funcionando.";
+    aviso.textContent = restam == null ? ""
+      : restam ? `Se o manual não bastar, a pergunta vai para ${quem}. Não escreva dados pessoais. ${restam === 1 ? "Resta" : "Restam"} ${contar(restam, "pergunta", "perguntas")} hoje.`
+        : "As perguntas livres acabaram por hoje. O manual continua funcionando.";
+    aviso.hidden = !aviso.textContent;
   };
 
   const fatos = (c) => h("div", { class: "fatos" }, h("b", {}, c.titulo), h("dl", {}, c.fatos.map((f) => h("div", {}, h("dt", {}, f.rotulo), h("dd", {}, f.valor)))));
@@ -31,7 +32,6 @@ export function ligarAssistente({ buscar, enviar, secao, estado, abrir }) {
   function resposta(r) {
     const dados = r.consultas.map(fatos);
     return h("div", { class: "resposta" },
-      DE_ONDE[r.origem] && h("p", { class: "de-onde" }, r.origem === "ia" && !dados.length ? "Escrito pela IA com base no manual" : DE_ONDE[r.origem]),
       h("p", {}, r.texto),
       dados.length > 0 && (r.origem === "ia" ? h("details", {}, h("summary", {}, "Ver os dados usados"), dados) : dados),
       r.sugestoes.length > 0 && h("div", { class: "prontas" }, h("p", { class: "miudos" }, "Talvez ajude:"), r.sugestoes.map(pronta)),
@@ -65,9 +65,17 @@ export function ligarAssistente({ buscar, enviar, secao, estado, abrir }) {
   /** A pergunta fica no alto, para a resposta ser lida do começo. */
   const rolar = (no) => rolagem.scrollTo({ top: no.offsetTop - 12, behavior: semMovimento.matches ? "auto" : "smooth" });
 
+  // Abre no capítulo da seção em que a pessoa está, e sai da frente do texto.
+  const consultar = h("a", { class: "consultar", href: "#manual", onclick: (e) => {
+    e.preventDefault();
+    const destino = `manual/${secao()}`;
+    fechar();
+    abrir(destino);
+  } }, "Consultar o manual");
   const rolagem = h("div", { class: "rolagem" }, conversa, prontas);
   painel.append(
     h("div", { class: "topo" }, h("h2", { id: "ajuda-titulo" }, "Ajuda"), h("button", { type: "button", class: "fechar", "aria-label": "Fechar a ajuda", onclick: () => fechar() }, "Fechar")),
+    consultar,
     rolagem,
     h("form", { onsubmit: (e) => {
       e.preventDefault();
@@ -78,7 +86,8 @@ export function ligarAssistente({ buscar, enviar, secao, estado, abrir }) {
     } }, h("div", { class: "campo" }, campo, mandar), aviso));
 
   const fechar = () => { painel.hidden = true; botao.hidden = false; botao.setAttribute("aria-expanded", "false"); botao.focus(); };
-  botao.addEventListener("click", async () => {
+  const mostrar = async () => {
+    if (!painel.hidden) return;
     painel.hidden = false;
     botao.hidden = true;
     botao.setAttribute("aria-expanded", "true");
@@ -94,8 +103,10 @@ export function ligarAssistente({ buscar, enviar, secao, estado, abrir }) {
       }
     }
     sugerir();
-  });
+  };
+  botao.addEventListener("click", mostrar);
   painel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); fechar(); } });
   addEventListener("hashchange", () => { if (topicos && !painel.hidden) sugerir(); });
   botao.hidden = false;
+  return { perguntar: async (t) => { await mostrar(); if (topicos) perguntar(t.pergunta, { topico: t.id }); } };
 }

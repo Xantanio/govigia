@@ -1,4 +1,6 @@
-"""O manual do sistema: perguntas prontas, com resposta escrita por nós. Nada aqui usa IA.
+"""As perguntas do manual, com resposta escrita por nós. Nada aqui usa IA.
+
+A Ajuda e a página do manual (``assistente/capitulos.py``) mostram estes mesmos textos.
 
 Os limites vêm do código que os aplica. Assim, o manual não fica velho quando um deles muda.
 """
@@ -29,6 +31,52 @@ class Topico:
 
 
 TOPICOS = (
+    # Como usar a tela
+    Topico(
+        "navegar", "Como navego pelo site?",
+        "Use a barra da esquerda. Dia a dia traz o trabalho de quem compra, e Agente de IA mostra como as decisões foram tomadas. O número laranja é quantas decisões esperam você. O nome da seção aberta fica destacado.",
+        ("manual",), ("como funciona a barra lateral", "onde fica cada coisa", "como mudo de tela", "como troco de seção", "o que é o número laranja", "como navegar"),
+    ),
+    Topico(
+        "recolher", "Como ganho mais espaço na tela?",
+        "Clique no ícone ao lado do nome GoVigIA. A barra fica só com os ícones, e o mesmo ícone abre de novo. No celular, a barra fica escondida e abre pelo botão de menu, no alto.",
+        ("manual",), ("como recolher a barra lateral", "como fechar o menu", "como esconder a barra", "onde está o menu no celular", "como abrir o menu"),
+    ),
+    Topico(
+        "procurar", "Como procuro um produto?",
+        "Escreva na busca o nome, o código, a marca ou o fornecedor. Não precisa de acento nem da palavra inteira. Os filtros ao lado e a ordem valem junto com a busca. Limpar filtros mostra tudo de novo.",
+        ("manual",), ("como filtrar", "como uso os filtros", "como buscar um produto", "filtrar por marca", "filtrar por fornecedor", "filtro por marca", "filtro por fornecedor", "como ordenar a lista", "limpar filtros", "como mudar a ordem"),
+    ),
+    Topico(
+        "guardado", "Minhas respostas ficam guardadas?",
+        "No seu computador, sim: ficam no registro do sistema, mesmo depois de fechar. No site publicado, ficam só na aba do navegador. Outra pessoa não vê, e Recomeçar, no pé da página, apaga tudo.",
+        ("historico",), ("onde ficam salvas as respostas", "como recomeçar a demonstração", "outras pessoas veem minhas respostas", "como apagar minhas respostas", "perdi minhas respostas"),
+    ),
+    Topico(
+        "desfazer", "Posso desfazer uma resposta?",
+        "Uma decisão respondida não volta para a fila. No site publicado, Recomeçar, no pé da página, apaga todas as suas respostas e começa de novo.",
+        ("historico",), ("aprovei errado", "aprovei sem querer", "como desfazer uma aprovação", "recusei errado", "cancelar aprovação", "voltar atrás"),
+    ),
+    Topico(
+        "responder", "Como aprovo ou recuso?",
+        "Em Precisa de você, clique em Aprovar ou Recusar na linha do produto. Escreva o seu nome e confirme. Na recusa, o motivo é obrigatório. O nome fica preenchido para a próxima vez.",
+        ("precisa",), ("como aprovar uma compra", "como aprovar", "como faço para aprovar uma compra", "onde eu aprovo", "como responder uma decisão", "onde fica o botão aprovar", "passo a passo para aprovar"), "precisa",
+    ),
+    Topico(
+        "bloqueado", "Por que o botão Aprovar está apagado?",
+        "O produto entrou em alerta de reclamações depois que a compra foi proposta. Por segurança, ela não pode mais ser aprovada. Você ainda pode recusar.",
+        (), ("não consigo aprovar", "botão aprovar desativado", "aprovação bloqueada", "o botão não funciona"), "precisa",
+    ),
+    Topico(
+        "porque_decidiu", "Como vejo por que o agente decidiu?",
+        "Em Precisa de você ou no Histórico, clique em Ver por que o agente decidiu. Em Decisões do agente, clique na linha do produto. Ela abre com o motivo, os números que pesaram e o que os clientes escreveram.",
+        ("decisoes",), ("onde vejo o motivo da decisão", "ver detalhes da decisão", "como abrir uma decisão", "por que o agente decidiu isso"), "decisoes",
+    ),
+    Topico(
+        "ao_vivo", "Posso pedir à IA para investigar agora?",
+        "Pode, quando o botão Investigar agora com a IA aparece dentro de um caso, no site publicado. Leva de 1 a 3 minutos, e os pedidos por dia são limitados. Sem o botão, a IA ao vivo está desligada ou o caso já foi respondido.",
+        (), ("investigar agora com a ia", "como rodar o agente", "como pedir uma nova investigação", "ia ao vivo"), "decisoes",
+    ),
     # O que olhar no dia
     Topico(
         "comecar", "Por onde eu começo?",
@@ -46,7 +94,7 @@ TOPICOS = (
     Topico(
         "aprovar", "O que acontece quando eu aprovo?",
         "A decisão sai da fila, fica gravada com o seu nome e entra no Histórico. O agente a leva em conta nos próximos dias. Tudo é simulado: nenhum pedido, preço ou mensagem sai do sistema.",
-        ("precisa", "historico"), ("como aprovar uma compra", "o que o botão aprovar faz", "aprovar compra de verdade", "a compra é feita de verdade", "o pedido é enviado ao fornecedor"), "historico",
+        ("precisa", "historico"), ("o que acontece se eu aprovar", "o que o botão aprovar faz", "aprovar compra de verdade", "a compra é feita de verdade", "o pedido é enviado ao fornecedor"), "historico",
     ),
     Topico(
         "recusar", "E se eu recusar uma decisão?",
@@ -57,7 +105,7 @@ TOPICOS = (
         "aprovacao", "Por que algumas compras precisam de aprovação?",
         f"Compras de até {SOZINHO} por produto, sem risco, valem na hora. As do mesmo produto em {L.janela_dias} dias são somadas. Esperam uma pessoa as maiores e as de produto que está ou esteve em alerta nos últimos {DIAS_DE_MEMORIA} dias, "
         f"com venda em queda de {MUDANCA_RELEVANTE:.0%} ou mais, com mensagem que tenta dar ordens à IA, ou que deixariam estoque para mais de {P.dias_para_excesso} dias.",
-        ("precisa", "decisoes"), ("o que é aprovado sozinho", "qual o limite de compra automática", "quando preciso aprovar", "até quanto o agente compra sozinho", "decisão automática"), "precisa",
+        ("precisa", "decisoes"), ("o que é aprovado sozinho", "qual o limite de compra automática", "quais compras esperam aprovação", "até quanto o agente compra sozinho", "decisão automática"), "precisa",
     ),
     Topico(
         "alerta", "Como um produto entra em alerta?",
@@ -96,7 +144,7 @@ TOPICOS = (
     Topico(
         "ganho", "O que é o ganho estimado?",
         "É a margem das vendas que a compra salva, menos o custo de guardar o que sobrar. É uma estimativa: a venda real pode ser outra.",
-        ("plano", "cenarios"), ("como o ganho é calculado", "o que significa ganho", "o lucro da compra"), "plano",
+        ("plano",), ("como o ganho é calculado", "o que significa ganho", "o lucro da compra"), "plano",
     ),
     Topico(
         "falta", "O que é a falta estimada?",
@@ -108,6 +156,11 @@ TOPICOS = (
         "cenarios", "Como uso os cenários?",
         "Mova o orçamento ou a força da Black Friday, ou escolha um exemplo pronto. A tela refaz a conta do plano e mostra o que entra, o que sai e quanto muda a falta. Nada muda no plano de verdade.",
         ("cenarios",), ("o que é o simulador", "como simulo um cenário", "como simular", "para que servem os cenários", "o que é a força da black friday"), "cenarios",
+    ),
+    Topico(
+        "ler_grafico", "Como leio os gráficos dos cenários?",
+        "Cinza é o que já existe: vendas feitas e estoque. Azul é o plano atual, e laranja é o cenário que você montou. No primeiro gráfico, passe o mouse ou o dedo para ver cada semana, e escolha um produto no alto. No segundo, a barra mostra quantos dias o estoque dura.",
+        ("cenarios",), ("o que significam as cores do gráfico", "como ler o gráfico", "o que é a linha laranja", "o que é a linha azul", "gráfico de vendas e previsão", "gráfico de dias de estoque"), "cenarios",
     ),
     Topico(
         "metade", "E se o orçamento cair pela metade?", "O simulador refez o plano com metade do orçamento.",
@@ -156,12 +209,12 @@ TOPICOS = (
     Topico(
         "dados", "Os dados são reais?",
         "Não. A Casa Aurora, os produtos, as vendas e as mensagens foram inventados para mostrar o sistema.",
-        ("historico",), ("essa loja existe", "o sistema usa dados reais", "de onde vêm os dados", "os clientes são de verdade", "dados fictícios"),
+        ("historico", "manual"), ("essa loja existe", "o sistema usa dados reais", "de onde vêm os dados", "os clientes são de verdade", "dados fictícios"),
     ),
     Topico(
         "assistente", "O que você consegue responder?",
         "Dúvidas sobre o sistema, pelo manual, e perguntas sobre os dados: um produto, listas como as compras do plano, e cenários de orçamento e Black Friday. Eu só leio. Não compro, não aprovo e não mudo nada.",
-        (), ("quem é você", "o que você faz", "como você funciona", "me ajuda", "ajuda", "oi", "olá"),
+        ("manual",), ("quem é você", "o que você faz", "como você funciona", "me ajuda", "ajuda", "oi", "olá"),
     ),
 )
 POR_ID = {t.id: t for t in TOPICOS}
