@@ -44,7 +44,7 @@ TOPICOS = (
     ),
     Topico(
         "procurar", "Como procuro um produto?",
-        "Escreva na busca o nome, o código, a marca ou o fornecedor. Não precisa de acento nem da palavra inteira. Os filtros ao lado e a ordem valem junto com a busca. Limpar filtros mostra tudo de novo.",
+        "Escreva na busca o nome, o código, a marca ou o fornecedor. Não precisa de acento nem da palavra inteira. O botão Filtros abre os outros, como marca e fornecedor, e mostra quantos estão valendo. Tudo vale junto com a busca. Limpar filtros mostra tudo de novo.",
         ("manual",), ("como filtrar", "como uso os filtros", "como buscar um produto", "filtrar por marca", "filtrar por fornecedor", "filtro por marca", "filtro por fornecedor", "como ordenar a lista", "limpar filtros", "como mudar a ordem"),
     ),
     Topico(
