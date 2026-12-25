@@ -44,7 +44,7 @@
 <text x="60" y="685" font-size="15" font-weight="400" fill="#374151">Não gasta IA</text>
 <rect x="470" y="564" width="390" height="139" rx="12" fill="#EADFFD" stroke="#6D28D9" stroke-width="4"/>
 <text x="490" y="591" font-size="13" font-weight="700" fill="#6D28D9">AGENTE PRINCIPAL</text>
-<text x="490" y="616" font-size="19" font-weight="700" fill="#111827">Comprador investigador</text>
+<text x="490" y="616" font-size="19" font-weight="700" fill="#111827">Agente comprador</text>
 <text x="490" y="641" font-size="15" font-weight="400" fill="#374151">Alerta, pedido atrasado ou venda que mudou.</text>
 <text x="490" y="663" font-size="15" font-weight="400" fill="#374151">Consulta os dados, um passo de cada vez,</text>
 <text x="490" y="685" font-size="15" font-weight="400" fill="#374151">e decide se compra ou segura</text>
@@ -66,7 +66,7 @@
 <text x="490" y="1021" font-size="15" font-weight="400" fill="#374151">ao fornecedor</text>
 <rect x="40" y="1079" width="390" height="117" rx="12" fill="#DDF5E6" stroke="#15803D" stroke-width="2"/>
 <text x="60" y="1106" font-size="13" font-weight="700" fill="#15803D">PESSOA</text>
-<text x="60" y="1131" font-size="19" font-weight="700" fill="#111827">Tela do comprador</text>
+<text x="60" y="1131" font-size="19" font-weight="700" fill="#111827">Tela da equipe de compras</text>
 <text x="60" y="1156" font-size="15" font-weight="400" fill="#374151">Mostra os motivos e recebe a aprovação</text>
 <text x="60" y="1178" font-size="15" font-weight="400" fill="#374151">ou a recusa</text>
 <rect x="470" y="1079" width="390" height="117" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
@@ -88,7 +88,7 @@
 <path d="M620 1039 L620 1059 L390 1059 L390 1075" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M430 1137 L466 1137" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M860 1137 L885 1137 L885 634 L866 634" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 6"/>
-<text x="900" y="850" font-size="14" font-weight="400" fill="#475569">As decisões voltam para o agente.</text>
+<text x="900" y="850" font-size="14" font-weight="400" fill="#475569">As decisões voltam ao agente comprador.</text>
 <text x="900" y="870" font-size="14" font-weight="400" fill="#475569">O log não: é só para conferência</text>
 <rect x="905" y="115" width="300" height="470" rx="14" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="7 6"/>
 <text x="925" y="146" font-size="17" font-weight="700" fill="#111827">Como testamos cada parte</text>
@@ -103,7 +103,7 @@
 <text x="945" y="380" font-size="15" font-weight="400" fill="#374151">Clientes que tentam dar</text>
 <text x="945" y="402" font-size="15" font-weight="400" fill="#374151">ordens à IA</text>
 <rect x="925" y="440" width="260" height="125" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
-<text x="945" y="467" font-size="13" font-weight="700" fill="#2563EB">TESTA O AGENTE</text>
+<text x="945" y="467" font-size="13" font-weight="700" fill="#2563EB">TESTA O AGENTE COMPRADOR</text>
 <text x="945" y="492" font-size="19" font-weight="700" fill="#111827">Situações inventadas</text>
 <text x="945" y="517" font-size="15" font-weight="400" fill="#374151">Casos de resposta conhecida,</text>
 <text x="945" y="539" font-size="15" font-weight="400" fill="#374151">comparados a uma regra</text>

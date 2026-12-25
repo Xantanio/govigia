@@ -2,11 +2,11 @@
 
 **Um comprador de estoque com IA que escuta o cliente antes de comprar.** Ele ajuda o time de estoque a decidir o que comprar, o que segurar e o que liquidar, com foco na Black Friday e no Natal.
 
-> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada e respostas do agente simuladas por regra. Para ver no seu computador, siga [Como rodar](#como-rodar).
+> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada e respostas do agente comprador simuladas por regra. Para ver no seu computador, siga [Como rodar](#como-rodar).
 
-![Tela com as decisões do agente](docs/tela-decisoes.png)
+![Tela com as decisões do agente comprador](docs/tela-decisoes.png)
 
-*As decisões que esperam resposta vêm primeiro. Nos três casos marcados, a regra simples errou. São casos assim que o agente investiga.*
+*As decisões que esperam resposta vêm primeiro. Nos três casos marcados, a regra simples errou. São casos assim que o agente comprador investiga.*
 
 ## O problema
 
@@ -22,7 +22,7 @@ São estimativas do tamanho do problema, não ganhos garantidos.
 
 1. **Um cálculo** prevê a demanda e monta o plano de compras que cabe no orçamento.
 2. **A IA lê as reclamações** dos clientes, com os dados pessoais mascarados. Uma regra avisa quando há um surto.
-3. **O agente investiga os casos difíceis**: consulta vendas, estoque, fornecedor e reclamações, um passo de cada vez, e decide.
+3. **O agente comprador investiga os casos difíceis**: consulta vendas, estoque, fornecedor e reclamações, um passo de cada vez, e decide.
 4. **Um validador em código** barra o que passa dos limites, mesmo que a IA erre.
 5. **Uma pessoa aprova** o que é caro ou arriscado.
 6. **O Log da IA** guarda a história de cada decisão: o que a IA escreveu, os dados que recebeu, o validador, o tempo e os tokens. Dá para baixar em Excel ou CSV.
@@ -33,7 +33,7 @@ Quando um pedido atrasa ou surge um surto de defeito, o sistema prepara uma **me
 
 Na tela, a seção **Cenários** mostra o que mudaria nas compras com outro orçamento ou outra Black Friday, sem usar IA.
 
-| O agente | |
+| O agente comprador | |
 |---|---|
 | Faz sozinho | Investigar, segurar uma compra suspeita, comprar até R$ 10 mil por produto |
 | Pede aprovação | Compras maiores ou de risco, pausar a venda, liquidar, escrever ao fornecedor |
@@ -58,7 +58,7 @@ As ações são simuladas: o projeto não acessa os sistemas da empresa. Veja o 
 | Assistente da Ajuda, em 12 perguntas, com o Gemini | **11** certas |
 | Mensagem ao fornecedor, em 5 textos, com o Gemini | 4 e, depois de corrigida, **5** |
 
-O único erro do comprador foi comprar um lote de um produto que saiu de moda, e o validador segurou a compra para uma pessoa. **Os limites:** foi uma rodada por modelo, com poucos casos, escritos por nós. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em dois acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
+O único erro do agente comprador foi comprar um lote de um produto que saiu de moda, e o validador segurou a compra para uma pessoa. **Os limites:** foi uma rodada por modelo, com poucos casos, escritos por nós. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em dois acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
 
 Todas as medições e os limites estão em [resultados](docs/resultados.md).
 

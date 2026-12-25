@@ -204,7 +204,7 @@ class Painel:
                 "e por isso toda compra precisa de aprovação."
             )
         if not decisoes:
-            avisos.append("O agente ainda não rodou. Rode python -m agente rodar, ou abra a tela com --demo.")
+            avisos.append("O agente comprador ainda não rodou. Rode python -m agente rodar, ou abra a tela com --demo.")
         return avisos
 
     def _orcamento(self, decisoes: list[dict]) -> dict:
@@ -299,7 +299,7 @@ class Painel:
 
     def _linhas_do_plano(self, decisoes: list[dict]) -> list[dict]:
         ultima = {d["sku"]: self._situacao_da_compra(d) for d in decisoes if d["tipo"] in ("comprar", "segurar", "investigar")}
-        nada = {"fase": "", "classe": "adiada", "texto": "Na fila do agente" if decisoes else "Sem decisão", "pessoa": "", "motivo": ""}
+        nada = {"fase": "", "classe": "adiada", "texto": "Na fila do agente comprador" if decisoes else "Sem decisão", "pessoa": "", "motivo": ""}
         itens = self.plano.itens
         return [
             {

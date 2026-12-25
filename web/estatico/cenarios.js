@@ -59,7 +59,7 @@ const TIPOS = { entra: ["Entra", "feita"], aumenta: ["Aumenta", "feita"], diminu
 function tabelaDeMudancas(r) {
   const linhas = r.mudancas.slice(0, mostrar.mudancas), restam = r.mudancas.length - linhas.length;
   return h("section", {}, h("h2", {}, "O que muda nas compras"),
-    h("p", { class: "miudos" }, "Os outros produtos ficam com a mesma quantidade. É a conta do plano, antes das decisões do agente."),
+    h("p", { class: "miudos" }, "Os outros produtos ficam com a mesma quantidade. É a conta do plano, antes das decisões do agente comprador."),
     h("div", { class: "tabela" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Produto"), h("th", {}, "Mudança"), h("th", { class: "numero" }, "Plano atual"), h("th", { class: "numero" }, "Cenário"),
         h("th", { class: "numero" }, "Diferença"), h("th", { class: "numero" }, "Falta, antes e depois"))),

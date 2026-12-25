@@ -2,7 +2,7 @@
 import { contar, h, semMovimento } from "./pecas.js";
 
 const $ = (id) => document.getElementById(id);
-const NOMES = { precisa: "Precisa de você", plano: "Plano de compras", cenarios: "Cenários", parados: "Produtos parados", historico: "Histórico", decisoes: "Decisões do agente", log: "Log da IA", manual: "o sistema" };
+const NOMES = { precisa: "Precisa de você", plano: "Plano de compras", cenarios: "Cenários", parados: "Produtos parados", historico: "Histórico", decisoes: "Decisões do agente comprador", log: "Log da IA", manual: "o sistema" };
 const SUGERIDAS = 5;
 
 export function ligarAssistente({ buscar, enviar, secao, estado, abrir }) {

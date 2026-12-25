@@ -20,11 +20,11 @@ O princípio é usar IA só onde uma regra não resolve bem.
 | Limpeza, previsão, plano e orçamento | Regra | É cálculo. Código é mais barato, repetível e fácil de conferir |
 | Leitura de reclamações | Uso simples de IA | O texto é livre e varia muito. A IA só classifica, não decide |
 | Alerta de surto | Regra | É contagem |
-| Investigação e decisão dos casos fora do comum | **Agente** | O próximo passo depende do que ele encontra |
+| Investigação e decisão dos casos fora do comum | **Agente comprador** | O próximo passo depende do que ele encontra |
 | Mensagem ao fornecedor | Uso simples de IA | A regra traz os dados e a IA só redige. Uma pessoa edita e aprova |
 | Validação dos limites | Regra | Orçamento não pode depender de interpretação |
 
-**Por que o comprador é um agente:** ele tem modelo, ferramentas de consulta e simulação, memória das decisões e escolhe o próximo passo conforme o que encontra.
+**Por que essa parte é um agente:** o agente comprador tem modelo, ferramentas de consulta e simulação, memória das decisões e escolhe o próximo passo conforme o que encontra.
 
 **Por que só um decide:** cada agente a mais traz custo, espera e mais um ponto de falha. Um só dá conta das investigações de hoje. O segundo agente do sistema é o assistente de perguntas, que só lê e não participa das compras.
 
@@ -50,7 +50,7 @@ Responde em três degraus:
 2. **IA com consultas.** Quando o manual não basta, a IA faz até três consultas: resumo do dia, um produto, uma lista ou um cenário. A tela mostra os dados usados.
 3. **Não sei.** Sem base no manual nem nos dados, ele diz isso.
 
-O código garante o que importa. A IA não recebe nenhuma ferramenta que compre, aprove ou grave. A resposta precisa citar uma consulta ou um trecho do manual, e todo número dela precisa estar lá. Se ela insistir em um número solto, a tela mostra só os dados. O modelo, a chave e o limite de 20 respostas por dia são separados dos do comprador.
+O código garante o que importa. A IA não recebe nenhuma ferramenta que compre, aprove ou grave. A resposta precisa citar uma consulta ou um trecho do manual, e todo número dela precisa estar lá. Se ela insistir em um número solto, a tela mostra só os dados. O modelo, a chave e o limite de 20 respostas por dia são separados dos do agente comprador.
 
 A IA do assistente só liga com a loja inventada. Com outros dados, ele fica nos degraus sem IA, para nada sair da empresa.
 
@@ -58,12 +58,12 @@ A IA do assistente só liga com a loja inventada. Com outros dados, ele fica nos
 
 É um uso simples de IA, com uma única chamada. Não é um terceiro agente: não consulta, não decide e não envia.
 
-1. **Uma regra acha o motivo:** pedido que passou do prazo que o fornecedor costuma cumprir, ou produto em alerta de reclamações. Se o comprador investigou o caso e não propôs o aviso, a regra propõe.
+1. **Uma regra acha o motivo:** pedido que passou do prazo que o fornecedor costuma cumprir, ou produto em alerta de reclamações. Se o agente comprador investigou o caso e não propôs o aviso, a regra propõe.
 2. **O sistema monta o texto padrão** com o produto, as datas e as quantidades.
 3. **A pessoa pode pedir um texto à IA.** Ela recebe só esses dados, nunca o que os clientes escreveram. O código recusa número, data, valor ou link que não esteja neles.
 4. **A pessoa edita, aprova ou recusa.** O texto aprovado fica no Histórico e no log. O envio é simulado.
 
-Se a IA falhar, a cota acabar ou o texto não passar na conferência, vale o texto padrão. O modelo e a chave são os do assistente, com um limite separado de 20 mensagens por dia, e a IA só liga com a loja inventada. O texto que o comprador escreveu durante a investigação continua em "Decisões do agente" e no log.
+Se a IA falhar, a cota acabar ou o texto não passar na conferência, vale o texto padrão. O modelo e a chave são os do assistente, com um limite separado de 20 mensagens por dia, e a IA só liga com a loja inventada. O texto que o agente comprador escreveu durante a investigação continua em "Decisões do agente comprador" e no log.
 
 ## Leitor de reclamações e alerta
 
@@ -130,7 +130,7 @@ Cada investigação guarda o modelo, a hora, a duração e os tokens de cada cha
 - No link público, a investigação ao vivo que falha não entra no log, porque a decisão anterior continua valendo.
 - O texto da IA em cada passo ajuda a conferir a decisão, mas não prova tudo o que pesou nela.
 
-## O que o agente pode fazer
+## O que o agente comprador pode fazer
 
 | Nível | Ações |
 |---|---|
@@ -145,7 +145,7 @@ Olhando só o valor, 100 das 169 compras do plano ficam abaixo desse limite e so
 ```
 motor/          previsão, plano de compras, estoque parado
 leitor/         máscara de dados pessoais, classificação das reclamações e alerta de surto
-ferramentas/    consultas do agente
+ferramentas/    consultas do agente comprador
 agente/         investigação, decisão, memória e rotina do dia
 modelos/        conexão com cada provedor de IA
 validador/      limites e níveis de autonomia
@@ -156,7 +156,7 @@ web/            tela do usuário
 testes/         testes automáticos
 ```
 
-O agente conversa com qualquer modelo pela mesma interface: trocar de modelo ou de provedor é mudar variáveis de ambiente. Se a IA cair, há nova tentativa, modelo reserva e, no fim, o plano por regras continua disponível.
+O agente comprador conversa com qualquer modelo pela mesma interface: trocar de modelo ou de provedor é mudar variáveis de ambiente. Se a IA cair, há nova tentativa, modelo reserva e, no fim, o plano por regras continua disponível.
 
 ## Link público
 

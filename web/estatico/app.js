@@ -282,7 +282,7 @@ function cartao(itens) {
       bloco("Números", h("dl", { class: "numeros" }, [...numeros].map(([rotulo, valor]) => h("div", {}, h("dt", {}, rotulo), h("dd", {}, valor))))),
       bloco("Por que precisa de você", h("ul", {}, motivos.map((m) => h("li", {}, m)))),
       itens.filter((i) => i.mensagem).map((i) => bloco("Mensagem ao fornecedor", h("p", { class: "carta" }, i.mensagem))),
-      c && h("div", {}, h("button", { class: "link", onclick: () => { abertos.add(c.chave); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu"))));
+      c && h("div", {}, h("button", { class: "link", onclick: () => { abertos.add(c.chave); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente comprador decidiu"))));
   mais.addEventListener("toggle", () => { mais.open ? cartoesAbertos.add(x.sku) : cartoesAbertos.delete(x.sku); });
   return h("li", { class: "cartao" },
     h("div", { class: "sobre" },
@@ -301,7 +301,7 @@ function telaPrecisa() {
   return [
     resumoDoDia(),
     r.sem_decisao > 0 && h("p", { class: "nota" }, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
-      `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente`)),
+      `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente comprador`)),
     ...(painel.pendentes.length ? listagem(painel.pendentes, lista, "", (itens) => agruparPedidos(itens, lista)) : []),
     paraConferir(),
   ];
@@ -414,7 +414,7 @@ function usoDaIA() {
     : `${v.restam ? "Você já usou os seus pedidos à IA ao vivo." : "Os pedidos à IA ao vivo acabaram por hoje."} As decisões gravadas continuam aqui.`);
 }
 
-/* Decisões do agente */
+/* Decisões do agente comprador */
 
 /** O que mais foi proposto para o produto. Cada item tem a própria resposta, que não muda a situação do cartão. */
 function propostas(c) {
@@ -531,9 +531,9 @@ function agruparCasos(casos) {
 
 function telaDecisoes() {
   return [
-    h("h1", {}, "O que foi decidido e por quê"),
+    h("h1", {}, "Decisões do agente comprador"),
     usoDaIA(),
-    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(linhaDoCaso)), "O agente ainda não investigou nenhum produto.", agruparCasos),
+    ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(linhaDoCaso)), "O agente comprador ainda não investigou nenhum produto.", agruparCasos),
     botaoFechar(),
   ];
 }
@@ -661,18 +661,18 @@ function telaHistorico() {
       h("p", { class: "por" }, x.destino),
       h("div", { class: "links" },
         x.mensagem && x.situacao.fase === "aprovada" && copiar(x.mensagem),
-        x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente decidiu"))),
+        x.caso && h("button", { class: "link", onclick: () => { abertos.add(x.caso); ir("decisoes", { busca: x.sku }); } }, "Ver por que o agente comprador decidiu"))),
     h("div", {}, selo(x.situacao),
       resposta(x.situacao),
       h("p", { class: "miudos" }, quando(x) ? `Em ${quando(x)}` : `Decisão do dia ${dia(x.dia)}`)),
     h("div", { class: "valor" }, x.valor ? reais(x.valor) : ""));
   return [
     h("h1", {}, "O que já foi resolvido"),
-    h("p", { class: "apoio" }, "Tudo aqui é simulado: nenhum pedido, preço ou mensagem sai do sistema. A resposta fica gravada, e o agente a leva em conta nos próximos dias. ",
+    h("p", { class: "apoio" }, "Tudo aqui é simulado: nenhum pedido, preço ou mensagem sai do sistema. A resposta fica gravada, e o agente comprador a leva em conta nos próximos dias. ",
       h("button", { class: "link", onclick: () => ir("log") }, "Para ver como a IA pensou, abra o Log da IA")),
     h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
       segmento("pessoas", `Respondidas por pessoas (${inteiro(pessoas.length)})`), segmento("sistema", `Resolvidas pelo sistema (${inteiro(sistema.length)})`)),
-    f.lista === "sistema" && [oQueEhAutomatica(), h("p", { class: "apoio" }, "Aqui ficam as compras. O que foi adiado ou suspenso está em Decisões do agente.")],
+    f.lista === "sistema" && [oQueEhAutomatica(), h("p", { class: "apoio" }, "Aqui ficam as compras. O que foi adiado ou suspenso está em Decisões do agente comprador.")],
     ...listagem(itens, (lista) => h("ul", { class: "lista solta" }, lista.map(linha)),
       f.lista === "sistema" ? "Nenhuma compra foi feita sem aprovação." : "Ninguém respondeu ainda. O que você aprovar ou recusar aparece aqui."),
   ];

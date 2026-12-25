@@ -14,14 +14,14 @@ const partes = () => [...new Set(capitulos.map((c) => c.parte))].map((p) => [p, 
 function indice(aberto) {
   return h("nav", { class: "indice", "aria-label": "Capítulos do manual" },
     partes().map(([nome, dela]) => h("div", {}, h("p", { class: "miudos" }, nome),
-      dela.map((c) => h("a", { href: `#manual/${c.id}`, "aria-current": c === aberto && "page" }, c.titulo)))));
+      dela.map((c) => h("a", { href: `#manual/${c.id}`, "aria-current": c === aberto && "page" }, c.curto || c.titulo)))));
 }
 
 /** No celular, a lista inteira empurraria o texto para baixo. */
 function seletor(aberto) {
   return h("label", { class: "seletor" }, h("span", {}, "Capítulo"),
     h("select", { onchange: (e) => { location.hash = `manual/${e.target.value}`; } },
-      partes().map(([nome, dela]) => h("optgroup", { label: nome }, dela.map((c) => h("option", { value: c.id, selected: c === aberto }, c.titulo))))));
+      partes().map(([nome, dela]) => h("optgroup", { label: nome }, dela.map((c) => h("option", { value: c.id, selected: c === aberto }, c.curto || c.titulo))))));
 }
 
 function nome(p) {
