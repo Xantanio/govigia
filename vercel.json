@@ -4,7 +4,7 @@
   "functions": {
     "app.py": {
       "maxDuration": 300,
-      "excludeFiles": "{testes/**,docs/**,**/*.md}"
+      "excludeFiles": "{testes/**,docs/**,**/*.md,servidor_mcp.py,requirements-mcp.txt}"
     }
   }
 }

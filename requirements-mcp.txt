@@ -1,0 +1,2 @@
+# Só para ligar o GoVigIA ao Claude Desktop (servidor_mcp.py). Fica fora do requirements.txt para não ir para o site.
+mcp==2.4.1
