@@ -21,8 +21,8 @@ def ler_numeros(texto: str) -> list[tuple[str, float, float]]:
     return lidos
 
 
-# "Passo 3", "(3)", "1-2 mostram" e "1:" apontam para os passos da investigação
-_PASSOS = re.compile(r"\bpassos?\s+\d+(?:\s*(?:,|e|a|-)\s*\d+)*|\(\d\)|(?:^|(?<=[.;]\s))\d(?:\s*-\s*\d)?(?=:|\s+(?:mostra|indica))", re.I)
+# "Passo 3", "passo3", "(3)", "1-2 mostram" e "1:" apontam para os passos da investigação
+_PASSOS = re.compile(r"\bpassos?\s*\d+(?:\s*(?:,|e|a|-)\s*\d+)*|\(\d\)|(?:^|(?<=[.;]\s))\d(?:\s*-\s*\d)?(?=:|\s+(?:mostra|indica))", re.I)
 _DECIMAL_COM_PONTO = re.compile(r"(?<![\d.])(\d+)\.(\d{1,2})(?![\d.])")
 SEMANAS = 4  # somar as últimas semanas e comparar com as anteriores é a conta mais comum
 DAS_REGRAS = (180, 30, 40, 90, 14)  # os limites e prazos que estão nas instruções do agente

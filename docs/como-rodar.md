@@ -42,7 +42,7 @@ Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto
 | Garrafa térmica | A venda subiu de patamar |
 | Chaleira de bico fino | Um pedido passou muito do prazo |
 
-Cada caso mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. Por enquanto, as decisões do agente comprador nessa loja são **simuladas por regra**, e a regra erra três das oito: o creme, o spray e a vela. É para casos assim que serve a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
+Cada caso mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. As decisões do agente comprador nessa loja vieram **da IA real** e estão gravadas em `loja/dados/decisoes.jsonl`, então a tela não gasta cota. A IA acertou sete das oito e errou a vela. A regra simples erra três: o creme, o spray e a vela. Os detalhes estão em [resultados](resultados.md#a-loja-da-demonstração). `python -m loja.gravar` refaz a gravação. Sem o arquivo, as decisões são simuladas por regra, e a tela avisa. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
 Para consultar a loja inventada em uma conversa com o Claude Desktop, veja [mcp.md](mcp.md).
 

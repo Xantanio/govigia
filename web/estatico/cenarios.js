@@ -113,7 +113,7 @@ export function telaCenarios(buscarNoServidor, indicador) {
   const controles = h("div", { class: "controles" }), resultado = h("div", { class: "resultado" }, );
   const estado = h("p", { role: "status" }, "Calculando…");
   const alto = h("section", { class: "destaque" }, h("h1", {}, "E se o orçamento ou a Black Friday mudarem?"), estado,
-    h("div", { class: "andamento" }, h("p", {}, "Simulação sem IA. Nada muda no plano de verdade.")));
+    h("div", { class: "andamento" }, h("p", {}, "É só uma conta: o plano não muda.")));
   const numeros = h("div", { class: "dia" }, alto);
   const dentro = () => document.contains(resultado);
 

@@ -171,9 +171,13 @@ CAPITULOS = (
             ("Responda daqui", "O botão Responder leva até a proposta que espera você."),
         ),
         (
+            ("No alto", (
+                ("Casos investigados", "Todos os casos difíceis que o agente analisou, também os que esperam você."),
+                ("Compras que o agente segurou sozinho", "Compras do plano que ele suspendeu ou adiou sem precisar de você, e quanto somam. Não é economia: segurar também pode fazer o produto faltar."),
+            )),
             ("Grupos", (
                 ("Esperam sua resposta", "As decisões que dependem de você."),
-                ("Resolvidos pelo agente", "Os casos que o agente fechou sozinho, como suspender uma compra."),
+                ("Já resolvidos", "Os casos que você já respondeu ou que o agente fechou sozinho."),
                 ("Adiados por regra", "Casos de resposta direta, em que a IA nem é chamada."),
             )),
             ("Por que foi investigado", (

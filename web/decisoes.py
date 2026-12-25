@@ -303,6 +303,8 @@ def caso(decisoes: list[dict]) -> dict:
         "a_conferir": d.get("numeros_a_conferir", []),
         "sinais": [CONFLITOS.get(c, c) for c in d.get("conflitos", [])],
         "sugestao": sugestao_do_plano(d.get("plano")),
+        # O valor da compra que o plano faria e o agente segurou sem esperar uma pessoa.
+        "segurou": (d.get("plano") or {}).get("valor", 0) if d["tipo"] == "segurar" and d["status"] == "executada" and not por_regra else 0,
         "numeros": _numeros(d, vistas),
         "provas": [
             {"titulo": CONSULTAS.get(nome, nome), "fatos": fatos(nome, vistas.get(nome, {})), "dados": dados(nome, vistas.get(nome, {}))}

@@ -208,7 +208,7 @@ TOPICOS = (
     ),
     Topico(
         "simulada", "As decisões desta tela vieram de uma IA?",
-        "O pé da página diz. Quando aparece \"simuladas por regra, sem IA\", as respostas prontas vieram de uma regra. O Log da IA mostra, em cada caso, o modelo usado.",
+        "O pé da página diz. Na loja de exemplo, uma IA real investigou os oito casos uma vez, e as decisões foram gravadas como saíram, com um erro. As compras e as outras ações são simuladas. O Log da IA mostra, em cada caso, o modelo usado.",
         ("decisoes", "log"), ("isso é ia de verdade", "o que é simulada por regra", "qual modelo de ia é usado"), "log",
     ),
     Topico(
