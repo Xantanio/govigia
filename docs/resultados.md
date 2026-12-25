@@ -34,7 +34,7 @@ A margem salva é medida contra não comprar nada, e as três linhas usam a noss
 
 ### O que foi medido com as vendas reais
 
-O replay volta ao passado, decide sem ver o futuro e usa as vendas que de fato aconteceram para dar a nota. **Ele mede o plano de compras, que é regra. As decisões do agente não entram.** Mostramos a margem a mais que o plano ganhou em relação a comprar pela média de vendas.
+O replay volta ao passado, decide sem ver o futuro e usa as vendas que de fato aconteceram para dar a nota. **Ele mede o plano de compras, que é regra. As decisões do agente comprador não entram.** Mostramos a margem a mais que o plano ganhou em relação a comprar pela média de vendas.
 
 **Uma compra para 90 dias.** Escolhemos um valor em que falta dinheiro e repetimos com metade, com 50% a mais e com o dobro:
 
@@ -84,7 +84,7 @@ Produto em alerta de reclamações nunca entra em liquidação: vai para investi
 
 **Os ganhos são suposição.** O histórico só tem um desconto, de 25%, e só na Black Friday. Por isso cada proposta mostra três reações do cliente: fraca, média e forte. Nas 22 liquidações, o ganho sobre manter o preço vai de R$ 24 mil a R$ 1,05 milhão. Essa diferença mostra o quanto ainda não sabemos. Em 19 delas o cálculo sugere 40%, o máximo permitido e acima do que já foi testado.
 
-**Quem decide é uma pessoa.** A rotina propõe até 10 liquidações por dia, das maiores para as menores, e todas esperam aprovação. Uma proposta de compra ou de liquidação é cancelada se o produto entrar em alerta antes da resposta. O agente também pode propor, mas só depois de consultar os cenários.
+**Quem decide é uma pessoa.** A rotina propõe até 10 liquidações por dia, das maiores para as menores, e todas esperam aprovação. Uma proposta de compra ou de liquidação é cancelada se o produto entrar em alerta antes da resposta. O agente comprador também pode propor, mas só depois de consultar os cenários.
 
 ## Leitor de reclamações e alerta
 

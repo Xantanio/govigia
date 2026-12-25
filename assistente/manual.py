@@ -34,7 +34,7 @@ TOPICOS = (
     # Como usar a tela
     Topico(
         "navegar", "Como navego pelo site?",
-        "Use a barra da esquerda. Dia a dia traz o trabalho de quem compra, e Agente de IA mostra como as decisões foram tomadas. O número laranja é quantas decisões esperam você. O nome da seção aberta fica destacado.",
+        "Use a barra da esquerda. Dia a dia traz o trabalho de quem compra, e Agente comprador mostra como as decisões foram tomadas. O número laranja é quantas decisões esperam você. O nome da seção aberta fica destacado.",
         ("manual",), ("como funciona a barra lateral", "onde fica cada coisa", "como mudo de tela", "como troco de seção", "o que é o número laranja", "como navegar"),
     ),
     Topico(
@@ -68,8 +68,8 @@ TOPICOS = (
         (), ("não consigo aprovar", "botão aprovar desativado", "aprovação bloqueada", "o botão não funciona"), "precisa",
     ),
     Topico(
-        "porque_decidiu", "Como vejo por que o agente decidiu?",
-        "Em Precisa de você, abra Ver detalhes e clique em Ver por que o agente decidiu. O mesmo link aparece no Histórico. Em Decisões do agente, clique na linha do produto. Ela abre com o motivo, os números que pesaram e o que os clientes escreveram.",
+        "porque_decidiu", "Como vejo por que o agente comprador decidiu?",
+        "Em Precisa de você, abra Ver detalhes e clique em Ver por que o agente comprador decidiu. O mesmo link aparece no Histórico. Em Decisões do agente comprador, clique na linha do produto. Ela abre com o motivo, os números que pesaram e o que os clientes escreveram.",
         ("decisoes",), ("onde vejo o motivo da decisão", "ver detalhes da decisão", "como abrir uma decisão", "por que o agente decidiu isso"), "decisoes",
     ),
     Topico(
@@ -93,7 +93,7 @@ TOPICOS = (
     ),
     Topico(
         "aprovar", "O que acontece quando eu aprovo?",
-        "A decisão sai da fila, fica gravada com o seu nome e entra no Histórico. O agente a leva em conta nos próximos dias. Tudo é simulado: nenhum pedido, preço ou mensagem sai do sistema.",
+        "A decisão sai da fila, fica gravada com o seu nome e entra no Histórico. O agente comprador a leva em conta nos próximos dias. Tudo é simulado: nenhum pedido, preço ou mensagem sai do sistema.",
         ("precisa", "historico"), ("o que acontece se eu aprovar", "o que o botão aprovar faz", "aprovar compra de verdade", "a compra é feita de verdade", "o pedido é enviado ao fornecedor"), "historico",
     ),
     Topico(
@@ -195,11 +195,11 @@ TOPICOS = (
         f"Quando vender o excesso com desconto traz mais do que guardar. O desconto vai até {L.desconto_maximo:.0%}, sempre precisa de aprovação e nunca vale para produto em alerta. O ganho é suposição: o histórico só tem um desconto, de {P.desconto_black_friday:.0%}, na Black Friday.",
         ("parados",), ("quando liquidar", "qual o maior desconto que posso dar", "qual o desconto máximo", "como funciona a liquidação", "posso fazer promoção"), "parados",
     ),
-    # O agente
+    # O agente comprador
     Topico(
-        "agente", "O que o agente de IA faz?",
-        "Ele investiga só os casos difíceis: alerta de reclamações, alerta que acabou há pouco, pedido atrasado e venda que mudou muito. Consulta vendas, estoque, fornecedor e reclamações, um passo de cada vez, e decide se compra ou segura. Os outros casos seguem por regra.",
-        ("decisoes",), ("o que é o comprador investigador", "onde a ia é usada", "para que serve a ia", "quais casos o agente investiga", "como o agente decide"), "decisoes",
+        "agente", "O que o agente comprador faz?",
+        "Ele investiga só os casos difíceis: alerta de reclamações, alerta que acabou há pouco, pedido atrasado e venda que mudou muito. Consulta vendas, estoque, fornecedor e reclamações, um passo de cada vez, e decide se compra ou segura. Os outros casos seguem por regra. Ele não é a Ajuda: a Ajuda só tira dúvidas e não decide nada.",
+        ("decisoes",), ("o que o agente de ia faz", "o que é o comprador investigador", "quem é o agente comprador", "onde a ia é usada", "para que serve a ia", "quais casos o agente investiga", "como o agente decide"), "decisoes",
     ),
     Topico(
         "erro", "E se a IA errar?",

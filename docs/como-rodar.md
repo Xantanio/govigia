@@ -2,7 +2,7 @@
 
 O caminho curto está no [README](../README.md).
 
-## Tela do comprador
+## A tela
 
 A tela é um aplicativo web que roda no seu computador. As ações são simuladas, e só a Ajuda e a mensagem ao fornecedor podem chamar a IA.
 
@@ -16,7 +16,7 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. A barra da esquerda leva à
 | Seção | O que mostra |
 |---|---|
 | **Precisa de você** | O que responder primeiro (em alerta ou para pedir em até 7 dias). O resto fica em grupos fechados, pela data limite do pedido. Cada produto tem um cartão, com as decisões dele e os detalhes a um clique. No fim, as mensagens de clientes que tentam dar ordens à IA, para uma pessoa ler |
-| **Decisões do agente** | O que o agente investigou e o que uma regra adiou, com o que espera resposta primeiro. Ao abrir uma linha, aparecem o motivo e os números que pesaram. Cada linha tem uma situação, a da etiqueta, e é por ela que o filtro procura |
+| **Decisões do agente comprador** | O que ele investigou e o que uma regra adiou, com o que espera resposta primeiro. Ao abrir uma linha, aparecem o motivo e os números que pesaram. Cada linha tem uma situação, a da etiqueta, e é por ela que o filtro procura |
 | **Plano de compras** | Quanto do orçamento está livre, o prazo de cada pedido e o que ficou de fora. Dá para baixar em Excel ou CSV |
 | **Produtos parados** | Quanto dinheiro está parado, quanto custa guardar e o que fazer. Cada recomendação é um cartão, que filtra a lista |
 | **Cenários** | O que muda nas compras com outro orçamento ou outra Black Friday, as vendas com a previsão e os dias de estoque de cada produto |
@@ -29,7 +29,7 @@ O botão **Ajuda**, em todas as seções, responde dúvidas pelo manual, sem IA,
 
 Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto entrar em alerta de reclamações depois da proposta, a aprovação é bloqueada.
 
-**Com `--demo`**, a tela abre a **Casa Aurora, uma loja que não existe**: 36 produtos, 18 meses de vendas, estoque, compras e reclamações inventados por `python -m loja.gerar`. Oito produtos têm uma história para o agente investigar:
+**Com `--demo`**, a tela abre a **Casa Aurora, uma loja que não existe**: 36 produtos, 18 meses de vendas, estoque, compras e reclamações inventados por `python -m loja.gerar`. Oito produtos têm uma história para o agente comprador investigar:
 
 | Produto | O que há para descobrir |
 |---|---|
@@ -42,7 +42,7 @@ Cada resposta fica gravada com o nome da pessoa, a hora e o motivo. Se o produto
 | Garrafa térmica | A venda subiu de patamar |
 | Chaleira de bico fino | Um pedido passou muito do prazo |
 
-Cada caso mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. Por enquanto, as decisões do agente nessa loja são **simuladas por regra**, e a regra erra três das oito: o creme, o spray e a vela. É para casos assim que serve a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
+Cada caso mostra o que houve, tirado dos dados, e diz se a decisão confere com a resposta certa. O agente nunca vê essa resposta. Por enquanto, as decisões do agente comprador nessa loja são **simuladas por regra**, e a regra erra três das oito: o creme, o spray e a vela. É para casos assim que serve a IA. `python -m loja.gravar` usa a IA real e grava as decisões, que passam a aparecer na tela sem gastar cota. `--recomecar` apaga as respostas dadas. **Sem `--demo`**, a tela usa `decisoes.jsonl`, criado por `python -m agente rodar`.
 
 Sem `--demo`, os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela só responde no próprio computador.
 
@@ -85,4 +85,4 @@ python -m agente aprovar 12 --por "Seu nome"
 
 `leituras.jsonl` é gerado pelo leitor. Sem `--simulado` ou `--sem-ia`, o agente chama a IA configurada e usa de 3 a 8 chamadas por caso.
 
-O leitor e o agente precisam das variáveis de IA mostradas em `.env.example`. Para trocar de modelo ou provedor, basta mudar essas variáveis.
+O leitor e o agente comprador precisam das variáveis de IA mostradas em `.env.example`. Para trocar de modelo ou provedor, basta mudar essas variáveis.

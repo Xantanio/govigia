@@ -94,9 +94,9 @@ def destino(d: dict) -> str:
     if d["tipo"] == "comprar":
         if aprovada:
             return f"Usa {valor} do orçamento. Nos próximos dias, o plano conta com ela como pedido a caminho."
-        return f"{valor} voltam para o orçamento. O agente pode propor de novo em outro dia."
+        return f"{valor} voltam para o orçamento. O agente comprador pode propor de novo em outro dia."
     if d["tipo"] == "liquidar":
-        return ("O desconto fica autorizado." if aprovada else "O preço continua o mesmo.") + " O agente não propõe de novo por 30 dias."
+        return ("O desconto fica autorizado." if aprovada else "O preço continua o mesmo.") + " O agente comprador não propõe de novo por 30 dias."
     if d["tipo"] == "pausar_venda":
         return "A ordem de pausar a venda fica registrada." if aprovada else "O produto continua à venda."
     if d["tipo"] == "avisar_fornecedor":

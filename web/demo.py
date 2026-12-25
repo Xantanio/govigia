@@ -16,7 +16,7 @@ from leitor.alerta import alertas
 from web.decisoes import casos
 
 AVISO = "Decisões simuladas por regra, sem IA."
-AVISO_GRAVADAS = "As decisões do agente vieram de uma IA real e foram gravadas."
+AVISO_GRAVADAS = "As decisões do agente comprador vieram de uma IA real e foram gravadas."
 DIAS_DE_BUSCA = 90
 
 

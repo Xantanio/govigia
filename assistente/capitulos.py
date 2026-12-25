@@ -18,9 +18,10 @@ class Capitulo:
     abrir: str = ""  # a seção de que o capítulo trata
     parte: str = ""  # em que parte do índice fica
     imagem: str = ""  # descrição do recorte em web/estatico/manual/<id>.webp
+    curto: str = ""  # o nome no índice, quando a parte já diz o resto
 
 
-COMECO, DIA, AGENTE, CONSULTA = "Comece aqui", "Dia a dia", "Agente de IA", "Para consultar"
+COMECO, DIA, AGENTE, CONSULTA = "Comece aqui", "Dia a dia", "Agente comprador", "Para consultar"
 CAPITULOS = (
     Capitulo(
         "inicio", "Primeiros passos",
@@ -32,7 +33,7 @@ CAPITULOS = (
         ),
         (("Onde fica cada coisa", (
             ("Dia a dia", "Precisa de você, Plano de compras, Produtos parados, Cenários e Histórico."),
-            ("Agente de IA", "Decisões do agente e Log da IA."),
+            ("Agente comprador", "Decisões, com o que ele e as regras resolveram, e Log da IA."),
             ("Ajuda", "O botão no canto de baixo, em todas as seções. Tem perguntas prontas e um campo para escrever a sua."),
             ("Pé da barra", "Este manual, o último dia dos dados e o dia a partir do qual os prazos são contados."),
             ("Pé da página", "Diz de onde vieram os dados e as decisões. No site publicado, tem também o botão Recomeçar."),
@@ -50,7 +51,7 @@ CAPITULOS = (
         (("O que há na tela", (
             ("Resumo no alto", "Quantas decisões vêm primeiro e quantas você já respondeu. Ao lado, os produtos em alerta, as compras cortadas pelo orçamento e o dinheiro parado. Clique em um deles para ver a lista."),
             ("Um cartão por produto", "As decisões sobre o mesmo produto ficam juntas. Cada uma tem a própria resposta."),
-            ("Ver detalhes", "Os números, por que a decisão precisa de você, a mensagem ao fornecedor e o caminho até a investigação do agente."),
+            ("Ver detalhes", "Os números, por que a decisão precisa de você, a mensagem ao fornecedor e o caminho até a investigação do agente comprador."),
             ("Filtros", "Marca, fornecedor e tipo. O botão mostra quantos estão valendo."),
             ("Pedir até, Pedir depois de", "O resto das compras, separado pela data limite do pedido. Clique no grupo para abrir."),
             ("Liquidar estoque parado", "Os descontos propostos para produtos com estoque demais."),
@@ -93,7 +94,7 @@ CAPITULOS = (
             ("Situação de cada compra", (
                 ("Comprada", "Valeu na hora ou foi aprovada.", "selo feita"),
                 ("Aguardando aprovação", "Está na fila de Precisa de você.", "selo espera"),
-                ("Compra adiada", "O agente ou uma regra decidiu não comprar agora.", "selo adiada"),
+                ("Compra adiada", "O agente comprador ou uma regra decidiu não comprar agora.", "selo adiada"),
                 ("Compra suspensa", "Parou por causa das reclamações dos clientes.", "selo suspensa"),
             )),
             ("Sinais", (
@@ -162,8 +163,8 @@ CAPITULOS = (
         ("guardado", "desfazer"), "historico", DIA,
     ),
     Capitulo(
-        "decisoes", "Decisões do agente",
-        "Mostra o que o agente investigou, o que decidiu e por quê.",
+        "decisoes", "Decisões do agente comprador",
+        "Mostra o que o agente comprador investigou, o que decidiu e por quê.",
         (
             ("Clique na linha", "Ela abre com o motivo, os números que pesaram e as mensagens dos clientes."),
             ("Veja quem decidiu", "O agente cuida dos casos difíceis. Os simples seguem uma regra."),
@@ -187,11 +188,11 @@ CAPITULOS = (
             )),
         ),
         ("agente", "porque_decidiu", "erro", "alerta", "ao_vivo", "em_alerta"), "decisoes", AGENTE,
-        "Uma decisão fechada: o que houve com o produto, o que foi decidido e a situação",
+        "Uma decisão fechada: o que houve com o produto, o que foi decidido e a situação", curto="Decisões",
     ),
     Capitulo(
         "log", "Log da IA",
-        "Mostra, passo a passo, como a IA chegou a cada decisão. Serve para conferir o trabalho dela.",
+        "Mostra, passo a passo, como a IA do agente comprador chegou a cada decisão. Serve para conferir o trabalho dela.",
         (
             ("Siga os passos", "Clique em uma linha para ver o que a IA consultou, em ordem."),
             ("Compare os dois lados", "De um lado, o que ela escreveu. Do outro, os dados que recebeu."),
@@ -251,7 +252,7 @@ def pagina() -> list[dict]:
     """O manual pronto para a tela. Pergunta que depende dos dados de agora vira um atalho para a Ajuda."""
     return [
         {
-            "id": c.id, "titulo": c.titulo, "texto": c.texto, "abrir": c.abrir, "parte": c.parte, "imagem": c.imagem,
+            "id": c.id, "titulo": c.titulo, "curto": c.curto, "texto": c.texto, "abrir": c.abrir, "parte": c.parte, "imagem": c.imagem,
             "essencial": [{"nome": n, "explica": e} for n, e in c.essencial],
             "grupos": [{"titulo": g, "partes": [{"nome": n, "explica": e, "classe": "".join(classe)} for n, e, *classe in partes]} for g, partes in c.grupos],
             "perguntas": [{"pergunta": t.pergunta, "resposta": t.resposta} for t in (POR_ID[i] for i in c.topicos) if not t.consulta],
