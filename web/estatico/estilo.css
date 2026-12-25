@@ -135,6 +135,14 @@ p, h2, h3, li, td b { overflow-wrap: anywhere; }
 .botao.sim { background: var(--acao); color: #fff; box-shadow: 0 1px 3px #20265c4d; }
 .botao.sim:hover { background: var(--acao-escuro); }
 .botao.nao { background: var(--coral); color: #fff; }
+.baixar { position: relative; }
+.baixar > .botao { display: flex; align-items: center; gap: 9px; }
+.baixar > .botao::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.menu-baixar { position: absolute; top: calc(100% + 6px); right: 0; z-index: 3; width: min(310px, calc(100vw - 32px)); padding: 6px; border-radius: 14px; background: var(--folha); box-shadow: var(--sombra-alta), 0 0 0 1px var(--linha); }
+.menu-baixar.a-esquerda { right: auto; left: 0; }
+.menu-baixar button { display: block; width: 100%; border: 0; border-radius: 9px; padding: 10px 12px; background: none; text-align: left; }
+.menu-baixar strong, .menu-baixar span { display: block; } .menu-baixar strong { color: var(--tinta); } .menu-baixar span { margin-top: 2px; color: var(--suave); font-size: 13px; }
+.menu-baixar button:hover, .menu-baixar button:focus-visible { background: var(--apoio); }
 .botao:disabled { background: var(--apoio); color: var(--suave); box-shadow: none; cursor: not-allowed; }
 .mais { display: block; margin: 24px auto 0; background: var(--folha); box-shadow: var(--sombra); }
 .vazio { background: var(--apoio); border-radius: var(--canto); padding: 44px 32px; text-align: center; }

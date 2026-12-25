@@ -17,11 +17,11 @@ O navegador abre sozinho em `http://127.0.0.1:8000`. A barra da esquerda leva à
 |---|---|
 | **Precisa de você** | O que responder primeiro (em alerta ou para pedir em até 7 dias). O resto fica em grupos fechados, pela data limite do pedido. Cada produto tem um cartão, com as decisões dele e os detalhes a um clique. No fim, as mensagens de clientes que tentam dar ordens à IA, para uma pessoa ler |
 | **Decisões do agente** | O que o agente investigou e o que uma regra adiou, com o que espera resposta primeiro. Ao abrir uma linha, aparecem o motivo e os números que pesaram. Cada linha tem uma situação, a da etiqueta, e é por ela que o filtro procura |
-| **Plano de compras** | Quanto do orçamento está livre, o prazo de cada pedido e o que ficou de fora. Dá para baixar em Excel |
+| **Plano de compras** | Quanto do orçamento está livre, o prazo de cada pedido e o que ficou de fora. Dá para baixar em Excel ou CSV |
 | **Produtos parados** | Quanto dinheiro está parado, quanto custa guardar e o que fazer. Cada recomendação é um cartão, que filtra a lista |
 | **Cenários** | O que muda nas compras com outro orçamento ou outra Black Friday, as vendas com a previsão e os dias de estoque de cada produto |
 | **Histórico** | O que foi aprovado, recusado ou resolvido pelo sistema, com quem respondeu, quando, o motivo e o que muda |
-| **Log da IA** | Como a IA chegou a cada decisão: o que escreveu, o que consultou, o que propôs, o que o validador fez, o tempo e os tokens. Dá para baixar em CSV |
+| **Log da IA** | Como a IA chegou a cada decisão: o que escreveu, o que consultou, o que propôs, o que o validador fez, o tempo e os tokens. Dá para baixar em Excel ou CSV |
 
 Em todas as listas, o botão **Filtros** abre os filtros e mostra quantos estão valendo.
 

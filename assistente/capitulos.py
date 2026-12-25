@@ -86,10 +86,9 @@ CAPITULOS = (
             ("Confira o que ficou fora", "Fora do orçamento traz o que valeria comprar a mais se houvesse dinheiro."),
         ),
         (
-            ("Baixar em Excel", (
-                ("Compras do plano", "Uma linha por produto, com fornecedor, prazo, quantidade, valor, situação e quem respondeu."),
-                ("Fora do orçamento", "O que valeria comprar a mais."),
-                ("Sobre", "O período, o orçamento e a origem dos dados."),
+            ("Baixar o plano", (
+                ("Excel", "As duas listas completas, cada uma em uma aba, com totais. A aba Sobre traz o período, o orçamento e a origem dos dados."),
+                ("CSV", "Só a lista aberta na tela, completa e sem totais. Serve para levar a outro sistema."),
             )),
             ("Situação de cada compra", (
                 ("Comprada", "Valeu na hora ou foi aprovada.", "selo feita"),
@@ -196,7 +195,7 @@ CAPITULOS = (
         (
             ("Siga os passos", "Clique em uma linha para ver o que a IA consultou, em ordem."),
             ("Compare os dois lados", "De um lado, o que ela escreveu. Do outro, os dados que recebeu."),
-            ("Leve para o Excel", "Baixar CSV traz as investigações da lista, já com os filtros."),
+            ("Baixe o que está na lista", "Baixar traz as investigações da lista, já com os filtros, em Excel ou em CSV."),
         ),
         (("Resultado de cada investigação", (
             ("Liberada pelo validador", "Passou nas contas e valeu na hora.", "selo feita"),

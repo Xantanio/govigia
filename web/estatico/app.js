@@ -1,7 +1,7 @@
 // Todo texto entra na página por textContent: nada que venha da IA ou dos dados vira código.
 import { ligarAssistente } from "./assistente.js";
 import { telaCenarios, usarCenario } from "./cenarios.js";
-import { montarCsv } from "./csv.js";
+import { menuBaixar } from "./baixar.js";
 import { opcoesDeSituacao, opcoesDeTipo, passaNaSituacao, passaNoTipo } from "./filtros.js";
 import { focarCapitulo, telaManual } from "./manual.js";
 import { contar, dia, h, inteiro, reais, semMovimento } from "./pecas.js";
@@ -545,23 +545,19 @@ function barraDePartes(partes, total, descricao) {
     partes.map(([classe, valor]) => { const i = h("i", { class: classe }); i.style.width = `${total ? (100 * valor) / total : 0}%`; return i; }));
 }
 
-function baixar(conteudo, nome) {
-  const endereco = URL.createObjectURL(conteudo);
-  h("a", { href: endereco, download: nome }).click();
-  setTimeout(() => URL.revokeObjectURL(endereco), 10000);
-}
-
-async function baixarPlano(e) {
-  const botao = e.currentTarget;
-  botao.disabled = true;
+/** Pede o arquivo ao servidor. Os dados são os da tela, com as respostas dadas até agora. */
+async function baixar(tela, formato, nome, pedido) {
   try {
-    const r = await fetch("/api/plano.xlsx", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estado: copia }) });
+    const r = await fetch(`/api/baixar/${tela}.${formato}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...pedido, fuso: -new Date().getTimezoneOffset(), estado: copia }),
+    });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Não deu para montar o arquivo. Tente de novo.");
-    baixar(await r.blob(), `plano-de-compras-${painel.hoje}.xlsx`);
+    const endereco = URL.createObjectURL(await r.blob());
+    h("a", { href: endereco, download: `${nome}-${painel.hoje}.${formato}` }).click();
+    setTimeout(() => URL.revokeObjectURL(endereco), 10000);
   } catch (erro) {
     aviso(semResposta(erro));
-  } finally {
-    botao.disabled = false;
   }
 }
 
@@ -596,7 +592,10 @@ function telaPlano() {
     h("div", { class: "cabeca" },
       h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
         segmento("plano", `No plano (${inteiro(painel.plano.length)})`), segmento("fora", `Fora do orçamento (${inteiro(painel.fora.length)})`)),
-      painel.plano.length + painel.fora.length > 0 && h("button", { class: "botao", title: "As duas listas completas, sem os filtros da tela", onclick: baixarPlano }, "Baixar em Excel")),
+      painel.plano.length + painel.fora.length > 0 && menuBaixar([
+        ["Excel", "As duas listas completas, em abas", () => baixar("plano", "xlsx", "plano-de-compras")],
+        ["CSV", `Só a lista aberta: ${fora ? "Fora do orçamento" : "No plano"}`, () => baixar("plano", "csv", fora ? "fora-do-orcamento" : "plano-de-compras", { lista: f.lista })],
+      ])),
     fora && h("p", { class: "miudos" }, "O que valeria comprar a mais se houvesse orçamento. Um produto pode ter entrado só em parte. ",
       h("a", { class: "link", href: "#cenarios" }, "Testar outro orçamento")),
     ...listagem(itens, tabela, fora ? "Tudo coube no orçamento." : "Nenhuma compra no plano."),
@@ -713,16 +712,11 @@ function linhaDoLog(x) {
   return no;
 }
 
-function baixarLog() {
-  const itens = aplicar(painel.log);
-  baixar(new Blob([montarCsv(itens, painel.produtos)], { type: "text/csv;charset=utf-8" }), `log-da-ia-${painel.hoje}.csv`);
-  aviso(`${contar(itens.length, "investigação", "investigações")} no arquivo.`);
-}
-
 function telaLog() {
   return [
     h("div", { class: "cabeca" }, h("h1", {}, "Como a IA chegou a cada decisão"),
-      painel.log.length > 0 && h("button", { class: "botao", onclick: baixarLog }, "Baixar CSV")),
+      painel.log.length > 0 && menuBaixar([["Excel", "xlsx"], ["CSV", "csv"]].map(([nome, formato]) =>
+        [nome, "As investigações da lista, com os filtros", () => baixar("log", formato, "log-da-ia", { chaves: aplicar(painel.log).map((x) => x.chave) })]))),
     h("p", { class: "apoio" }, "O texto da IA ajuda a conferir a decisão, mas não prova tudo o que pesou nela. Por isso, os dados que ela recebeu aparecem ao lado. ",
       h("button", { class: "link", onclick: () => ir("historico") }, "As respostas das pessoas estão no Histórico")),
     ...listagem(painel.log, (lista) => h("div", { class: "log" }, lista.map(linhaDoLog)), "A IA ainda não investigou nenhum produto."),

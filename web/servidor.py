@@ -3,6 +3,7 @@
 import json
 import mimetypes
 from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
@@ -49,6 +50,15 @@ class Pergunta(BaseModel):
     topico: str | None = Field(default=None, max_length=40)
     pergunta: str = Field(default="", max_length=TAMANHO_DA_PERGUNTA)
     secao: str = Field(default="", max_length=20)
+    estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
+
+
+class Pedido(BaseModel):
+    """O que vai no arquivo. Os dados saem do servidor: o navegador só diz qual lista está aberta."""
+
+    lista: Literal["plano", "fora"] = "plano"
+    chaves: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, max_length=2000)  # as investigações da tela
+    fuso: int = Field(default=0, ge=-840, le=840)  # minutos a somar à hora universal
     estado: str | None = Field(default=None, max_length=TAMANHO_MAXIMO)
 
 
@@ -103,11 +113,19 @@ def criar_app(painel: Painel, enderecos=LOCAIS, visitas: Visitas | None = None, 
     def dados():
         return montar()
 
-    @app.post("/api/plano.xlsx")
-    def plano_em_excel(v: Visita):
-        """O plano com as respostas de agora. No link público, as do visitante chegam no pedido."""
-        dados = painel.dados(abrir(v.estado) if visitas else None)
-        return Response(planilha.montar(dados), media_type=planilha.TIPO)
+    @app.post("/api/baixar/{tela}.{formato}")
+    def baixar(tela: Literal["plano", "log"], formato: Literal["xlsx", "csv"], p: Pedido):
+        """O plano ou o log, com as respostas de agora. No link público, as do visitante chegam no pedido."""
+        dados = painel.dados(abrir(p.estado) if visitas else None)
+        em_excel = formato == planilha.EXCEL
+        if tela == "log":
+            abas, leia = [planilha.log(dados, p.chaves, p.fuso)], planilha.LEIA_O_LOG
+        elif em_excel:
+            abas, leia = [planilha.plano(dados), planilha.fora(dados)], planilha.LEIA_O_PLANO
+        else:  # o CSV não tem abas: vai a lista aberta na tela
+            abas, leia = [planilha.plano(dados) if p.lista == "plano" else planilha.fora(dados)], ""
+        conteudo = planilha.em_excel(abas, dados, leia) if em_excel else planilha.em_csv(abas[0])
+        return Response(conteudo, media_type=planilha.TIPOS[formato])
 
     @app.get("/api/cenario")
     def cenario(
