@@ -138,6 +138,7 @@ agente/         investigação, decisão, memória e rotina do dia
 modelos/        conexão com cada provedor de IA
 validador/      limites e níveis de autonomia
 avaliacao/      medições, situações de resposta conhecida e notas
+assistente/     manual, consultas e respostas da Ajuda
 loja/           a loja inventada da demonstração e o gerador dela
 web/            tela do usuário
 testes/         testes automáticos
