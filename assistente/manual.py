@@ -74,7 +74,7 @@ TOPICOS = (
     ),
     Topico(
         "ao_vivo", "Posso pedir uma nova investigação ao agente?",
-        "Pode, quando o botão Pedir nova investigação ao agente aparece dentro de um caso, no site publicado. Ele usa a IA real. Leva de 1 a 3 minutos, e os pedidos por dia são limitados. Sem o botão, a IA ao vivo está desligada ou o caso já foi respondido.",
+        "Pode, quando o botão Pedir nova investigação ao agente aparece dentro de um caso, no site publicado. Ele usa a IA real. Leva de 1 a 3 minutos, e os pedidos por dia são limitados. A resposta pode ser diferente da gravada, porque a IA varia. Sem o botão, a IA ao vivo está desligada ou o caso já foi respondido.",
         (), ("investigar agora com a ia", "como rodar o agente", "como pedir uma nova investigação", "ia ao vivo"), "decisoes",
     ),
     # O que olhar no dia

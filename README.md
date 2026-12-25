@@ -4,9 +4,9 @@
 
 > **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada. As decisões do agente comprador são de uma IA real e já vêm gravadas. Dentro de um caso, o botão **Investigar agora com a IA** chama o agente ao vivo, até 10 vezes por dia. Para ver no seu computador, siga [Como rodar](#como-rodar).
 
-![Tela com as decisões do agente comprador](docs/tela-decisoes.png)
+![Tela Decisões com o caso do creme para mãos aberto: a compra suspensa, o motivo da IA e o botão Investigar agora com a IA](docs/tela-decisoes.png)
 
-*As decisões que esperam resposta vêm primeiro. Nas marcadas com "Uma regra simples erraria", a IA acertou onde a conta fixa mandaria comprar.*
+*Um caso aberto, com a decisão gravada da IA. Uma regra simples mandaria comprar este creme; a IA viu que a irritação voltou depois de cada entrega e segurou. O botão **Investigar agora com a IA** refaz a investigação ao vivo e aparece no site publicado.*
 
 ## O problema
 
