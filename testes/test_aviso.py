@@ -78,3 +78,9 @@ def test_redis_fora_do_ar_avisa_mesmo_sem_poder_anotar(enviados, monkeypatch):
 def test_so_aceita_o_slack(url, capsys):
     assert aviso_do_ambiente({"GOVIGIA_AVISO_URL": url}) is sem_aviso
     assert "exemplo" not in capsys.readouterr().out
+
+
+def test_os_logs_dizem_se_o_aviso_esta_ligado_sem_mostrar_o_endereco(capsys):
+    assert isinstance(aviso_do_ambiente({"GOVIGIA_AVISO_URL": SLACK}), Aviso)
+    saida = capsys.readouterr().out
+    assert "Aviso de falha ligado" in saida and "token-secreto" not in saida

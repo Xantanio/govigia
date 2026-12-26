@@ -56,7 +56,7 @@ Quando a IA falha, o visitante vê a decisão gravada, o manual ou o texto padr�
    .venv\Scripts\python -m web.aviso
    ```
 
-3. No Vercel, crie `GOVIGIA_AVISO_URL` com o mesmo endereço, marcada como **Sensitive**, e use **Redeploy**.
+3. No Vercel, crie `GOVIGIA_AVISO_URL` com o mesmo endereço, do tipo **Secret**, só em **Production**, e use **Redeploy**. Para conferir, abra o site e procure em **Logs** a frase "Aviso de falha ligado". Ela aparece quando o servidor liga.
 
 Esse endereço vale como uma senha: quem o tem escreve no seu canal. O aviso diz onde e por que falhou, sem chave e sem o que o visitante escreveu. A mesma falha avisa uma vez a cada 6 horas. Se a cota gratuita do provedor acabar, vem um aviso por dia, dizendo que não é defeito. O limite de 10 investigações do site não gera aviso. O endereço errado também não: nesse caso, o motivo fica só nos logs do Vercel.
 

@@ -85,9 +85,12 @@ class Aviso:
 def aviso_do_ambiente(ambiente: Mapping[str, str], primeira_vez: Callable[[str, int], bool] | None = None) -> Avisar:
     url = ambiente.get("GOVIGIA_AVISO_URL")
     if not url:
+        print("Sem GOVIGIA_AVISO_URL: ninguém é avisado se a IA falhar.")
         return sem_aviso
     try:
-        return Aviso(url.strip(), primeira_vez)
+        aviso = Aviso(url.strip(), primeira_vez)
+        print("Aviso de falha ligado: vai para o Slack.")
+        return aviso
     except ValueError as erro:  # sem mostrar o endereço, que vale como uma senha
         print(f"GOVIGIA_AVISO_URL: {erro}")
         return sem_aviso
