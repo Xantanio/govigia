@@ -283,3 +283,12 @@ def test_link_publico_recusa_dados_de_fora(capsys):
     with pytest.raises(SystemExit):
         main(["--publico", "--estoque", "outra/pasta"])
     assert "só a loja inventada" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("modelo, esperado", [(SemCota(), LimiteAtingido), (OutraDecisao(), None)])
+def test_investigacao_que_falha_avisa_quem_cuida_do_site(painel, modelo, esperado):
+    avisos = []
+    ao_vivo = AoVivo([modelo], CotaLocal(), avisar=lambda onde, falha: avisos.append((onde, type(falha))))
+    cliente = TestClient(criar_app(painel, visitas=Visitas(Registro(painel.registro), SEGREDO), ao_vivo=ao_vivo), base_url="http://localhost")
+    investigar(cliente)
+    assert avisos == ([("Investigação ao vivo", esperado)] if esperado else [])

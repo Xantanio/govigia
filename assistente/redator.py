@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from agente.fornecedor import Ocorrencia
 from assistente.conversa import com_prazo, numeros_soltos, perguntar, quem_atende
 from modelos import ErroDoModelo, Modelo
+from web.aviso import Avisar, sem_aviso
 from web.cota import CotaLocal, CotaRedis, NaoPode
 
 TAMANHO_DA_MENSAGEM = 1200
@@ -40,8 +41,8 @@ _SOBRANDO = re.compile(r"https?://|www\.|@|\[|\]|\{|\}|<|>|R\$|%")
 class Redator:
     """``modelos`` vazio ou sem ``cota``: só o texto padrão."""
 
-    def __init__(self, modelos: Sequence[Modelo] = (), cota: CotaLocal | CotaRedis | None = None):
-        self._modelos, self.cota = list(modelos), cota
+    def __init__(self, modelos: Sequence[Modelo] = (), cota: CotaLocal | CotaRedis | None = None, avisar: Avisar = sem_aviso):
+        self._modelos, self.cota, self._avisar = list(modelos), cota, avisar
 
     @property
     def tem_ia(self) -> bool:
@@ -74,6 +75,7 @@ class Redator:
             r = perguntar([com_prazo(m, prazo) for m in self._modelos], json.dumps(quadro, ensure_ascii=False), INSTRUCOES)
         except ErroDoModelo as erro:
             print(f"O redator ficou sem resposta: {type(erro).__name__}")
+            self._avisar("Mensagem ao fornecedor", erro)
             return ficou("A IA não respondeu agora.")
         finally:
             self.cota.soltar(ficha)

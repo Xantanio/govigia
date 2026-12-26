@@ -101,6 +101,19 @@ class CotaRedis:
         self._regra, self._por_dia = regra, regra.por_dia if por_dia is None else por_dia
         self._ocupada = "govigia:ocupada" if regra is INVESTIGACOES else f"govigia:ocupada:{regra.nome}"
         self._lido: tuple[float, date, int] | None = None
+        self.avisar: Callable[[str, str], None] | None = None  # sem o Redis, a IA fica desligada, e o visitante só nota que o botão sumiu
+
+    def _sem_resposta(self, erro: Exception) -> None:
+        print(f"O Redis não respondeu: {type(erro).__name__}")
+        if self.avisar:
+            self.avisar("Contagem de uso da IA", "o Redis não respondeu, e a IA fica desligada até ele voltar")
+
+    def primeira_vez(self, assunto: str, segundos: int) -> bool:
+        """Se ninguém anotou este assunto no período. Vale para todos os servidores. Sem resposta, conta como primeira."""
+        try:
+            return self._pedir("SET", f"govigia:aviso:{assunto}", 1, "NX", "EX", segundos) == "OK"
+        except (OSError, ValueError, KeyError, TypeError):
+            return True
 
     def _pedir(self, *comando) -> object:
         pedido = urllib.request.Request(
@@ -121,7 +134,7 @@ class CotaRedis:
         try:
             restam = max(self._por_dia - int(self._pedir("GET", self._do_dia()) or 0), 0)
         except (OSError, ValueError, KeyError, TypeError) as erro:
-            print(f"O Redis não respondeu: {type(erro).__name__}")
+            self._sem_resposta(erro)
             return None
         self._lido = agora, dia, restam
         return restam
@@ -131,7 +144,7 @@ class CotaRedis:
         try:
             n = int(self._pedir("EVAL", RESERVAR, 2, self._ocupada, self._do_dia(), ficha, self._por_dia, self._regra.validade))
         except (OSError, ValueError, KeyError, TypeError) as erro:
-            print(f"O Redis não respondeu: {type(erro).__name__}")
+            self._sem_resposta(erro)
             raise NaoPode(self._regra.fora_do_ar) from None
         self._lido = None
         if n < 0:
@@ -142,7 +155,7 @@ class CotaRedis:
         try:
             self._pedir("EVAL", SOLTAR, 1, self._ocupada, ficha)
         except (OSError, ValueError, KeyError, TypeError) as erro:  # a validade solta sozinha
-            print(f"O Redis não respondeu: {type(erro).__name__}")
+            self._sem_resposta(erro)
 
 
 def cota_do_ambiente(ambiente: Mapping[str, str], regra: Regra = INVESTIGACOES) -> CotaLocal | CotaRedis | None:
