@@ -135,7 +135,7 @@ Cada investigação guarda a versão das instruções e, em cada chamada, o mode
 - O **resumo** no alto da tela traz as médias por investigação e só conta o que a IA fez.
 - As respostas da Ajuda e a mensagem ao fornecedor ainda não registram modelo, tokens nem custo.
 - O log não guarda chaves nem mensagens de clientes.
-- No link público, a investigação ao vivo que falha não entra no log, porque a decisão anterior continua valendo.
+- No link público, a investigação ao vivo que falha não entra no log, porque a decisão anterior continua valendo. Quem cuida do site recebe um aviso no Slack, com o lugar e o motivo da falha.
 - O texto da IA em cada passo ajuda a conferir a decisão, mas não prova tudo o que pesou nela.
 
 ## O que o agente comprador pode fazer
@@ -176,4 +176,4 @@ O agente comprador conversa com qualquer modelo pela mesma interface: trocar de 
 - A chave da IA fica só nas variáveis do servidor. Se ela faltar ou a cota acabar, as decisões prontas continuam na tela.
 - Só a loja inventada pode ser publicada: o comando recusa outra pasta de dados.
 
-A publicação é no Vercel, a partir de `app.py` e `vercel.json`. Lá, cada pedido pode cair em um servidor diferente, então a conta do dia fica em um Redis (Upstash). Sem ele, a IA ao vivo fica desligada e o resto funciona. O passo a passo está em [publicar-no-vercel.md](publicar-no-vercel.md).
+A publicação é no Vercel, a partir de `app.py` e `vercel.json`. Lá, cada pedido pode cair em um servidor diferente, então a conta do dia fica em um Redis (Upstash). Sem ele, a IA ao vivo fica desligada e o resto funciona. Se a IA ou o Redis falhar, `web/aviso.py` avisa no Slack, uma vez por falha a cada 6 horas. O passo a passo está em [publicar-no-vercel.md](publicar-no-vercel.md).

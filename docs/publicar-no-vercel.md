@@ -27,7 +27,7 @@ O link já funciona assim, com as decisões prontas e sem gastar IA.
    |---|---|
    | `GOVIGIA_IA_URL` | `https://api.groq.com/openai/v1` |
    | `GOVIGIA_IA_MODELO` | `openai/gpt-oss-120b` |
-   | `GOVIGIA_IA_CHAVE` | a chave do Groq, marcada como **Sensitive** |
+   | `GOVIGIA_IA_CHAVE` | a chave do Groq, do tipo **Secret** |
 
 3. Em **Deployments**, use **Redeploy** na publicação mais recente. As variáveis novas só valem depois disso.
 
@@ -43,7 +43,7 @@ O botão Ajuda já responde pelo manual, sem nada disto. Para as outras pergunta
 |---|---|
 | `GOVIGIA_ASSISTENTE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | `GOVIGIA_ASSISTENTE_MODELO` | `gemini-3.5-flash-lite` |
-| `GOVIGIA_ASSISTENTE_CHAVE` | a chave do Gemini, marcada como **Sensitive** |
+| `GOVIGIA_ASSISTENTE_CHAVE` | a chave do Gemini, do tipo **Secret** |
 
 No plano gratuito do Gemini, o Google pode usar e ler o que é enviado, e o serviço não pode atender quem está na União Europeia, no Reino Unido ou na Suíça ([termos](https://ai.google.dev/gemini-api/terms)). Por isso a tela pede para não escrever dados pessoais, e a IA só responde a visitantes do Brasil. Os outros usam o manual.
 
