@@ -69,7 +69,7 @@ Se a IA falhar, a cota acabar ou o texto não passar na conferência, vale o tex
 
 ## Leitor de reclamações e alerta
 
-1. Junta o que o cliente escreveu em cada conversa e troca CPF, telefone, cartão, e-mail, CEP e número do pedido por marcas como `[CPF]`. Só então o texto vai para a IA.
+1. Junta o que o cliente escreveu em cada conversa e troca CPF, telefone, cartão, e-mail, CEP e número do pedido por marcas como `[CPF]`. Nome e endereço também saem, quando há uma pista clara, como "me chamo" ou "Rua ..., 120". Só então o texto vai para a IA. Ainda passam: nome solto na frase, sobrenome em minúsculas, endereço sem o tipo da rua, cidade e RG. Esconder toda palavra com maiúscula levaria junto o produto e o defeito.
 2. A IA responde três perguntas: a embalagem falhou? Alguém teve reação ao produto? O texto tenta dar ordens à IA? Se ela não responder direito, a conversa fica como **não lida**, e nunca como "sem queixa".
 3. Cada leitura fica guardada, sem o texto do cliente, para não pagar duas vezes.
 4. A mensagem que tenta dar ordens à IA não conta como queixa, porque a marca pode ser o que o cliente mandou escrever. Ela aparece inteira em "Precisa de você", por 90 dias, para uma pessoa ver se há uma reclamação de verdade. Nos primeiros 14 dias, toda compra daquele produto espera aprovação.

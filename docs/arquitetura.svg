@@ -20,7 +20,7 @@
 <rect x="470" y="115" width="390" height="95" rx="12" fill="#EEF1F5" stroke="#64748B" stroke-width="2"/>
 <text x="490" y="142" font-size="13" font-weight="700" fill="#64748B">BASE 2</text>
 <text x="490" y="167" font-size="19" font-weight="700" fill="#111827">Atendimento</text>
-<text x="490" y="192" font-size="15" font-weight="400" fill="#374151">Mensagens de clientes, ligadas ao produto</text>
+<text x="490" y="192" font-size="15" font-weight="400" fill="#374151">Mensagens, com dados pessoais escondidos</text>
 <rect x="40" y="250" width="390" height="139" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
 <text x="60" y="277" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
 <text x="60" y="302" font-size="19" font-weight="700" fill="#111827">Plano de compras</text>
