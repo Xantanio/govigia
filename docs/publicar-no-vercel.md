@@ -45,6 +45,21 @@ O botão Ajuda já responde pelo manual, sem nada disto. Para as outras pergunta
 
 No plano gratuito do Gemini, o Google pode usar e ler o que é enviado, e o serviço não pode atender quem está na União Europeia, no Reino Unido ou na Suíça ([termos](https://ai.google.dev/gemini-api/terms)). Por isso a tela pede para não escrever dados pessoais, e a IA só responde a visitantes do Brasil. Os outros usam o manual.
 
+## 4. Receber um aviso quando a IA falhar (opcional)
+
+Quando a IA falha, o visitante vê a decisão gravada, o manual ou o texto padrão. Para você ficar sabendo:
+
+1. Em <https://api.slack.com/apps>, clique em **Create New App**, dê um nome e escolha o seu espaço de trabalho. No app, abra **Incoming Webhooks**, ligue **Activate Incoming Webhooks**, clique em **Add New Webhook to Workspace**, escolha o canal e clique em **Authorize**. Copie o endereço que aparece em **Webhook URLs for Your Workspace**.
+2. Teste no seu computador, sem gastar IA. O programa pede o endereço e não o mostra nem guarda:
+
+   ```
+   .venv\Scripts\python -m web.aviso
+   ```
+
+3. No Vercel, crie `GOVIGIA_AVISO_URL` com o mesmo endereço, do tipo **Secret**, só em **Production**, e use **Redeploy**. Para conferir, abra o site e procure em **Logs** a frase "Aviso de falha ligado". Ela aparece quando o servidor liga.
+
+Esse endereço vale como uma senha: quem o tem escreve no seu canal. O aviso diz onde e por que falhou, sem chave e sem o que o visitante escreveu. A mesma falha avisa uma vez a cada 6 horas. Se a cota gratuita do provedor acabar, vem um aviso por dia, dizendo que não é defeito. O limite de 10 investigações do site não gera aviso. O endereço errado também não: nesse caso, o motivo fica só nos logs do Vercel.
+
 ## Limites que importam
 
 | O que | Limite do plano gratuito | Neste projeto |

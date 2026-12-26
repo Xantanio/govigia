@@ -17,6 +17,7 @@ from ferramentas import ErroDeFerramenta
 from leitor.mascara import mascarar
 from modelos import ErroDoModelo, LimiteAtingido, Modelo, ModeloHTTP
 from validador.numeros import ler_numeros
+from web.aviso import Avisar, sem_aviso
 from web.cota import CotaLocal, CotaRedis, NaoPode
 
 TAMANHO_DA_PERGUNTA = 300
@@ -53,8 +54,8 @@ Regras:
 class Assistente:
     """``modelos`` vazio ou sem ``cota``: só o manual e as perguntas prontas."""
 
-    def __init__(self, modelos: Sequence[Modelo] = (), cota: CotaLocal | CotaRedis | None = None):
-        self._modelos, self.cota = list(modelos), cota
+    def __init__(self, modelos: Sequence[Modelo] = (), cota: CotaLocal | CotaRedis | None = None, avisar: Avisar = sem_aviso):
+        self._modelos, self.cota, self._avisar = list(modelos), cota, avisar
 
     @property
     def tem_ia(self) -> bool:
@@ -95,6 +96,7 @@ class Assistente:
             return self._com_ia(mascarar(pergunta), secao, consultas) or _montar("nada", NAO_SEI, sugestoes=parecidas)
         except ErroDoModelo as erro:
             print(f"O assistente ficou sem resposta: {type(erro).__name__}")
+            self._avisar("Ajuda", erro)
             return sem_ia(FALHOU)
         finally:
             self.cota.soltar(ficha)

@@ -1,5 +1,6 @@
 # Chaves e segredos
 api groq.txt
+api slack.txt
 *groq*.txt
 *gemini*.txt
 .env

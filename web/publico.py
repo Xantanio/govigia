@@ -11,7 +11,8 @@ from assistente.conversa import Assistente
 from assistente.redator import Redator
 from modelos import ErroDoModelo, modelo_do_assistente, modelos_do_ambiente
 from web.ao_vivo import AoVivo
-from web.cota import MENSAGENS, PERGUNTAS, cota_do_ambiente
+from web.aviso import Avisar, aviso_do_ambiente
+from web.cota import INVESTIGACOES, MENSAGENS, PERGUNTAS, CotaLocal, CotaRedis, Regra, cota_do_ambiente
 from web.painel import Painel
 from web.servidor import LOCAIS, criar_app
 from web.visitas import Visitas
@@ -24,33 +25,43 @@ def criar_publico(painel: Painel, ambiente: Mapping[str, str] = os.environ) -> F
     if not segredo:
         print("Falta GOVIGIA_SEGREDO: a tela abre, mas ninguém consegue responder.")
     enderecos = [*LOCAIS, *(["*.vercel.app"] if no_vercel else []), *filter(None, [ambiente.get("GOVIGIA_ENDERECO")])]
-    return criar_app(painel, enderecos, Visitas(Registro(painel.registro), segredo), _ao_vivo(ambiente), _assistente(ambiente), _redator(ambiente))
+    contador = cota_do_ambiente(ambiente)
+    avisar = aviso_do_ambiente(ambiente, contador.primeira_vez if isinstance(contador, CotaRedis) else None)
+    visitas = Visitas(Registro(painel.registro), segredo)
+    return criar_app(painel, enderecos, visitas, _ao_vivo(ambiente, avisar), _assistente(ambiente, avisar), _redator(ambiente, avisar))
 
 
-def _assistente(ambiente: Mapping[str, str]) -> Assistente:
+def _cota(ambiente: Mapping[str, str], regra: Regra, avisar: Avisar) -> CotaLocal | CotaRedis | None:
+    cota = cota_do_ambiente(ambiente, regra)
+    if isinstance(cota, CotaRedis):
+        cota.avisar = avisar
+    return cota
+
+
+def _assistente(ambiente: Mapping[str, str], avisar: Avisar) -> Assistente:
     """Sem a chave ou sem como contar o uso, ele responde só pelo manual e pelas perguntas prontas."""
     modelos = modelo_do_assistente(ambiente)
-    cota = cota_do_ambiente(ambiente, PERGUNTAS) if modelos else None
+    cota = _cota(ambiente, PERGUNTAS, avisar) if modelos else None
     if cota is None:
         print("O assistente responde só pelo manual: falta GOVIGIA_ASSISTENTE_* ou o Redis para contar o uso.")
-    return Assistente(modelos, cota)
+    return Assistente(modelos, cota, avisar)
 
 
-def _redator(ambiente: Mapping[str, str]) -> Redator:
+def _redator(ambiente: Mapping[str, str], avisar: Avisar) -> Redator:
     """A mesma chave do assistente, com a conta do dia separada. Sem ela, vale o texto padrão."""
     modelos = modelo_do_assistente(ambiente)
-    return Redator(modelos, cota_do_ambiente(ambiente, MENSAGENS) if modelos else None)
+    return Redator(modelos, _cota(ambiente, MENSAGENS, avisar) if modelos else None, avisar)
 
 
-def _ao_vivo(ambiente: Mapping[str, str]) -> AoVivo | None:
+def _ao_vivo(ambiente: Mapping[str, str], avisar: Avisar) -> AoVivo | None:
     """Sem a chave ou sem como contar o uso, o link funciona com as decisões prontas."""
     try:
         modelos = modelos_do_ambiente(ambiente, do_agente=True)
     except ErroDoModelo:
         print("Sem GOVIGIA_IA_*: a investigação ao vivo fica desligada.")
         return None
-    cota = cota_do_ambiente(ambiente)
+    cota = _cota(ambiente, INVESTIGACOES, avisar)
     if cota is None:
         print("Sem o Redis para contar o uso: a investigação ao vivo fica desligada.")
         return None
-    return AoVivo(modelos, cota)
+    return AoVivo(modelos, cota, avisar=avisar)
