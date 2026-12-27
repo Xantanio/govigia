@@ -160,6 +160,10 @@ p, h2, h3, li, td b { overflow-wrap: anywhere; }
 .caso .acao + .miudos, .investigacao .acao + .miudos { padding-left: 36px; }
 
 /* Precisa de você: um cartão por produto. À esquerda, o que houve; à direita, o que se propõe e a resposta. */
+.boas-vindas { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; margin-bottom: 14px; padding: 16px 18px 16px 28px; background: var(--folha); border-radius: var(--canto); box-shadow: var(--sombra); }
+.boas-vindas p { max-width: 70ch; } .boas-vindas .botoes { display: flex; flex: none; gap: 8px; } .boas-vindas .botao { white-space: nowrap; }
+@container (max-width: 760px) { .boas-vindas { flex-direction: column; align-items: stretch; padding: 18px 20px; } }
+.fila > .mais { margin-top: 16px; }
 .fila { margin-top: 12px; }
 .fila > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; padding: 18px 24px; background: var(--folha); border-radius: var(--canto); box-shadow: var(--sombra); cursor: pointer; list-style: none; }
 .fila > summary::-webkit-details-marker { display: none; }
@@ -191,7 +195,6 @@ p, h2, h3, li, td b { overflow-wrap: anywhere; }
 .abrir::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 10px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
 .mais-do-caso[open] .abrir::after { transform: rotate(-135deg) translate(-2px, -2px); }
 .mais-do-caso > .detalhes { margin: 0 14px 28px 0; }
-.errou::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: #c8492b; }
 /* Alguém tentou mandar na IA: tom de atenção, sem o peso do que tem prazo */
 .tentativas { margin-top: 36px; background: #fff3d9; border-radius: var(--canto); padding: 24px 28px 28px; }
 .tentativas .titulo { display: flex; gap: 16px; align-items: flex-start; max-width: 78ch; } .tentativas .titulo p { margin-top: 4px; }

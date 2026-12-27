@@ -16,6 +16,7 @@ let ajuda = null;
 let abertos = new Set();
 const logAbertos = new Set();
 const filas = new Map();  // grupos que a pessoa abriu ou fechou
+let todasAsPrimeiras = false;  // a pessoa pediu para ver o grupo "Responda primeiro" inteiro
 const filtros = {
   precisa: { ordem: "urgencia", limite: POR_VEZ },
   decisoes: { ordem: "padrao", limite: POR_VEZ },
@@ -178,6 +179,26 @@ function porProduto(itens) {
   return [...juntos.values()].map((g) => g.sort((a, b) => (b.tipo === "comprar") - (a.tipo === "comprar")));
 }
 
+const DE_UMA_VEZ = 3;  // decisões abertas no começo
+
+/** Os primeiros cartões, até somar três decisões, sem separar as de um mesmo produto. O resto vem com um clique. */
+function primeiras(itens, lista) {
+  const grupos = porProduto(itens);
+  let quantos = 0;
+  for (let soma = 0; quantos < grupos.length && soma < DE_UMA_VEZ; quantos++) soma += grupos[quantos].length;
+  const resto = grupos.slice(quantos);
+  if (todasAsPrimeiras || resto.length < 2) return [lista(itens)];
+  const cartoes = lista(grupos.slice(0, quantos).flat());
+  const botao = h("button", { type: "button", class: "botao mais", onclick: () => {
+    todasAsPrimeiras = true;
+    const novos = [...lista(resto.flat()).children];
+    cartoes.append(...novos);
+    botao.remove();
+    novos[0].querySelector("button").focus({ preventScroll: true });
+  } }, `Ver as outras ${inteiro(resto.flat().length)} decisões`);
+  return [cartoes, botao];
+}
+
 /** O que não pode esperar fica aberto. O resto vai em grupos fechados, pela data limite do pedido. O produto entra no grupo do seu item mais urgente. */
 function agruparPedidos(itens, lista) {
   const daqui = (dias) => new Date(Date.parse(painel.hoje) + dias * 864e5).toISOString().slice(0, 10);
@@ -201,7 +222,7 @@ function agruparPedidos(itens, lista) {
     const no = h("details", { class: `fila ${chave}`, open: aberto },
       h("summary", {}, h("h2", {}, titulo), h("span", { class: "miudos" }, contar(dele.length, "decisão", "decisões"), explica && `, ${explica}`),
         total > 0 && h("span", { class: "total" }, reais(total, 0))));
-    const encher = () => no.children.length === 1 && no.append(lista(dele));
+    const encher = () => no.children.length === 1 && no.append(...(chave === "primeiro" ? primeiras(dele, lista) : [lista(dele)]));
     if (aberto) encher();
     no.querySelector("summary").addEventListener("click", () => { filas.set(chave, !no.open); encher(); });
     return [no];
@@ -308,7 +329,7 @@ function cartao(itens) {
   const numeros = new Map(itens.flatMap((i) => i.numeros).map((n) => [n.rotulo, n.valor]));
   const motivos = [...new Set(itens.flatMap((i) => i.motivos))];
   const mais = h("details", { class: "mais-do-caso", open: cartoesAbertos.has(x.sku) },
-    h("summary", {}, h("span", { class: "abrir" }, "Ver detalhes", h("span", { class: "oculto" }, ` de ${p.nome}`)), errou && h("span", { class: "miudos errou" }, `${quemDecidiu(c)} errou este caso`)),
+    h("summary", {}, h("span", { class: "abrir" }, "Ver detalhes", h("span", { class: "oculto" }, ` de ${p.nome}`))),
     h("div", { class: "detalhes" },
       errou && conferencia(c),
       bloco("Números", h("dl", { class: "numeros" }, [...numeros].map(([rotulo, valor]) => h("div", {}, h("dt", {}, rotulo), h("dd", {}, valor))))),
@@ -328,9 +349,28 @@ function cartao(itens) {
     mais);
 }
 
+const CASO_DE_ENTRADA = "BAN-112";  // o creme: a conta mandaria comprar, e as reclamações dizem o contrário
+
+/** Para quem abre a loja inventada sem conhecer o projeto. Fechada, não volta. */
+function boasVindas() {
+  if (!painel.loja || localStorage.getItem("govigia-boas-vindas")) return null;
+  const caso = painel.casos.find((c) => c.sku === CASO_DE_ENTRADA && !c.historico);
+  const faixa = h("section", { class: "boas-vindas", "aria-label": "O que é o GoVigIA" },
+    h("p", {}, h("b", {}, "Loja fictícia."), " O GoVigIA cruza vendas, estoque e reclamações, e a IA investiga os casos difíceis. Você dá a palavra final."),
+    h("div", { class: "botoes" },
+      caso && h("button", { type: "button", class: "botao sim", onclick: () => { abertos.add(caso.chave); ir("decisoes", { busca: caso.sku }); } }, "Comece por este caso"),
+      h("button", { type: "button", class: "botao", onclick: () => {
+        localStorage.setItem("govigia-boas-vindas", "vista");
+        faixa.remove();
+        $("tela").focus({ preventScroll: true });
+      } }, "Fechar")));
+  return faixa;
+}
+
 function telaPrecisa() {
   const r = painel.resumo, lista = (itens) => h("ul", { class: "cartoes" }, porProduto(itens).map(cartao));
   return [
+    boasVindas(),
     resumoDoDia(),
     r.sem_decisao > 0 && h("p", { class: "nota" }, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
       `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente comprador`)),
@@ -460,7 +500,6 @@ const conferencia = (c) => c.gabarito && h("p", { class: `conferencia ${c.gabari
   h("b", {}, c.gabarito.acertou ? "Confere com a resposta certa. " : "Esta resposta está errada. "), c.gabarito.porque,
   c.gabarito.so_a_ia && " Uma regra simples erraria este caso.");
 
-const quemDecidiu = (c) => (c.autor === "Decisão da IA" ? "A IA" : "A regra");
 const propostasEsperando = (c) => c.outras.filter((x) => x.situacao.fase === "aguardando").length;
 const esperaResposta = (c) => !c.historico && (["aguardando", "analise"].includes(c.situacao.fase) || propostasEsperando(c) > 0);
 
@@ -473,9 +512,7 @@ function linhaDoCaso(c) {
         c.exemplo && h("p", { class: "miudos" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`)),
       h("div", {}, comFigura(c.tom, c.acao), c.valor > 0 && h("p", { class: "miudos" }, reais(c.valor))),
       h("div", {}, selo(c.situacao),
-        esperando > 0 && h("p", { class: "miudos" }, contar(esperando, "outra proposta espera", "outras propostas esperam"), " resposta"),
-        c.gabarito?.so_a_ia && h("p", { class: "miudos" }, "Uma regra simples erraria"),
-        c.gabarito?.acertou === false && h("p", { class: "miudos errou" }, `${quemDecidiu(c)} errou este caso`))));
+        esperando > 0 && h("p", { class: "miudos" }, contar(esperando, "outra proposta espera", "outras propostas esperam"), " resposta"))));
   const encher = () => no.children.length === 1 && no.append(detalhes(c));
   if (no.open) encher();
   no.querySelector("summary").addEventListener("click", encher);  // antes de abrir, para deslizar já com o conteúdo
