@@ -2,11 +2,11 @@
 
 **Um comprador de estoque com IA que escuta o cliente antes de comprar.** Ele ajuda o time de estoque a decidir o que comprar, o que segurar e o que liquidar, com foco na Black Friday e no Natal.
 
-> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada. As decisões do agente comprador são de uma IA real e já vêm gravadas. Dentro de um caso, o botão **Investigar agora com a IA** chama o agente ao vivo, até 10 vezes por dia. Para ver no seu computador, siga [Como rodar](#como-rodar).
+> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada. As decisões do agente comprador são de uma IA real e já vêm gravadas. Dentro de um caso, o botão **Pedir nova investigação ao agente** chama o agente ao vivo, até 10 vezes por dia. Para ver no seu computador, siga [Como rodar](#como-rodar).
 
-![Tela Decisões com o caso do creme para mãos aberto: a compra suspensa, o motivo da IA e o botão Investigar agora com a IA](docs/tela-decisoes.png)
+![Tela Decisões com o caso do creme para mãos aberto: a compra suspensa, o motivo do agente e o botão Pedir nova investigação ao agente](docs/tela-decisoes.png)
 
-*Um caso aberto, com a decisão gravada da IA. Uma regra simples mandaria comprar este creme; a IA viu que a irritação voltou depois de cada entrega e segurou. O botão **Investigar agora com a IA** refaz a investigação ao vivo e aparece no site publicado.*
+*Um caso aberto, com a decisão gravada do agente. Uma regra simples mandaria comprar este creme; o agente viu que a irritação voltou depois de cada entrega e segurou. O botão **Pedir nova investigação ao agente** refaz a investigação ao vivo e aparece no site publicado.*
 
 ## O problema
 
