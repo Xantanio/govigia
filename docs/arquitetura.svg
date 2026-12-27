@@ -20,7 +20,7 @@
 <rect x="470" y="115" width="390" height="95" rx="12" fill="#EEF1F5" stroke="#64748B" stroke-width="2"/>
 <text x="490" y="142" font-size="13" font-weight="700" fill="#64748B">BASE 2</text>
 <text x="490" y="167" font-size="19" font-weight="700" fill="#111827">Atendimento</text>
-<text x="490" y="192" font-size="15" font-weight="400" fill="#374151">Mensagens de clientes, ligadas ao produto</text>
+<text x="490" y="192" font-size="15" font-weight="400" fill="#374151">Mensagens, com dados pessoais escondidos</text>
 <rect x="40" y="250" width="390" height="139" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>
 <text x="60" y="277" font-size="13" font-weight="700" fill="#2563EB">REGRA</text>
 <text x="60" y="302" font-size="19" font-weight="700" fill="#111827">Plano de compras</text>
@@ -60,10 +60,10 @@
 <rect x="470" y="878" width="390" height="161" rx="12" fill="#DDF5E6" stroke="#15803D" stroke-width="2"/>
 <text x="490" y="905" font-size="13" font-weight="700" fill="#15803D">COM APROVAÇÃO</text>
 <text x="490" y="930" font-size="19" font-weight="700" fill="#111827">Espera uma pessoa</text>
-<text x="490" y="955" font-size="15" font-weight="400" fill="#374151">Compra maior, com alerta recente ou venda</text>
-<text x="490" y="977" font-size="15" font-weight="400" fill="#374151">em queda, ou cliente que deu ordens à IA.</text>
-<text x="490" y="999" font-size="15" font-weight="400" fill="#374151">Liquidar, pausar a venda e escrever</text>
-<text x="490" y="1021" font-size="15" font-weight="400" fill="#374151">ao fornecedor</text>
+<text x="490" y="955" font-size="15" font-weight="400" fill="#374151">Compra cara ou de risco: alerta recente, venda</text>
+<text x="490" y="977" font-size="15" font-weight="400" fill="#374151">em queda, ordem de cliente à IA, menos da</text>
+<text x="490" y="999" font-size="15" font-weight="400" fill="#374151">metade do plano ou número fora dos dados.</text>
+<text x="490" y="1021" font-size="15" font-weight="400" fill="#374151">Liquidar, pausar venda e avisar fornecedor</text>
 <rect x="40" y="1079" width="390" height="117" rx="12" fill="#DDF5E6" stroke="#15803D" stroke-width="2"/>
 <text x="60" y="1106" font-size="13" font-weight="700" fill="#15803D">PESSOA</text>
 <text x="60" y="1131" font-size="19" font-weight="700" fill="#111827">Tela da equipe de compras</text>
@@ -88,8 +88,8 @@
 <path d="M620 1039 L620 1059 L390 1059 L390 1075" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M430 1137 L466 1137" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M860 1137 L885 1137 L885 634 L866 634" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#a)" stroke-dasharray="7 6"/>
-<text x="900" y="850" font-size="14" font-weight="400" fill="#475569">As decisões voltam ao agente comprador.</text>
-<text x="900" y="870" font-size="14" font-weight="400" fill="#475569">O log não: é só para conferência</text>
+<text x="900" y="850" font-size="14" font-weight="400" fill="#475569">Decisões e motivos das recusas voltam ao</text>
+<text x="900" y="870" font-size="14" font-weight="400" fill="#475569">agente. O log é só para conferência</text>
 <rect x="905" y="115" width="300" height="470" rx="14" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="7 6"/>
 <text x="925" y="146" font-size="17" font-weight="700" fill="#111827">Como testamos cada parte</text>
 <rect x="925" y="166" width="260" height="117" rx="12" fill="#E3EEFC" stroke="#2563EB" stroke-width="2"/>

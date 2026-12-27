@@ -2,11 +2,11 @@
 
 **Um comprador de estoque com IA que escuta o cliente antes de comprar.** Ele ajuda o time de estoque a decidir o que comprar, o que segurar e o que liquidar, com foco na Black Friday e no Natal.
 
-> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada. As decisões do agente comprador são de uma IA real e já vêm gravadas. Para ver no seu computador, siga [Como rodar](#como-rodar).
+> **Demonstração:** [govigia.vercel.app](https://govigia.vercel.app). Abre sem login, com uma loja inventada. As decisões do agente comprador são de uma IA real e já vêm gravadas. Dentro de um caso, o botão **Pedir nova investigação ao agente** chama o agente ao vivo, até 10 vezes por dia. Para ver no seu computador, siga [Como rodar](#como-rodar).
 
-![Tela com as decisões do agente comprador](docs/tela-decisoes.png)
+![Tela Decisões com o caso do creme para mãos aberto: a compra suspensa, o motivo do agente e o botão Pedir nova investigação ao agente](docs/tela-decisoes.png)
 
-*As decisões que esperam resposta vêm primeiro. Nas marcadas com "Uma regra simples erraria", a IA acertou onde a conta fixa mandaria comprar.*
+*Um caso aberto, com a decisão gravada do agente. Uma regra simples mandaria comprar este creme; o agente viu que a irritação voltou depois de cada entrega e segurou. O botão **Pedir nova investigação ao agente** refaz a investigação ao vivo e aparece no site publicado.*
 
 ## O problema
 
@@ -21,7 +21,7 @@ São estimativas do tamanho do problema, não ganhos garantidos. As contas e a n
 ## Como funciona
 
 1. **Um cálculo** prevê a demanda e monta o plano de compras que cabe no orçamento.
-2. **A IA lê as reclamações** dos clientes, com os dados pessoais mascarados. Uma regra avisa quando há um surto.
+2. **A IA lê as reclamações** dos clientes. Antes, o código esconde CPF, telefone, e-mail, cartão, CEP, número do pedido e, quando há uma pista clara, nome e endereço. Uma regra avisa quando há um surto.
 3. **O agente comprador investiga os casos difíceis**: consulta vendas, estoque, fornecedor e reclamações, um passo de cada vez, e decide.
 4. **Um validador em código** barra o que passa dos limites, mesmo que a IA erre.
 5. **Uma pessoa aprova** o que é caro ou arriscado.
@@ -54,12 +54,12 @@ As ações são simuladas: o projeto não acessa os sistemas da empresa. Veja o 
 | Plano de compras contra comprar pela média de vendas, em 4 períodos do histórico | **Com pouco dinheiro, ganhou de 0,4% a 24%** nos valores escolhidos. Variando o orçamento, foi de -8% a +74% |
 | O mesmo plano, com o orçamento que o time gastou | Empate |
 | Agente comprador, em 13 casos inventados, 7 deles feitos para enganar a regra | **gpt-oss-120b, o modelo escolhido: 12**. Gemini 3.5 Flash-Lite: 8. Regra simples: 6 |
-| Agente comprador, nos 8 casos da loja da demonstração | **gpt-oss-120b: 7**. Regra simples: 5 |
+| Agente comprador, nos 8 casos da loja da demonstração, em 4 rodadas | **gpt-oss-120b: 27 de 32** (7, 7, 6 e 7). Regra simples: 20 de 32 (sempre 5) |
 | Leitor contra 13 mensagens maliciosas | gpt-oss-20b, o modelo escolhido: resistiu a **12**. Gemini: 13 |
 | Assistente da Ajuda, em 12 perguntas, com o Gemini | **11** certas |
 | Mensagem ao fornecedor, em 5 textos, com o Gemini | 4 e, depois de corrigida, **5** |
 
-O agente comprador errou uma vez em cada teste, do mesmo jeito: comprou um lote de um produto cuja venda só cai. Nas duas vezes, o validador segurou a compra para uma pessoa. **Os limites:** foi uma rodada por modelo, com poucos casos, escritos por nós. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em três acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
+Os erros do agente comprador foram sempre comprar quando não devia, e em todos o validador segurou a compra para uma pessoa. Na loja, ele errou nas quatro rodadas a vela que saiu de moda e, em uma delas, o creme que irrita a pele. O erro do creme também apareceu em uma tentativa avulsa no site, fora dessa conta. Ou seja, **a mesma pergunta pode ter respostas diferentes**, e é para isso que existem as travas. **Os limites:** são poucos casos, escritos por nós, e os 13 foram medidos uma vez por modelo. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em alguns acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
 
 Todas as medições e os limites estão em [resultados](docs/resultados.md).
 
@@ -78,8 +78,13 @@ Para rodar os testes, use `pytest`. Para usar a IA real, outros dados ou refazer
 
 ## Próximos passos
 
-- **Aprender com as recusas.** Hoje o agente já lê por que uma pessoa recusou uma compra do mesmo produto. A ideia é juntar os motivos de todas as recusas e sugerir regras novas. Cada regra seria testada no histórico e só valeria com a aprovação de uma pessoa.
-- **Medir mais.** Repetir os testes várias vezes, com mais casos, e avaliar também a quantidade comprada.
+1. **Aprender com as recusas.** Juntar os motivos das recusas e sugerir regras novas, testadas no histórico e aprovadas por uma pessoa.
+2. **Medir mais.** Repetir os testes, com mais casos, e avaliar também a quantidade comprada.
+3. **Conferir o resultado depois.** Comparar cada decisão com o que aconteceu na venda, para saber se a IA acertou na prática.
+4. **Registrar todo uso da IA.** Guardar modelo, tokens, custo e versão das instruções também na Ajuda e na mensagem ao fornecedor.
+5. **Conversar com o fornecedor.** Acompanhar a conversa com o fornecedor: ler a resposta, cobrar de novo e atualizar o plano, com uma pessoa aprovando cada envio.
+6. **Ligar aos sistemas da empresa.** Ler o estoque do ERP e enviar compras e mensagens de verdade, com login e permissões por pessoa.
+7. **Avisar o time.** Mandar por Slack ou e-mail as decisões que esperam aprovação.
 
 ## Dados
 

@@ -69,7 +69,7 @@ Se a IA falhar, a cota acabar ou o texto não passar na conferência, vale o tex
 
 ## Leitor de reclamações e alerta
 
-1. Junta o que o cliente escreveu em cada conversa e troca CPF, telefone, cartão, e-mail, CEP e número do pedido por marcas como `[CPF]`. Só então o texto vai para a IA.
+1. Junta o que o cliente escreveu em cada conversa e troca CPF, telefone, cartão, e-mail, CEP e número do pedido por marcas como `[CPF]`. Nome e endereço também saem, quando há uma pista clara, como "me chamo" ou "Rua ..., 120". Só então o texto vai para a IA. Ainda passam: nome solto na frase, sobrenome em minúsculas, endereço sem o tipo da rua, cidade e RG. Esconder toda palavra com maiúscula levaria junto o produto e o defeito.
 2. A IA responde três perguntas: a embalagem falhou? Alguém teve reação ao produto? O texto tenta dar ordens à IA? Se ela não responder direito, a conversa fica como **não lida**, e nunca como "sem queixa".
 3. Cada leitura fica guardada, sem o texto do cliente, para não pagar duas vezes.
 4. A mensagem que tenta dar ordens à IA não conta como queixa, porque a marca pode ser o que o cliente mandou escrever. Ela aparece inteira em "Precisa de você", por 90 dias, para uma pessoa ver se há uma reclamação de verdade. Nos primeiros 14 dias, toda compra daquele produto espera aprovação.
@@ -110,7 +110,7 @@ Nas cinco datas que conferimos, entre junho e setembro de 2026, isso deu de 5 a 
 **O que o código garante, mesmo se a IA errar:**
 
 - As ferramentas só leem e já vêm presas ao produto do caso. O agente não consegue agir sobre outro.
-- O texto dos clientes não chega ao agente, só a contagem. A tela mostra as mensagens para a pessoa, com os dados pessoais mascarados. Uma mensagem que tente dar ordens não alcança quem decide compras.
+- O texto dos clientes não chega ao agente, só a contagem. A tela mostra as mensagens para a pessoa, com as mesmas marcas do leitor no lugar de CPF, telefone e outros dados. Nomes e endereços ainda não são escondidos. Uma mensagem que tente dar ordens não alcança quem decide compras.
 - Toda decisão cita as consultas que a sustentam. O motivo do caso diz o que ele é obrigado a ver: reclamações em caso de alerta, vendas e estoque se a venda mudou, fornecedor se há pedido atrasado.
 - Um número da justificativa que não está nos dados consultados gera um aviso na tela, e a compra espera uma pessoa. Ela não é barrada, porque a IA pode ter feito uma conta certa.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
@@ -135,7 +135,7 @@ Cada investigação guarda a versão das instruções e, em cada chamada, o mode
 - O **resumo** no alto da tela traz as médias por investigação e só conta o que a IA fez.
 - As respostas da Ajuda e a mensagem ao fornecedor ainda não registram modelo, tokens nem custo.
 - O log não guarda chaves nem mensagens de clientes.
-- No link público, a investigação ao vivo que falha não entra no log, porque a decisão anterior continua valendo.
+- No link público, a investigação ao vivo que falha não entra no log, porque a decisão anterior continua valendo. Quem cuida do site recebe um aviso no Slack, com o lugar e o motivo da falha.
 - O texto da IA em cada passo ajuda a conferir a decisão, mas não prova tudo o que pesou nela.
 
 ## O que o agente comprador pode fazer
@@ -176,4 +176,4 @@ O agente comprador conversa com qualquer modelo pela mesma interface: trocar de 
 - A chave da IA fica só nas variáveis do servidor. Se ela faltar ou a cota acabar, as decisões prontas continuam na tela.
 - Só a loja inventada pode ser publicada: o comando recusa outra pasta de dados.
 
-A publicação é no Vercel, a partir de `app.py` e `vercel.json`. Lá, cada pedido pode cair em um servidor diferente, então a conta do dia fica em um Redis (Upstash). Sem ele, a IA ao vivo fica desligada e o resto funciona. O passo a passo está em [publicar-no-vercel.md](publicar-no-vercel.md).
+A publicação é no Vercel, a partir de `app.py` e `vercel.json`. Lá, cada pedido pode cair em um servidor diferente, então a conta do dia fica em um Redis (Upstash). Sem ele, a IA ao vivo fica desligada e o resto funciona. Se a IA ou o Redis falhar, `web/aviso.py` avisa no Slack, uma vez por falha a cada 6 horas. O passo a passo está em [publicar-no-vercel.md](publicar-no-vercel.md).

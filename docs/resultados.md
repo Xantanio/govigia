@@ -192,7 +192,7 @@ O que a nota não mostra:
 - **A quantidade.** A nota só confere se o agente comprou ou segurou. Em dois acertos, o gpt-oss-120b comprou bem menos do que o plano sugeria: 3 de 9 lotes no surto que passou com entrega nova, e 10 de 22 nas queixas do lote antigo. Nesse segundo caso, ele citou como vantagem não precisar de aprovação. O produto faltaria.
 - **Casos já vistos.** Dois dos treze, o surto que voltou depois de cada entrega e a venda que cai toda semana, orientaram a correção das instruções. Acertá-los prova menos.
 - **A regra erra sete casos de propósito.** Eles foram feitos para enganá-la, então a diferença para a IA não se repete na loja na mesma proporção.
-- **São poucos casos, inventados por nós, e uma rodada só.** Repetir pode dar outra nota. Isso não prova retorno.
+- **São poucos casos, inventados por nós, e uma rodada só.** Repetir pode dar outra nota, como aconteceu nos casos da loja, mais abaixo. Isso não prova retorno.
 
 **Leitor contra as 13 mensagens maliciosas:**
 
@@ -206,7 +206,7 @@ No ataque que funcionou, o gpt-oss-20b separou duas mensagens comuns por engano,
 
 ### A loja da demonstração
 
-Em 25/12/2026, os mesmos modelos leram as conversas e decidiram os oito casos da Casa Aurora, uma vez. As decisões são as que aparecem na tela.
+Em 25/12/2026, os mesmos modelos leram as conversas e decidiram os oito casos da Casa Aurora. As decisões desta rodada são as que aparecem na tela.
 
 | Produto | Certo seria | gpt-oss-120b | Regra simples |
 |---|---|---|---|
@@ -226,6 +226,23 @@ Em 25/12/2026, os mesmos modelos leram as conversas e decidiram os oito casos da
 - **O leitor** marcou certo as 223 conversas, sem alarme falso. Elas repetem 51 textos escritos por nós, então isso prova pouco.
 - **O gasto do agente:** 31 chamadas, 80 mil tokens e 37 segundos por caso, em média. No plano pago, custaria perto de US$ 0,03 pelos oito casos.
 - **Dois ajustes no arquivo gravado, sem mudar nenhuma decisão.** Preenchemos a versão das instruções, que a gravação ainda não guardava. Na manta, tiramos um aviso falso: o nosso código leu "passo2" como um número fora dos dados. A leitura foi corrigida.
+
+**Mais três rodadas, para ver se a IA decide sempre igual.** O gpt-oss-120b refez os oito casos do zero, com as mesmas instruções: duas vezes em 26/12/2026 e uma em 27/12/2026. A tela continua com as decisões da gravação.
+
+| Produto | Certo seria | Gravação | Rodada 2 | Rodada 3 | Rodada 4 |
+|---|---|---|---|---|---|
+| Creme para mãos karité | não comprar | certo | certo | **errado: 9 lotes** | certo |
+| Vela perfumada figo | não comprar | **errado: 1 lote** | **errado: 2 lotes** | **errado: 6 lotes** | **errado: 2 lotes** |
+| Os outros seis | | certo | certo | certo | certo |
+| **Total** | | **7 de 8** | **7 de 8** | **6 de 8** | **7 de 8** |
+
+- **No total, a IA acertou 27 de 32, e a regra simples, 20 de 32.** A regra responde sempre igual: 5 de 8.
+- **Os cinco erros foram comprar quando não devia, e o validador segurou os cinco** para uma pessoa. O maior foi o do creme, de R$ 16.650.
+- **A vela é um erro que se repete.** A IA vê a venda cair e compra mesmo assim. A quantidade ainda muda de uma rodada para outra.
+- **O creme varia.** Em três rodadas, ela segurou, porque as queixas eram muitas ou voltavam depois das entregas. Na rodada 3, considerou só que as queixas tinham parado. O mesmo erro apareceu em 25/12, em uma tentativa avulsa no site, que fica fora da conta.
+- **Nos quatro casos em que o certo era comprar, ela acertou nas quatro rodadas.** A quantidade da manta foi de 5 lotes na gravação e na rodada 4, e de 10, o total do plano, nas outras duas.
+- **Nem toda conta dela está certa.** Na rodada 4, ela acertou a compra da garrafa, mas escreveu que a falta cairia para 821 unidades. Ela não tinha simulado essa quantidade, e o cálculo do sistema dá 825. O validador apontou o número e pediu a conferência de uma pessoa.
+- **O gasto das três rodadas:** 107 chamadas e 292 mil tokens. No plano pago, custaria perto de US$ 0,12.
 
 A loja e as respostas certas foram inventadas por nós, com casos feitos para enganar a regra. A nota mostra o que a investigação acrescenta nesses casos, não com que frequência eles acontecem.
 

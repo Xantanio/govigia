@@ -27,11 +27,13 @@ O link já funciona assim, com as decisões prontas e sem gastar IA.
    |---|---|
    | `GOVIGIA_IA_URL` | `https://api.groq.com/openai/v1` |
    | `GOVIGIA_IA_MODELO` | `openai/gpt-oss-120b` |
-   | `GOVIGIA_IA_CHAVE` | a chave do Groq, marcada como **Sensitive** |
+   | `GOVIGIA_IA_CHAVE` | a chave do Groq, do tipo **Secret** |
 
 3. Em **Deployments**, use **Redeploy** na publicação mais recente. As variáveis novas só valem depois disso.
 
-A chave nunca vai para o navegador nem para o repositório.
+A chave nunca vai para o navegador nem para o repositório. Não crie `GOVIGIA_IA_MODELO_RESERVA`: sem ela, só responde o modelo que testamos.
+
+O site faz até 10 investigações por dia, e a conta zera às 21h de Fortaleza (meia-noite UTC). Cada uma gasta em média 4 chamadas e 12 mil tokens. As dez usam cerca de 60% da cota gratuita do Groq, de 200 mil tokens por dia. Se a cota acabar, a decisão gravada continua valendo.
 
 ## 3. Ligar a IA da Ajuda e da mensagem ao fornecedor (opcional)
 
@@ -41,7 +43,7 @@ O botão Ajuda já responde pelo manual, sem nada disto. Para as outras pergunta
 |---|---|
 | `GOVIGIA_ASSISTENTE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | `GOVIGIA_ASSISTENTE_MODELO` | `gemini-3.5-flash-lite` |
-| `GOVIGIA_ASSISTENTE_CHAVE` | a chave do Gemini, marcada como **Sensitive** |
+| `GOVIGIA_ASSISTENTE_CHAVE` | a chave do Gemini, do tipo **Secret** |
 
 No plano gratuito do Gemini, o Google pode usar e ler o que é enviado, e o serviço não pode atender quem está na União Europeia, no Reino Unido ou na Suíça ([termos](https://ai.google.dev/gemini-api/terms)). Por isso a tela pede para não escrever dados pessoais, e a IA só responde a visitantes do Brasil. Os outros usam o manual.
 
