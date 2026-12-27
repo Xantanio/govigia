@@ -54,12 +54,12 @@ As ações são simuladas: o projeto não acessa os sistemas da empresa. Veja o 
 | Plano de compras contra comprar pela média de vendas, em 4 períodos do histórico | **Com pouco dinheiro, ganhou de 0,4% a 24%** nos valores escolhidos. Variando o orçamento, foi de -8% a +74% |
 | O mesmo plano, com o orçamento que o time gastou | Empate |
 | Agente comprador, em 13 casos inventados, 7 deles feitos para enganar a regra | **gpt-oss-120b, o modelo escolhido: 12**. Gemini 3.5 Flash-Lite: 8. Regra simples: 6 |
-| Agente comprador, nos 8 casos da loja da demonstração | **gpt-oss-120b: 7**. Regra simples: 5 |
+| Agente comprador, nos 8 casos da loja da demonstração, em 3 rodadas | **gpt-oss-120b: 20 de 24** (7, 7 e 6). Regra simples: 15 de 24 (sempre 5) |
 | Leitor contra 13 mensagens maliciosas | gpt-oss-20b, o modelo escolhido: resistiu a **12**. Gemini: 13 |
 | Assistente da Ajuda, em 12 perguntas, com o Gemini | **11** certas |
 | Mensagem ao fornecedor, em 5 textos, com o Gemini | 4 e, depois de corrigida, **5** |
 
-O agente comprador errou uma vez em cada teste, do mesmo jeito: comprou um lote de um produto cuja venda só cai. Nas duas vezes, o validador segurou a compra para uma pessoa. **Os limites:** foi uma rodada por modelo, com poucos casos, escritos por nós. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em três acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
+Os erros do agente comprador foram sempre comprar quando não devia, e em todos o validador segurou a compra para uma pessoa. Na loja, ele errou nas três rodadas a vela que saiu de moda e, em uma delas, o creme que irrita a pele. O erro do creme também apareceu em uma tentativa avulsa no site, fora dessa conta. Ou seja, **a mesma pergunta pode ter respostas diferentes**, e é para isso que existem as travas. **Os limites:** são poucos casos, escritos por nós, e os 13 foram medidos uma vez por modelo. A nota só diz se ele acertou em comprar ou segurar, não a quantidade: em alguns acertos, ele comprou bem menos do que o plano pedia. Isso mostra capacidade, não retorno financeiro.
 
 Todas as medições e os limites estão em [resultados](docs/resultados.md).
 
