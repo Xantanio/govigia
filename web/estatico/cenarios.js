@@ -29,19 +29,19 @@ function controle({ id, rotulo, minimo, maximo, passo, valor, atual, texto, expl
 }
 
 /** Os três números do alto. Mudam junto com os controles. */
-function comparar(r, indicador) {
+function comparar(r, numero) {
   const { atual, simulado } = r;
-  const caixa = (icone, titulo, campo, texto, nota) => {
+  const caixa = (titulo, campo, texto, nota) => {
     const muda = simulado[campo] - atual[campo], relevante = r.mudou && Math.round(muda) !== 0;
-    return indicador(icone, texto(simulado[campo]), [h("strong", {}, titulo),
+    return numero(texto(simulado[campo]), [h("strong", {}, titulo),
       h("span", { class: "miudos" }, !r.mudou ? "no plano atual" : relevante ? `${frente(muda, texto)} que no plano atual (${texto(atual[campo])})` : "igual ao plano atual"),
       nota && h("span", { class: "miudos" }, nota)]);
   };
   const unidades = (v) => `${inteiro(v)} un.`;
   return [
-    caixa("comprar", "Compras", "compras", dinheiro),
-    caixa("alerta", "Falta estimada", "falta", unidades, r.inevitavel >= 1 && `${unidades(r.inevitavel)} já não dá para evitar: o fornecedor não entrega a tempo.`),
-    caixa("feito", "Ganho estimado", "ganho", dinheiro),
+    caixa("Compras", "compras", dinheiro),
+    caixa("Falta estimada", "falta", unidades, r.inevitavel >= 1 && `${unidades(r.inevitavel)} já não dá para evitar: o fornecedor não entrega a tempo.`),
+    caixa("Ganho estimado", "ganho", dinheiro),
   ];
 }
 
@@ -108,7 +108,7 @@ export function usarCenario({ orcamento, forca }) {
 
 let buscar = null, pedir = () => {};
 
-export function telaCenarios(buscarNoServidor, indicador) {
+export function telaCenarios(buscarNoServidor, numero) {
   buscar = buscarNoServidor;
   const controles = h("div", { class: "controles" }), resultado = h("div", { class: "resultado" }, );
   const estado = h("p", { role: "status" }, "Calculando…");
@@ -137,7 +137,7 @@ export function telaCenarios(buscarNoServidor, indicador) {
     if (!dentro() || !ultimo) return;
     const r = ultimo, noSeletor = document.activeElement?.closest(".grafico select");
     estado.textContent = resumo(r);
-    numeros.replaceChildren(alto, ...comparar(r, indicador));
+    numeros.replaceChildren(alto, ...comparar(r, numero));
     resultado.replaceChildren(...(r.mudancas.length ? [tabelaDeMudancas(r)] : []), vendas(r, Math.max(Math.floor(resultado.clientWidth) - (innerWidth <= 640 ? 32 : 48), 260)), duracao(r));
     if (noSeletor) resultado.querySelector(".grafico select").focus();  // o seletor foi refeito
   };

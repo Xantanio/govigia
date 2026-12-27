@@ -50,6 +50,8 @@ CAPITULOS = (
         ),
         (("O que há na tela", (
             ("Resumo no alto", "Quantas decisões vêm primeiro e quantas você já respondeu. Ao lado, os produtos em alerta, as compras cortadas pelo orçamento e o dinheiro parado. Clique em um deles para ver a lista."),
+            ("Faixa de boas-vindas", "Na loja fictícia, diz o que é o GoVigIA e leva a um caso que a IA investigou. O botão Fechar a tira daqui."),
+            ("Responda primeiro", "Começa com três decisões, ou pouco mais quando um produto tem várias. O botão Ver as outras mostra o resto."),
             ("Um cartão por produto", "As decisões sobre o mesmo produto ficam juntas. Cada uma tem a própria resposta."),
             ("Ver detalhes", "Os números, por que a decisão precisa de você (em amarelo), a mensagem ao fornecedor e o caminho até a investigação do agente comprador."),
             ("Filtros", "Marca, fornecedor e tipo. O botão mostra quantos estão valendo."),
@@ -105,7 +107,7 @@ CAPITULOS = (
             )),
         ),
         ("plano", "excel", "previsao", "ganho", "acaba_primeiro", "fora"), "plano", DIA,
-        "O resumo do orçamento: quanto está livre, a barra com o comprado em verde e o que espera aprovação em laranja, e três cartões com os números",
+        "O resumo do orçamento: quanto está livre, a barra com o comprado em verde e o que espera aprovação em laranja, e três números ao lado",
     ),
     Capitulo(
         "parados", "Produtos parados",

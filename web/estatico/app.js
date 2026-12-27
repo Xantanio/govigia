@@ -16,6 +16,7 @@ let ajuda = null;
 let abertos = new Set();
 const logAbertos = new Set();
 const filas = new Map();  // grupos que a pessoa abriu ou fechou
+let todasAsPrimeiras = false;  // a pessoa pediu para ver o grupo "Responda primeiro" inteiro
 const filtros = {
   precisa: { ordem: "urgencia", limite: POR_VEZ },
   decisoes: { ordem: "padrao", limite: POR_VEZ },
@@ -178,6 +179,26 @@ function porProduto(itens) {
   return [...juntos.values()].map((g) => g.sort((a, b) => (b.tipo === "comprar") - (a.tipo === "comprar")));
 }
 
+const DE_UMA_VEZ = 3;  // decisões abertas no começo
+
+/** Os primeiros cartões, até somar três decisões, sem separar as de um mesmo produto. O resto vem com um clique. */
+function primeiras(itens, lista) {
+  const grupos = porProduto(itens);
+  let quantos = 0;
+  for (let soma = 0; quantos < grupos.length && soma < DE_UMA_VEZ; quantos++) soma += grupos[quantos].length;
+  const resto = grupos.slice(quantos);
+  if (todasAsPrimeiras || resto.length < 2) return [lista(itens)];
+  const cartoes = lista(grupos.slice(0, quantos).flat());
+  const botao = h("button", { type: "button", class: "botao mais", onclick: () => {
+    todasAsPrimeiras = true;
+    const novos = [...lista(resto.flat()).children];
+    cartoes.append(...novos);
+    botao.remove();
+    novos[0].querySelector("button").focus({ preventScroll: true });
+  } }, `Ver as outras ${inteiro(resto.flat().length)} decisões`);
+  return [cartoes, botao];
+}
+
 /** O que não pode esperar fica aberto. O resto vai em grupos fechados, pela data limite do pedido. O produto entra no grupo do seu item mais urgente. */
 function agruparPedidos(itens, lista) {
   const daqui = (dias) => new Date(Date.parse(painel.hoje) + dias * 864e5).toISOString().slice(0, 10);
@@ -201,7 +222,7 @@ function agruparPedidos(itens, lista) {
     const no = h("details", { class: `fila ${chave}`, open: aberto },
       h("summary", {}, h("h2", {}, titulo), h("span", { class: "miudos" }, contar(dele.length, "decisão", "decisões"), explica && `, ${explica}`),
         total > 0 && h("span", { class: "total" }, reais(total, 0))));
-    const encher = () => no.children.length === 1 && no.append(lista(dele));
+    const encher = () => no.children.length === 1 && no.append(...(chave === "primeiro" ? primeiras(dele, lista) : [lista(dele)]));
     if (aberto) encher();
     no.querySelector("summary").addEventListener("click", () => { filas.set(chave, !no.open); encher(); });
     return [no];
@@ -231,6 +252,8 @@ function paraConferir() {
 const indicador = (marca, valor, textos, ao, perigo) =>
   h(ao ? "button" : "div", { class: `indicador${perigo ? " perigo" : ""}`, onclick: ao || null, type: ao ? "button" : null }, marca, h("b", {}, valor), h("span", {}, textos));
 
+const numero = (...resto) => indicador(null, ...resto);
+
 /** O cartão que filtra a lista da própria tela: fica marcado enquanto o filtro vale, e o segundo clique tira o filtro. */
 function cartaoDeFiltro(chave, { vale, ligar, desligar }, ...resto) {
   const no = indicador(...resto, () => {
@@ -248,18 +271,17 @@ function resumoDoDia() {
   const r = painel.resumo, respondidas = painel.respondidas.filter((x) => x.pessoa).length, todas = respondidas + r.aguardando;
   const primeiro = porProduto(painel.pendentes).filter((g) => g.some(vemPrimeiro)).flat().length;
   const andamento = h("i"); andamento.style.width = `${todas ? (100 * respondidas) / todas : 0}%`;
-  const numero = (icone, ...resto) => indicador(figura(icone), ...resto);
   return h("div", { class: "dia" },
     h("section", { class: "destaque" },
-      h("h1", {}, !r.aguardando ? "Tudo respondido por hoje" : primeiro ? `${contar(primeiro, "decisão", "decisões")} para responder primeiro` : "Nada urgente agora"),
-      r.aguardando > 0 && h("p", {}, `No total, ${contar(r.aguardando, "decisão espera", "decisões esperam")} sua aprovação, com ${reais(r.valor_aguardando, 0)} em compras.`),
+      h("h1", {}, !r.aguardando ? "Tudo respondido por hoje" : primeiro ? `${contar(primeiro, "decisão", "decisões")} ${primeiro === 1 ? "não pode" : "não podem"} esperar` : "Nada urgente agora"),
+      r.aguardando > 0 && h("p", {}, `Ao todo, ${contar(r.aguardando, "decisão espera", "decisões esperam")} o seu sim ou não. São ${reais(r.valor_aguardando, 0)} em compras.`),
       todas > 0 && h("div", { class: "andamento" }, h("div", { class: "trilha", "aria-hidden": "true" }, andamento),
         h("p", {}, `${inteiro(respondidas)} de ${contar(todas, "respondida", "respondidas")}`,
           respondidas > 0 && h("button", { type: "button", class: "link", onclick: () => ir("historico") }, "Ver no Histórico")))),
-    r.em_alerta == null ? numero("alerta", "?", "em alerta: reclamações não lidas")
-      : numero("alerta", contar(r.em_alerta, "produto", "produtos"), "em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta > 0),
-    numero("orcamento", contar(r.fora_do_orcamento, "produto", "produtos"), "com compra cortada pelo orçamento", r.fora_do_orcamento && (() => ir("plano", { lista: "fora" }))),
-    numero("parado", reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados"))));
+    r.em_alerta == null ? numero("?", "em alerta: reclamações não lidas")
+      : numero(contar(r.em_alerta, "produto", "produtos"), "em alerta de reclamações", r.em_alerta && (() => ir("decisoes", { alerta: true })), r.em_alerta > 0),
+    numero(contar(r.fora_do_orcamento, "produto", "produtos"), "com compra cortada pelo orçamento", r.fora_do_orcamento && (() => ir("plano", { lista: "fora" }))),
+    numero(reais(r.valor_parado, 0), "em estoque parado", r.valor_parado && (() => ir("parados"))));
 }
 
 const casoDe = (x) => painel.casos.find((c) => c.chave === x.caso);
@@ -308,7 +330,7 @@ function cartao(itens) {
   const numeros = new Map(itens.flatMap((i) => i.numeros).map((n) => [n.rotulo, n.valor]));
   const motivos = [...new Set(itens.flatMap((i) => i.motivos))];
   const mais = h("details", { class: "mais-do-caso", open: cartoesAbertos.has(x.sku) },
-    h("summary", {}, h("span", { class: "abrir" }, "Ver detalhes", h("span", { class: "oculto" }, ` de ${p.nome}`)), errou && h("span", { class: "miudos errou" }, `${quemDecidiu(c)} errou este caso`)),
+    h("summary", {}, h("span", { class: "abrir" }, "Ver detalhes", h("span", { class: "oculto" }, ` de ${p.nome}`))),
     h("div", { class: "detalhes" },
       errou && conferencia(c),
       bloco("Números", h("dl", { class: "numeros" }, [...numeros].map(([rotulo, valor]) => h("div", {}, h("dt", {}, rotulo), h("dd", {}, valor))))),
@@ -328,9 +350,28 @@ function cartao(itens) {
     mais);
 }
 
+const CASO_DE_ENTRADA = "BAN-112";  // o creme: a conta mandaria comprar, e as reclamações dizem o contrário
+
+/** Para quem abre a loja inventada sem conhecer o projeto. Fechada, não volta. */
+function boasVindas() {
+  if (!painel.loja || localStorage.getItem("govigia-boas-vindas")) return null;
+  const caso = painel.casos.find((c) => c.sku === CASO_DE_ENTRADA && !c.historico);
+  const faixa = h("section", { class: "boas-vindas", "aria-label": "O que é o GoVigIA" },
+    h("p", {}, h("b", {}, "Loja fictícia."), " O GoVigIA cruza vendas, estoque e reclamações, e a IA investiga os casos difíceis. Você dá a palavra final."),
+    h("div", { class: "botoes" },
+      caso && h("button", { type: "button", class: "botao sim", onclick: () => { abertos.add(caso.chave); ir("decisoes", { busca: caso.sku }); } }, "Comece por este caso"),
+      h("button", { type: "button", class: "botao", onclick: () => {
+        localStorage.setItem("govigia-boas-vindas", "vista");
+        faixa.remove();
+        $("tela").focus({ preventScroll: true });
+      } }, "Fechar")));
+  return faixa;
+}
+
 function telaPrecisa() {
   const r = painel.resumo, lista = (itens) => h("ul", { class: "cartoes" }, porProduto(itens).map(cartao));
   return [
+    boasVindas(),
     resumoDoDia(),
     r.sem_decisao > 0 && h("p", { class: "nota" }, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
       `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente comprador`)),
@@ -460,7 +501,6 @@ const conferencia = (c) => c.gabarito && h("p", { class: `conferencia ${c.gabari
   h("b", {}, c.gabarito.acertou ? "Confere com a resposta certa. " : "Esta resposta está errada. "), c.gabarito.porque,
   c.gabarito.so_a_ia && " Uma regra simples erraria este caso.");
 
-const quemDecidiu = (c) => (c.autor === "Decisão da IA" ? "A IA" : "A regra");
 const propostasEsperando = (c) => c.outras.filter((x) => x.situacao.fase === "aguardando").length;
 const esperaResposta = (c) => !c.historico && (["aguardando", "analise"].includes(c.situacao.fase) || propostasEsperando(c) > 0);
 
@@ -473,9 +513,7 @@ function linhaDoCaso(c) {
         c.exemplo && h("p", { class: "miudos" }, `Exemplo: ${c.exemplo}`, c.historico && `, em ${dia(c.dia)}`)),
       h("div", {}, comFigura(c.tom, c.acao), c.valor > 0 && h("p", { class: "miudos" }, reais(c.valor))),
       h("div", {}, selo(c.situacao),
-        esperando > 0 && h("p", { class: "miudos" }, contar(esperando, "outra proposta espera", "outras propostas esperam"), " resposta"),
-        c.gabarito?.so_a_ia && h("p", { class: "miudos" }, "Uma regra simples erraria"),
-        c.gabarito?.acertou === false && h("p", { class: "miudos errou" }, `${quemDecidiu(c)} errou este caso`))));
+        esperando > 0 && h("p", { class: "miudos" }, contar(esperando, "outra proposta espera", "outras propostas esperam"), " resposta"))));
   const encher = () => no.children.length === 1 && no.append(detalhes(c));
   if (no.open) encher();
   no.querySelector("summary").addEventListener("click", encher);  // antes de abrir, para deslizar já com o conteúdo
@@ -576,10 +614,10 @@ function telaDecisoes() {
     topo(g.esperam.length ? `${contar(g.esperam.length, "caso espera", "casos esperam")} sua resposta` : "Nenhum caso espera você",
       "O agente comprador investiga os casos difíceis. Os simples seguem uma regra.",
       valor > 0 && h("p", {}, `${reais(valor, 0)} em compras aguardando aprovação`),
-      indicador(figura("feito"), contar(investigados.length, "caso", "casos"), investigados.length === 1 ? "investigado pelo agente" : "investigados pelo agente"),
-      indicador(figura("suspensa"), contar(seguradas.length, "compra", "compras"),
+      numero(contar(investigados.length, "caso", "casos"), investigados.length === 1 ? "investigado pelo agente" : "investigados pelo agente"),
+      numero(contar(seguradas.length, "compra", "compras"),
         `que o agente segurou sozinho${seguradas.length ? `, no total de ${reais(seguradas.reduce((soma, c) => soma + c.segurou, 0), 0)}` : ""}`),
-      indicador(figura("alerta"), painel.resumo.em_alerta == null ? "?" : contar(painel.resumo.em_alerta, "produto", "produtos"), painel.resumo.em_alerta == null ? "em alerta: reclamações não lidas" : "em alerta de reclamações",
+      numero(painel.resumo.em_alerta == null ? "?" : contar(painel.resumo.em_alerta, "produto", "produtos"), painel.resumo.em_alerta == null ? "em alerta: reclamações não lidas" : "em alerta de reclamações",
         painel.resumo.em_alerta && (() => ir("decisoes", { alerta: true })), painel.resumo.em_alerta > 0)),
     usoDaIA(),
     ...listagem(painel.casos, (lista) => h("div", { class: "casos" }, lista.map(linhaDoCaso)), "O agente comprador ainda não investigou nenhum produto.", agruparCasos),
@@ -629,15 +667,15 @@ function telaPlano() {
       h("th", { class: "numero" }, fora ? "Ganho perdido" : "Ganho estimado"), h("th", {}, "Sinais"), h("th", {}, "Situação"))),
     h("tbody", {}, lista.map(linha))));
   const itens = fora ? painel.fora : painel.plano;
-  const cortados = [figura("orcamento"), contar(painel.fora.length, "produto", "produtos"), "com compra cortada pelo orçamento"];
+  const cortados = [null, contar(painel.fora.length, "produto", "produtos"), "com compra cortada pelo orçamento"];
   return [
     h("div", { class: "dia" },
       h("section", { class: "destaque" },
         h("h1", {}, o.livre > 0 ? `${reais(o.livre, 0)} livres no orçamento` : "Orçamento todo usado"),
         h("p", {}, `São ${reais(o.total, 0)} para comprar de ${dia(painel.hoje)} a ${dia(painel.fim)}.`),
         h("div", { class: "andamento" }, barra, h("p", { class: "cores" }, cor("feito", "Comprado"), cor("reservado", "Aguardando"), cor("", "Livre")))),
-      indicador(figura("feito"), reais(o.feito, 0), "já comprados"),
-      indicador(figura("espera"), reais(o.reservado, 0), "aguardando aprovação", o.reservado > 0 && (() => ir("precisa", { tipo: "comprar" }))),
+      numero(reais(o.feito, 0), "já comprados"),
+      numero(reais(o.reservado, 0), "aguardando aprovação", o.reservado > 0 && (() => ir("precisa", { tipo: "comprar" }))),
       painel.fora.length ? cartaoDeFiltro("fora", { vale: () => fora, ligar: () => ir("plano", { lista: "fora" }), desligar: () => ir("plano") }, ...cortados).no : indicador(...cortados)),
     h("div", { class: "cabeca" },
       h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
@@ -708,7 +746,7 @@ function telaHistorico() {
   const itens = f.lista === "sistema" ? sistema : pessoas;
   const aprovadas = pessoas.filter((x) => x.situacao.fase === "aprovada");
   const comprado = aprovadas.reduce((soma, x) => soma + (x.tipo === "comprar" ? x.valor : 0), 0);
-  const doSistema = [figura("orcamento"), inteiro(sistema.length), sistema.length === 1 ? "resolvida pelo sistema" : "resolvidas pelo sistema"];
+  const doSistema = [null, inteiro(sistema.length), sistema.length === 1 ? "resolvida pelo sistema" : "resolvidas pelo sistema"];
   const segmento = (lista, texto) => h("button", { "aria-pressed": String(f.lista === lista), onclick: () => ir("historico", { lista }) }, texto);
   const quando = (x) => (x.quando ? new Date(x.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "");
   const linha = (x) => h("li", { class: "pedido respondida" },
@@ -728,8 +766,8 @@ function telaHistorico() {
     topo(pessoas.length ? contar(pessoas.length, "decisão respondida", "decisões respondidas") : "Nenhuma decisão respondida ainda",
       "Tudo é simulado: nenhum pedido, preço ou mensagem sai do sistema.",
       comprado > 0 && h("p", {}, `${reais(comprado, 0)} em compras aprovadas`),
-      indicador(figura("feito"), inteiro(aprovadas.length), aprovadas.length === 1 ? "aprovada por uma pessoa" : "aprovadas por pessoas"),
-      indicador(figura("suspensa"), inteiro(pessoas.length - aprovadas.length), pessoas.length - aprovadas.length === 1 ? "recusada por uma pessoa" : "recusadas por pessoas"),
+      numero(inteiro(aprovadas.length), aprovadas.length === 1 ? "aprovada por uma pessoa" : "aprovadas por pessoas"),
+      numero(inteiro(pessoas.length - aprovadas.length), pessoas.length - aprovadas.length === 1 ? "recusada por uma pessoa" : "recusadas por pessoas"),
       sistema.length ? cartaoDeFiltro("sistema", { vale: () => f.lista === "sistema", ligar: () => ir("historico", { lista: "sistema" }), desligar: () => ir("historico") }, ...doSistema).no : indicador(...doSistema)),
     h("div", { class: "segmentos", role: "group", "aria-label": "Lista" },
       segmento("pessoas", `Respondidas por pessoas (${inteiro(pessoas.length)})`), segmento("sistema", `Resolvidas pelo sistema (${inteiro(sistema.length)})`)),
@@ -753,17 +791,17 @@ function resumoDaIA() {
     const recusadas = painel.log.reduce((soma, x) => soma + x.recusadas, 0), liberadas = quantas("Liberada pelo validador"), enviadas = quantas("Enviada para aprovação");
     return topo(contar(painel.log.length, "investigação", "investigações"),
       u.simuladas > 0 && (u.simuladas === painel.log.length ? "Foram simuladas por regra, sem IA. Por isso não há tempo, tokens nem custo." : "O tempo, os tokens e o custo não foram medidos."), null,
-      indicador(figura("feito"), inteiro(liberadas), liberadas === 1 ? "liberada pelo validador" : "liberadas pelo validador"),
-      indicador(figura("espera"), inteiro(enviadas), enviadas === 1 ? "enviada para aprovação" : "enviadas para aprovação"),
-      indicador(figura("alerta"), inteiro(recusadas), recusadas === 1 ? "resposta recusada" : "respostas recusadas"));
+      numero(inteiro(liberadas), liberadas === 1 ? "liberada pelo validador" : "liberadas pelo validador"),
+      numero(inteiro(enviadas), enviadas === 1 ? "enviada para aprovação" : "enviadas para aprovação"),
+      numero(inteiro(recusadas), recusadas === 1 ? "resposta recusada" : "respostas recusadas"));
   }
   return topo(`${contar(u.medidas, "investigação", "investigações")} com a IA`,
     u.custo == null ? "Custo não calculado: falta o preço de um modelo ou o uso de uma chamada." : `Cada uma custaria ${dolares(u.custo)} no plano pago. No gratuito, nada é cobrado.`,
     [h("p", {}, h("span", {}, u.custo != null && u.fontes.length ? u.fontes.map((f, i) => [i > 0 && ", ", h("a", { class: "link", href: f.endereco, target: "_blank", rel: "noopener" }, f.modelo)]) : u.modelos.join(", "), u.custo != null && `, preço de ${dia(u.precos_de)}`)),
       u.instrucoes.length > 0 && h("p", {}, `Instruções: ${u.instrucoes.join(", ")}`)],
-    indicador(figura("texto"), u.entrada == null ? "?" : contar(u.entrada + u.saida, "token", "tokens"), u.entrada == null ? "não medidos" : `por investigação: ${inteiro(u.entrada)} lidos e ${inteiro(u.saida)} escritos`),
-    indicador(figura("espera"), duracao(u.segundos), "por investigação, com a espera pelo modelo"),
-    indicador(figura("alerta"), contar(u.falhas, "falha", "falhas"), `do modelo, e ${contar(u.recusadas, "resposta recusada", "respostas recusadas")}`, null, u.falhas > 0));
+    numero(u.entrada == null ? "?" : contar(u.entrada + u.saida, "token", "tokens"), u.entrada == null ? "não medidos" : `por investigação: ${inteiro(u.entrada)} lidos e ${inteiro(u.saida)} escritos`),
+    numero(duracao(u.segundos), "por investigação, com a espera pelo modelo"),
+    numero(contar(u.falhas, "falha", "falhas"), `do modelo, e ${contar(u.recusadas, "resposta recusada", "respostas recusadas")}`, null, u.falhas > 0));
 }
 
 function etapaDoLog(e, simulada) {
@@ -949,7 +987,7 @@ $("formulario").addEventListener("submit", async (e) => {
 /* Página */
 
 function desenhar() {
-  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, cenarios: () => telaCenarios(buscar, (nome, ...resto) => indicador(figura(nome), ...resto)), parados: telaParados, historico: telaHistorico, log: telaLog,
+  const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, cenarios: () => telaCenarios(buscar, numero), parados: telaParados, historico: telaHistorico, log: telaLog,
     manual: () => telaManual({ buscar, parte: () => parte, perguntar: (t) => ajuda.perguntar(t) }) };
   $("datas").replaceChildren(`Dados até ${dia(painel.dados_ate)}.`, h("br"), `Prazos contados de ${dia(painel.hoje)}.`);
   $("loja").hidden = !painel.loja;
