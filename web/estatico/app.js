@@ -357,7 +357,7 @@ function boasVindas() {
   if (!painel.loja || localStorage.getItem("govigia-boas-vindas")) return null;
   const caso = painel.casos.find((c) => c.sku === CASO_DE_ENTRADA && !c.historico);
   const faixa = h("section", { class: "boas-vindas", "aria-label": "O que é o GoVigIA" },
-    h("p", {}, h("b", {}, "Loja fictícia."), " O GoVigIA cruza vendas, estoque e reclamações, e a IA investiga os casos difíceis. Você dá a palavra final."),
+    h("p", {}, h("b", {}, "Loja fictícia."), " O GoVigIA cruza vendas, estoque e reclamações, e o agente comprador investiga os casos difíceis. Você dá a palavra final."),
     h("div", { class: "botoes" },
       caso && h("button", { type: "button", class: "botao sim", onclick: () => { abertos.add(caso.chave); ir("decisoes", { busca: caso.sku }); } }, "Comece por este caso"),
       h("button", { type: "button", class: "botao", onclick: () => {
@@ -992,8 +992,6 @@ function desenhar() {
   const telas = { precisa: telaPrecisa, decisoes: telaDecisoes, plano: telaPlano, cenarios: () => telaCenarios(buscar, numero), parados: telaParados, historico: telaHistorico, log: telaLog,
     manual: () => telaManual({ buscar, parte: () => parte, perguntar: (t) => ajuda.perguntar(t) }) };
   $("datas").replaceChildren(`Dados até ${dia(painel.dados_ate)}.`, h("br"), `Prazos contados de ${dia(painel.hoje)}.`);
-  $("loja").hidden = !painel.loja;
-  $("loja").textContent = painel.loja?.nome ?? "";
   $("avisos").replaceChildren(...painel.avisos.map((a) => h("p", {}, a)));
   $("rodape").replaceChildren(...[
     painel.rodape && h("p", {}, painel.rodape),
