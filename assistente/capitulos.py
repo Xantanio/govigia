@@ -107,7 +107,7 @@ CAPITULOS = (
             )),
         ),
         ("plano", "excel", "previsao", "ganho", "acaba_primeiro", "fora"), "plano", DIA,
-        "O resumo do orçamento: quanto está livre, a barra com o comprado em verde e o que espera aprovação em laranja, e três cartões com os números",
+        "O resumo do orçamento: quanto está livre, a barra com o comprado em verde e o que espera aprovação em laranja, e três números ao lado",
     ),
     Capitulo(
         "parados", "Produtos parados",
