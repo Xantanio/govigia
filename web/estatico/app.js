@@ -352,26 +352,31 @@ function cartao(itens) {
 
 const CASO_DE_ENTRADA = "BAN-112";  // o creme: a conta mandaria comprar, e as reclamações dizem o contrário
 
-/** Para quem abre a loja inventada sem conhecer o projeto. Fechada, não volta. */
+/** Uma janela para quem abre a loja inventada sem conhecer o projeto. Só na primeira visita deste navegador. */
 function boasVindas() {
-  if (!painel.loja || localStorage.getItem("govigia-boas-vindas")) return null;
+  if (!painel.loja || localStorage.getItem("govigia-boas-vindas")) return;
   const caso = painel.casos.find((c) => c.sku === CASO_DE_ENTRADA && !c.historico);
-  const faixa = h("section", { class: "boas-vindas", "aria-label": "O que é o GoVigIA" },
-    h("p", {}, h("b", {}, "Loja fictícia."), " O GoVigIA cruza vendas, estoque e reclamações, e o agente comprador investiga os casos difíceis. Você dá a palavra final."),
+  const janela = h("dialog", { class: "boas-vindas", "aria-labelledby": "titulo-boas-vindas", "aria-describedby": "texto-boas-vindas" },
+    h("h2", { id: "titulo-boas-vindas" }, "Boas-vindas ao GoVigIA"),
+    h("p", { id: "texto-boas-vindas" }, h("b", {}, "Loja fictícia."), " O GoVigIA cruza vendas, estoque e reclamações, e o agente comprador investiga os casos difíceis. Você dá a palavra final."),
     h("div", { class: "botoes" },
-      caso && h("button", { type: "button", class: "botao sim", onclick: () => { abertos.add(caso.chave); ir("decisoes", { busca: caso.sku }); } }, "Comece por este caso"),
-      h("button", { type: "button", class: "botao", onclick: () => {
-        localStorage.setItem("govigia-boas-vindas", "vista");
-        faixa.remove();
-        $("tela").focus({ preventScroll: true });
-      } }, "Fechar")));
-  return faixa;
+      caso && h("button", { type: "button", class: "botao sim", onclick: () => { janela.close(); abertos.add(caso.chave); ir("decisoes", { busca: caso.sku }); } }, "Comece por este caso"),
+      h("button", { type: "button", class: "botao", onclick: () => janela.close() }, "Explorar por conta própria")));
+  janela.addEventListener("click", (e) => {  // clique fora da janela
+    const r = janela.getBoundingClientRect();
+    if (e.target === janela && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) janela.close();
+  });
+  janela.addEventListener("close", () => {  // vale também para a tecla Esc
+    localStorage.setItem("govigia-boas-vindas", "vista");
+    $("tela").focus({ preventScroll: true });
+  });
+  document.body.append(janela);
+  janela.showModal();
 }
 
 function telaPrecisa() {
   const r = painel.resumo, lista = (itens) => h("ul", { class: "cartoes" }, porProduto(itens).map(cartao));
   return [
-    boasVindas(),
     resumoDoDia(),
     r.sem_decisao > 0 && h("p", { class: "nota" }, h("button", { class: "link", onclick: () => ir("decisoes", { tipo: "sem_decisao" }) },
       `${contar(r.sem_decisao, "caso ficou", "casos ficaram")} sem decisão do agente comprador`)),
@@ -1080,6 +1085,7 @@ try {
 }
 if (painel) {
   trocarDeAba();
+  boasVindas();
   usoDoRedator();
   ajuda = ligarAssistente({
     buscar, enviar, secao: () => aba, estado: () => copia,

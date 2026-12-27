@@ -164,10 +164,6 @@ p, h2, h3, li, td b { overflow-wrap: anywhere; }
 .caso .acao + .miudos, .investigacao .acao + .miudos { padding-left: 36px; }
 
 /* Precisa de você: um cartão por produto. À esquerda, o que houve; à direita, o que se propõe e a resposta. */
-.boas-vindas .sim { background: var(--marca); color: var(--marinho); } .boas-vindas .sim:hover { background: #ffba5c; }
-.boas-vindas { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; margin-bottom: 22px; padding: 0 0 18px; box-shadow: 0 1px 0 var(--linha); }
-.boas-vindas p { font-size: 17px; max-width: 70ch; } .boas-vindas .botoes { display: flex; flex: none; gap: 8px; } .boas-vindas .botao { white-space: nowrap; }
-@container (max-width: 760px) { .boas-vindas { flex-direction: column; align-items: stretch; } }
 .fila > .mais { margin-top: 16px; }
 .fila { margin-top: 12px; }
 .fila > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; padding: 18px 24px; background: var(--folha); border-radius: var(--canto); box-shadow: var(--sombra); cursor: pointer; list-style: none; }
@@ -285,6 +281,9 @@ dialog form { display: grid; gap: 8px; }
 dialog label { font-weight: 700; font-size: 15px; margin-top: 12px; color: var(--tinta); }
 dialog input, dialog textarea { width: 100%; resize: vertical; background: var(--fundo); color: var(--tinta); border: 0; border-radius: 9px; padding: 11px 14px; }
 dialog.largo { width: min(640px, calc(100vw - 32px)); }
+.boas-vindas { width: min(504px, calc(100vw - 32px)); } .boas-vindas h2 { font-size: 26px; line-height: 1.15; } .boas-vindas p { margin-top: 12px; font-size: 17px; }
+.boas-vindas .botoes { flex-wrap: wrap; margin-top: 24px; } .boas-vindas .botao { white-space: nowrap; }
+.boas-vindas .sim { background: var(--marca); color: var(--marinho); } .boas-vindas .sim:hover { background: #ffba5c; }
 .redacao .links { flex: none; } .redacao #para { margin-top: 2px; } .enviada .miudos { margin-top: 6px; }
 .redacao .cabeca { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: baseline; gap: 16px; } .redacao textarea { margin-top: 8px; line-height: 1.55; font-size: 15px; }
 .ajuda-da-ia { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .ajuda-da-ia .botao { flex: none; white-space: nowrap; }
