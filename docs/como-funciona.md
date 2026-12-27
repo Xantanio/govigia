@@ -26,7 +26,7 @@ O princípio é usar IA só onde uma regra não resolve bem.
 
 **Por que essa parte é um agente:** o agente comprador tem modelo, ferramentas de consulta e simulação, memória das decisões e escolhe o próximo passo conforme o que encontra.
 
-**Por que só um decide:** cada agente a mais traz custo, espera e mais um ponto de falha. Um só dá conta das investigações de hoje. O segundo agente do sistema é o assistente de perguntas, que só lê e não participa das compras.
+**Por que só um decide:** cada agente a mais traz custo, espera e mais um ponto de falha. Um só dá conta das investigações de hoje. A Ajuda é o agente de apoio, um assistente que só consulta: escolhe até três consultas para responder, mas não decide nem muda nada.
 
 ## Plano de compras
 
@@ -58,7 +58,7 @@ A IA do assistente só liga com a loja inventada. Com outros dados, ele fica nos
 
 ## Mensagem ao fornecedor
 
-É um uso simples de IA, com uma única chamada. Não é um terceiro agente: não consulta, não decide e não envia.
+É um uso simples de IA, com uma única chamada. Não é um agente: não consulta, não decide e não envia.
 
 1. **Uma regra acha o motivo:** pedido que passou do prazo que o fornecedor costuma cumprir, ou produto em alerta de reclamações. Se o agente comprador investigou o caso e não propôs o aviso, a regra propõe.
 2. **O sistema monta o texto padrão** com o produto, as datas e as quantidades.
@@ -110,7 +110,7 @@ Nas cinco datas que conferimos, entre junho e setembro de 2026, isso deu de 5 a 
 **O que o código garante, mesmo se a IA errar:**
 
 - As ferramentas só leem e já vêm presas ao produto do caso. O agente não consegue agir sobre outro.
-- O texto dos clientes não chega ao agente, só a contagem. A tela mostra as mensagens para a pessoa, com as mesmas marcas do leitor no lugar de CPF, telefone e outros dados. Nomes e endereços ainda não são escondidos. Uma mensagem que tente dar ordens não alcança quem decide compras.
+- O texto dos clientes não chega ao agente, só a contagem. A tela mostra as mensagens para a pessoa, com as mesmas marcas do leitor no lugar de CPF, telefone e outros dados. Nome e endereço também são escondidos, mas só quando há uma pista clara. Uma mensagem que tente dar ordens não alcança quem decide compras.
 - Toda decisão cita as consultas que a sustentam. O motivo do caso diz o que ele é obrigado a ver: reclamações em caso de alerta, vendas e estoque se a venda mudou, fornecedor se há pedido atrasado.
 - Um número da justificativa que não está nos dados consultados gera um aviso na tela, e a compra espera uma pessoa. Ela não é barrada, porque a IA pode ter feito uma conta certa.
 - O validador refaz as contas. Se recusar, o agente recebe o motivo e corrige.
