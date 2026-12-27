@@ -48,7 +48,7 @@ Para consultar a loja inventada em uma conversa com o Claude Desktop, veja [mcp.
 
 Sem `--demo`, os caminhos padrão são `Desafio_AI-First_dados/case_estoque` e `case_atendimento`. Para usar outros, veja `python -m web --help`. A tela só responde no próprio computador.
 
-As cores se inspiram nas da Gocase, mas este não é um produto oficial da marca. A fonte Lato vem junto, com a licença em `web/estatico/fontes`. O visual usa só HTML, CSS e JavaScript do navegador, sem nada a mais para instalar.
+As cores se inspiram nas da Gocase, mas este não é um produto oficial da marca. As fontes Lato e Gabarito vêm junto, com as licenças em `web/estatico/fontes`. O visual usa só HTML, CSS e JavaScript do navegador, sem nada a mais para instalar.
 
 Requer Python 3.12 ou mais novo. Os dados do desafio não estão no repositório. O orçamento e os custos de cada empresa ficam em `parametros.json`, na pasta dos CSVs de estoque; sem ele, valem os padrões inventados de `motor/parametros.py`. O arquivo tem três campos: `orcamento`, `custo_capital_ano` e `custo_armazenagem_mes`.
 
