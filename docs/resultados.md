@@ -227,21 +227,22 @@ Em 25/12/2026, os mesmos modelos leram as conversas e decidiram os oito casos da
 - **O gasto do agente:** 31 chamadas, 80 mil tokens e 37 segundos por caso, em média. No plano pago, custaria perto de US$ 0,03 pelos oito casos.
 - **Dois ajustes no arquivo gravado, sem mudar nenhuma decisão.** Preenchemos a versão das instruções, que a gravação ainda não guardava. Na manta, tiramos um aviso falso: o nosso código leu "passo2" como um número fora dos dados. A leitura foi corrigida.
 
-**Mais duas rodadas, para ver se a IA decide sempre igual.** Em 26/12/2026, o gpt-oss-120b refez os oito casos duas vezes, do zero, com as mesmas instruções. A tela continua com as decisões da gravação.
+**Mais três rodadas, para ver se a IA decide sempre igual.** O gpt-oss-120b refez os oito casos do zero, com as mesmas instruções: duas vezes em 26/12/2026 e uma em 27/12/2026. A tela continua com as decisões da gravação.
 
-| Produto | Certo seria | Gravação | Rodada 2 | Rodada 3 |
-|---|---|---|---|---|
-| Creme para mãos karité | não comprar | certo | certo | **errado: 9 lotes** |
-| Vela perfumada figo | não comprar | **errado: 1 lote** | **errado: 2 lotes** | **errado: 6 lotes** |
-| Os outros seis | | certo | certo | certo |
-| **Total** | | **7 de 8** | **7 de 8** | **6 de 8** |
+| Produto | Certo seria | Gravação | Rodada 2 | Rodada 3 | Rodada 4 |
+|---|---|---|---|---|---|
+| Creme para mãos karité | não comprar | certo | certo | **errado: 9 lotes** | certo |
+| Vela perfumada figo | não comprar | **errado: 1 lote** | **errado: 2 lotes** | **errado: 6 lotes** | **errado: 2 lotes** |
+| Os outros seis | | certo | certo | certo | certo |
+| **Total** | | **7 de 8** | **7 de 8** | **6 de 8** | **7 de 8** |
 
-- **No total, a IA acertou 20 de 24, e a regra simples, 15 de 24.** A regra responde sempre igual: 5 de 8.
-- **Os quatro erros foram comprar quando não devia, e o validador segurou os quatro** para uma pessoa. O maior foi o do creme, de R$ 16.650.
+- **No total, a IA acertou 27 de 32, e a regra simples, 20 de 32.** A regra responde sempre igual: 5 de 8.
+- **Os cinco erros foram comprar quando não devia, e o validador segurou os cinco** para uma pessoa. O maior foi o do creme, de R$ 16.650.
 - **A vela é um erro que se repete.** A IA vê a venda cair e compra mesmo assim. A quantidade ainda muda de uma rodada para outra.
-- **O creme varia.** Nas duas primeiras rodadas, ela segurou porque a irritação voltou depois de cada entrega. Na terceira, considerou só que as queixas tinham parado. O mesmo erro apareceu em 25/12, em uma tentativa avulsa no site, que fica fora da conta.
-- **Nos quatro casos em que o certo era comprar, ela acertou as três vezes.** A quantidade da manta foi de 5 lotes na gravação e de 10, o total do plano, nas outras duas.
-- **O gasto das duas rodadas:** 74 chamadas e 202 mil tokens. No plano pago, custaria perto de US$ 0,08.
+- **O creme varia.** Em três rodadas, ela segurou, porque as queixas eram muitas ou voltavam depois das entregas. Na rodada 3, considerou só que as queixas tinham parado. O mesmo erro apareceu em 25/12, em uma tentativa avulsa no site, que fica fora da conta.
+- **Nos quatro casos em que o certo era comprar, ela acertou nas quatro rodadas.** A quantidade da manta foi de 5 lotes na gravação e na rodada 4, e de 10, o total do plano, nas outras duas.
+- **Nem toda conta dela está certa.** Na rodada 4, ela acertou a compra da garrafa, mas escreveu que a falta cairia para 821 unidades. Ela não tinha simulado essa quantidade, e o cálculo do sistema dá 825. O validador apontou o número e pediu a conferência de uma pessoa.
+- **O gasto das três rodadas:** 107 chamadas e 292 mil tokens. No plano pago, custaria perto de US$ 0,12.
 
 A loja e as respostas certas foram inventadas por nós, com casos feitos para enganar a regra. A nota mostra o que a investigação acrescenta nesses casos, não com que frequência eles acontecem.
 
