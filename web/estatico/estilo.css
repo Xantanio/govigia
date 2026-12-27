@@ -233,7 +233,8 @@ p, h2, h3, li, td b { overflow-wrap: anywhere; }
 .caso .acao { font-weight: 700; color: var(--tinta); }
 .caso .resumido { font-size: 15px; }
 .caso > .detalhes { margin: 0 24px 24px 62px; }
-.porque { display: grid; gap: 14px; }
+.porque { display: grid; gap: 14px; } .porque .botoes { flex-wrap: wrap; align-items: flex-start; } .nova .miudos { margin-top: 6px; }
+@media (max-width: 640px) { .nova { flex-basis: 100%; } .nova .botao { width: 100%; } }
 .propostas { background: var(--recuo); border-radius: 10px; padding: 12px 16px; font-size: 14px; }
 .propostas ul { list-style: none; margin: 4px 0; padding: 0; }
 .caso .selo { margin-bottom: 4px; }

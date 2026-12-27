@@ -105,5 +105,5 @@ class AoVivo:
             return {"fim": "falhou", "mensagem": f"A cota gratuita da IA acabou ou ela não respondeu. {GRAVADA}"}
         if not r.decisoes or r.decisoes[0]["status"] == "sem_decisao":
             self._avisar(ONDE, "a IA não chegou a uma decisão que passasse nas regras")
-            return {"fim": "falhou", "mensagem": f"A IA não chegou a uma decisão que passasse nas regras. {GRAVADA}"}
+            return {"fim": "falhou", "mensagem": f"O agente não chegou a uma decisão que passasse nas regras. {GRAVADA}"}
         return {"fim": "pronto", "decisoes": r.decisoes}
