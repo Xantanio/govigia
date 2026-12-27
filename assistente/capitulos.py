@@ -174,7 +174,8 @@ CAPITULOS = (
         ),
         (
             ("No alto", (
-                ("Casos investigados", "Todos os casos difíceis que o agente analisou, também os que esperam você."),
+                ("Casos investigados", "Os casos difíceis que o agente analisou, e quantos têm algo para você responder. Um caso é um produto e pode ter mais de uma decisão. Por isso o número não é o de Precisa de você, que conta decisões e traz também as que vieram das regras."),
+                ("Em compras aguardando aprovação", "Quanto somam as compras destes casos que esperam você."),
                 ("Compras que o agente segurou sozinho", "Compras do plano que ele suspendeu ou adiou sem precisar de você, e quanto somam. Não é economia: segurar também pode fazer o produto faltar."),
             )),
             ("Grupos", (

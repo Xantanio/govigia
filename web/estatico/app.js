@@ -610,11 +610,13 @@ const topo = (titulo, frase, pe, ...numeros) => h("div", { class: "dia" },
 function telaDecisoes() {
   const g = gruposDeCasos(painel.casos), valor = g.esperam.reduce((soma, c) => soma + (c.situacao.fase === "aguardando" ? c.valor : 0), 0);
   const investigados = painel.casos.filter((c) => !c.por_regra && !c.historico), seguradas = investigados.filter((c) => c.segurou > 0);
+  const faltam = investigados.filter(esperaResposta).length;
   return [
-    topo(g.esperam.length ? `${contar(g.esperam.length, "caso espera", "casos esperam")} sua resposta` : "Nenhum caso espera você",
-      "O agente comprador investiga os casos difíceis. Os simples seguem uma regra.",
-      valor > 0 && h("p", {}, `${reais(valor, 0)} em compras aguardando aprovação`),
-      numero(contar(investigados.length, "caso", "casos"), investigados.length === 1 ? "investigado pelo agente" : "investigados pelo agente"),
+    topo(investigados.length ? `O agente investigou ${contar(investigados.length, "caso difícil", "casos difíceis")}` : "O agente ainda não investigou nenhum caso",
+      investigados.length > 0 && (!faltam ? "Nenhum espera a sua resposta."
+        : faltam === investigados.length && faltam > 1 ? "Todos têm algo para você responder."
+        : `${contar(faltam, "tem", "têm")} algo para você responder.`), null,
+      numero(reais(valor, 0), "em compras aguardando aprovação"),
       numero(contar(seguradas.length, "compra", "compras"),
         `que o agente segurou sozinho${seguradas.length ? `, no total de ${reais(seguradas.reduce((soma, c) => soma + c.segurou, 0), 0)}` : ""}`),
       numero(painel.resumo.em_alerta == null ? "?" : contar(painel.resumo.em_alerta, "produto", "produtos"), painel.resumo.em_alerta == null ? "em alerta: reclamações não lidas" : "em alerta de reclamações",
