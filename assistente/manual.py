@@ -73,8 +73,8 @@ TOPICOS = (
         ("decisoes",), ("onde vejo o motivo da decisão", "ver detalhes da decisão", "como abrir uma decisão", "por que o agente decidiu isso"), "decisoes",
     ),
     Topico(
-        "ao_vivo", "Posso pedir à IA para investigar agora?",
-        "Pode, quando o botão Investigar agora com a IA aparece dentro de um caso, no site publicado. Leva de 1 a 3 minutos, e os pedidos por dia são limitados. Sem o botão, a IA ao vivo está desligada ou o caso já foi respondido.",
+        "ao_vivo", "Posso pedir uma nova investigação ao agente?",
+        "Pode, quando o botão Pedir nova investigação ao agente aparece dentro de um caso, no site publicado. Ele usa a IA real. Leva de 1 a 3 minutos, e os pedidos por dia são limitados. Sem o botão, a IA ao vivo está desligada ou o caso já foi respondido.",
         (), ("investigar agora com a ia", "como rodar o agente", "como pedir uma nova investigação", "ia ao vivo"), "decisoes",
     ),
     # O que olhar no dia

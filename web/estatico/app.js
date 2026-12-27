@@ -413,7 +413,7 @@ const semResposta = (erro) => erro instanceof TypeError ? "Sem resposta do servi
 
 /* Investigação ao vivo, só no link público */
 
-const FALHOU = "A conexão caiu antes de a IA terminar. A decisão anterior continua valendo.";
+const FALHOU = "A conexão caiu antes de o agente terminar. A decisão anterior continua valendo.";
 const pedidosFeitos = () => Number(guardado("govigia-pedidos-a-ia")) || 0;
 const restamPedidos = (v) => Math.max(Math.min(v.restam, v.por_visita - pedidosFeitos()), 0);
 
@@ -438,7 +438,7 @@ async function investigar(sku) {
     const resposta = await fetch(`/api/casos/${encodeURIComponent(sku)}/investigar`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estado: copia }),
     });
-    if (!resposta.ok) throw new Error((await resposta.json().catch(() => ({}))).detail || "A IA não pôde começar agora.");
+    if (!resposta.ok) throw new Error((await resposta.json().catch(() => ({}))).detail || "O agente não pôde começar agora.");
     guardar("govigia-pedidos-a-ia", pedidosFeitos() + 1);
     for await (const novidade of linhas(resposta)) {
       if (novidade.fim) fim = novidade;
@@ -453,8 +453,8 @@ async function investigar(sku) {
     const novo = await enviar("/api/visita", { estado: copia, troca: fim.troca ?? null });
     receber(novo);
     if (fim.fim === "pronto") {
-      texto = novo.trocou ? "A IA terminou. A lista mostra a decisão nova."
-        : novo.trocou === false ? "Você respondeu este caso enquanto a IA investigava. Sua resposta continua valendo." : FALHOU;
+      texto = novo.trocou ? "O agente terminou. A lista mostra a decisão nova."
+        : novo.trocou === false ? "Você respondeu este caso enquanto o agente investigava. Sua resposta continua valendo." : FALHOU;
       if (novo.trocou) abertos.add(painel.casos.find((c) => c.sku === sku && !c.historico)?.chave);
     }
     aviso(texto);
@@ -467,7 +467,7 @@ async function investigar(sku) {
 }
 
 const passosAoVivo = (a) => h("div", { class: "ao-vivo", "data-andamento": true, role: "status" },
-  h("b", {}, "A IA está investigando"), h("p", { class: "miudos" }, "Costuma levar de 1 a 3 minutos. Você pode olhar as outras seções."),
+  h("b", {}, "O agente está investigando"), h("p", { class: "miudos" }, "Costuma levar de 1 a 3 minutos. Você pode olhar as outras seções."),
   a.passos.length > 0 && h("ol", {}, a.passos.map((p) => h("li", {}, p))));
 
 function investigarAgora(c) {
@@ -475,7 +475,9 @@ function investigarAgora(c) {
   if (!v || c.por_regra || c.historico) return null;
   if (aoVivo) return aoVivo.sku === c.sku ? passosAoVivo(aoVivo) : null;
   if (!restamPedidos(v) || [c.situacao, ...c.outras.map((x) => x.situacao)].some((s) => s.pessoa)) return null;
-  return h("div", {}, h("button", { class: "botao", onclick: () => investigar(c.sku) }, "Investigar agora com a IA"));
+  const restam = restamPedidos(v);
+  return h("div", { class: "nova" }, h("button", { class: "botao", onclick: () => investigar(c.sku) }, "Pedir nova investigação ao agente"),
+    h("p", { class: "miudos" }, `Usa a IA real e gasta ${restam === 1 ? "o seu último pedido" : `1 dos seus ${inteiro(restam)} pedidos`}.`));
 }
 
 function usoDaIA() {
@@ -483,8 +485,8 @@ function usoDaIA() {
   if (!v) return null;
   const restam = restamPedidos(v);
   return h("p", { class: "apoio" }, v.restam == null ? "A IA ao vivo não está disponível agora. As decisões gravadas continuam aqui." : restam
-    ? `Você pode pedir à IA real para investigar um caso agora. ${restam === 1 ? "Resta" : "Restam"} ${contar(restam, "pedido", "pedidos")}, porque a cota é gratuita.`
-    : `${v.restam ? "Você já usou os seus pedidos à IA ao vivo." : "Os pedidos à IA ao vivo acabaram por hoje."} As decisões gravadas continuam aqui.`);
+    ? `Você pode pedir ao agente para investigar um caso agora, com a IA real. ${restam === 1 ? "Resta" : "Restam"} ${contar(restam, "pedido", "pedidos")}, porque a cota é gratuita.`
+    : `${v.restam ? "Você já usou os seus pedidos ao agente." : "Os pedidos ao agente acabaram por hoje."} As decisões gravadas continuam aqui.`);
 }
 
 /* Decisões do agente comprador */
@@ -542,7 +544,7 @@ function detalhes(c) {
   return h("div", { class: "detalhes" },
     h("section", { class: "bloco porque" },
       h("p", { class: "miudos" }, c.gabarito && h("b", {}, `${c.gabarito.titulo}. `), [painel.produtos[c.sku].marca, painel.produtos[c.sku].fornecedor, c.sku].filter(Boolean).join(" · ")),
-      c.houve && c.motivo && h("p", {}, h("b", {}, c.autor === "Decisão da IA" ? "Motivo da IA: " : "Motivo da regra: "), c.motivo),
+      c.houve && c.motivo && h("p", {}, h("b", {}, c.autor === "Decisão da IA" ? "Motivo do agente: " : "Motivo da regra: "), c.motivo),
       c.a_conferir?.length > 0 && h("p", { class: "a-conferir" }, h("b", {}, c.a_conferir.length > 1 ? "Confira estes números: " : "Confira este número: "), `${c.a_conferir.join("; ")}. A IA escreveu, mas ele${c.a_conferir.length > 1 ? "s não estão" : " não está"} nos dados que ela consultou. Pode ser uma conta dela ou um erro.`),
       conferencia(c),
       resposta(c.situacao),
@@ -556,7 +558,7 @@ function detalhes(c) {
     c.provas.length > 0 && h("section", {}, h("h4", {}, "O que pesou"), h("div", { class: "provas" },
       c.provas.map((p) => h("div", { class: "bloco" }, h("h5", {}, p.titulo), ficha(p.dados))))),
     c.limites.length > 0 && pedeAprovacao("Por que precisa de aprovação", c.limites),
-    c.outras.some((x) => x.mensagem) && bloco(`Mensagem ao fornecedor, escrita ${c.decidido_por.startsWith("Regra") ? "por uma regra" : "pela IA"}`, c.outras.map((x) => x.mensagem && carta(x.mensagem, painel.produtos[c.sku].fornecedor))),
+    c.outras.some((x) => x.mensagem) && bloco(`Mensagem ao fornecedor, escrita ${c.decidido_por.startsWith("Regra") ? "por uma regra" : "pelo agente"}`, c.outras.map((x) => x.mensagem && carta(x.mensagem, painel.produtos[c.sku].fornecedor))),
     noLog(c) ? h("div", {}, h("button", { class: "link", onclick: () => { logAbertos.add(c.chave); ir("log", { busca: c.sku }); } }, "Ver o passo a passo no Log da IA"))
       : c.passos.length > 0 && bloco("Passos do agente", h("ol", {}, c.passos.map((p) =>
       h("li", {}, p.fez, p.pensou && h("p", { class: "miudos" }, p.pensou))))),
@@ -841,7 +843,7 @@ function telaLog() {
     painel.log.length > 0 && h("div", { class: "cabeca acima" }, h("p", {}, "Clique em uma linha para ver o passo a passo."),
       menuBaixar([["Excel", "xlsx"], ["CSV", "csv"]].map(([nome, formato]) =>
         [nome, "As investigações da lista, com os filtros", () => baixar("log", formato, "log-da-ia", { chaves: aplicar(painel.log).map((x) => x.chave) })]))),
-    ...listagem(painel.log, (lista) => h("div", { class: "log" }, lista.map(linhaDoLog)), "A IA ainda não investigou nenhum produto."),
+    ...listagem(painel.log, (lista) => h("div", { class: "log" }, lista.map(linhaDoLog)), "O agente ainda não investigou nenhum produto."),
   ];
 }
 

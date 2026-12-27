@@ -172,7 +172,7 @@ O agente comprador conversa com qualquer modelo pela mesma interface: trocar de 
 **Com `--publico`**, o mesmo aplicativo vira o do link aberto, sem login:
 
 - Cada visitante mexe só na própria cópia, que fica no navegador dele e some quando a aba é fechada. O servidor não guarda nada. A cópia leva um selo que só o servidor sabe fazer: se alguém mudar o conteúdo, ela é recusada.
-- Um botão pede à IA real para investigar um caso na hora e mostra cada passo. São 10 pedidos por dia, um de cada vez. A tela oferece 2 por visitante, mas isso é só uma cortesia: o limite que o servidor garante é o do dia.
+- Um botão pede ao agente para investigar um caso na hora, com a IA real, e mostra cada passo. São 10 pedidos por dia, um de cada vez. A tela oferece 2 por visitante, mas isso é só uma cortesia: o limite que o servidor garante é o do dia.
 - A chave da IA fica só nas variáveis do servidor. Se ela faltar ou a cota acabar, as decisões prontas continuam na tela.
 - Só a loja inventada pode ser publicada: o comando recusa outra pasta de dados.
 
